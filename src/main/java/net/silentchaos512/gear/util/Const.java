@@ -39,6 +39,7 @@ public final class Const {
     public static final Identifier GRADING = modId("grading");
     public static final Identifier MOD_KIT_PAINT_PART = modId("mod_kit_paint_part");
     public static final Identifier MOD_KIT_REMOVE_PART = modId("mod_kit_remove_part");
+    public static final Identifier MOD_KIT_REMOVE_PAINT = modId("mod_kit_remove_paint");
     public static final Identifier PRESSING = modId("pressing");
     public static final Identifier PRESSING_MATERIAL = modId("pressing/material");
     public static final Identifier QUICK_PAINT = modId("quick_paint");

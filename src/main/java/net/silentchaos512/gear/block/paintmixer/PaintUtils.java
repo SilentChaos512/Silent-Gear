@@ -1,8 +1,16 @@
 package net.silentchaos512.gear.block.paintmixer;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
@@ -15,6 +23,7 @@ import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.util.ColorBlendAlgorithm;
 import net.silentchaos512.lib.util.ColorUtils;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
@@ -101,5 +110,77 @@ public class PaintUtils {
             return paint(part, color).copyItem();
         }
         return ItemStack.EMPTY;
+    }
+
+    public static boolean isPainted(PartInstance part) {
+        var item = part.getItem();
+        return item != null && item.has(SgDataComponents.PAINT_COLOR);
+    }
+
+    /**
+     * Checks if the item is a gear item with at least one painted part, or a painted part item.
+     */
+    public static boolean hasPaintToRemove(ItemStack stack) {
+        if (GearHelper.isGear(stack)) {
+            return GearData.getConstruction(stack).parts().stream().anyMatch(PaintUtils::isPainted);
+        }
+        return stack.has(SgDataComponents.PAINT_COLOR) && PartInstance.from(stack, false) != null;
+    }
+
+    /**
+     * Creates a copy of the part with any paint removed. Returns the same part if it was not painted.
+     */
+    public static PartInstance unpaint(PartInstance part) {
+        if (!isPainted(part)) {
+            return part;
+        }
+        var newItem = part.copyItem();
+        newItem.remove(SgDataComponents.PAINT_COLOR.get());
+        return PartInstance.of(DataResource.part(part.getId()), newItem);
+    }
+
+    /**
+     * Removes paint from all parts of a gear item, or from a part item. Returns a modified copy of
+     * the stack, or an empty stack if there was no paint to remove.
+     */
+    public static ItemStack unpaint(ItemStack stack, @Nullable Player player) {
+        if (!hasPaintToRemove(stack)) {
+            return ItemStack.EMPTY;
+        }
+
+        if (GearHelper.isGear(stack)) {
+            var newPartList = PartList.mutable();
+            for (var part : GearData.getConstruction(stack).parts()) {
+                newPartList.add(unpaint(part));
+            }
+            var result = stack.copy();
+            GearData.writeConstructionParts(result, newPartList);
+            GearData.recalculateGearData(result, player);
+            return result;
+        }
+
+        var result = stack.copy();
+        result.remove(SgDataComponents.PAINT_COLOR.get());
+        return result;
+    }
+
+    /**
+     * Cauldron interaction which washes paint off of gear items and part items, similar to washing
+     * dyed leather armor. Consumes one level of water.
+     */
+    public static InteractionResult washPaintInCauldron(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand) {
+        if (!hasPaintToRemove(itemInHand)) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+
+        if (!level.isClientSide()) {
+            var result = unpaint(itemInHand, player);
+            if (!result.isEmpty()) {
+                player.setItemInHand(hand, result);
+                LayeredCauldronBlock.lowerFillLevel(state, level, pos);
+            }
+        }
+
+        return InteractionResult.SUCCESS;
     }
 }

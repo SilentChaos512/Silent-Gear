@@ -2,6 +2,7 @@ package net.silentchaos512.gear;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
@@ -14,14 +15,18 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.RegisterCauldronInteractionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.block.paintmixer.PaintUtils;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.CoreGearPart;
 import net.silentchaos512.gear.gear.part.PartSerializers;
+import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.*;
 import net.silentchaos512.lib.event.Greetings;
@@ -70,6 +75,7 @@ class SideProxy implements IProxy {
 
         modEventBus.addListener(SideProxy::commonSetup);
         modEventBus.addListener(SideProxy::registerCapabilities);
+        modEventBus.addListener(SideProxy::registerCauldronInteractions);
         modEventBus.addListener(SideProxy::imcEnqueue);
         modEventBus.addListener(SideProxy::imcProcess);
 
@@ -110,6 +116,13 @@ class SideProxy implements IProxy {
 //        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.STARLIGHT_CHARGER.get(), (be, side) -> be.getItemHandler());
 //        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.SUPER_MIXER.get(), (be, side) -> be.getItemHandler());
 //        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.CRUDE_MIXER.get(), (be, side) -> be.getItemHandler());
+    }
+
+    private static void registerCauldronInteractions(RegisterCauldronInteractionEvent.Interaction event) {
+        // Wash paint off gear and parts in a water cauldron
+        var water = Identifier.withDefaultNamespace("water");
+        SgItems.getItems(item -> item instanceof GearItem || item instanceof CompoundPartItem)
+                .forEach(item -> event.register(water, item, PaintUtils::washPaintInCauldron));
     }
 
     private static void imcEnqueue(InterModEnqueueEvent event) {

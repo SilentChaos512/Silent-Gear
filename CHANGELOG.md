@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Paint can now be removed from gear and parts
+  - Use a painted gear item or part on a water cauldron to wash off all its paint (uses one level of water)
+  - Craft a gear item with a mod kit and a water bucket to remove paint from the mod kit's selected part type
 ### Changed
 - Knife textures (nepst_t) [#1014]
 

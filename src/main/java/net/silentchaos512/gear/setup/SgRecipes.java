@@ -12,6 +12,7 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.crafting.recipe.*;
 import net.silentchaos512.gear.crafting.recipe.alloy.*;
 import net.silentchaos512.gear.crafting.recipe.modkit.ModKitPaintPartRecipe;
+import net.silentchaos512.gear.crafting.recipe.modkit.ModKitRemovePaintRecipe;
 import net.silentchaos512.gear.crafting.recipe.modkit.ModKitRemovePartRecipe;
 import net.silentchaos512.gear.crafting.recipe.press.MaterialPressingRecipe;
 import net.silentchaos512.gear.crafting.recipe.press.PressingRecipe;
@@ -76,6 +77,9 @@ public final class SgRecipes {
     );
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ModKitRemovePartRecipe>> MOD_KIT_REMOVE_PART = register(Const.MOD_KIT_REMOVE_PART,
             () -> emptyCustomRecipe(ModKitRemovePartRecipe.INSTANCE)
+    );
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ModKitRemovePaintRecipe>> MOD_KIT_REMOVE_PAINT = register(Const.MOD_KIT_REMOVE_PAINT,
+            () -> emptyCustomRecipe(ModKitRemovePaintRecipe.INSTANCE)
     );
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<PressingRecipe>> PRESSING = register(Const.PRESSING,
             () -> new RecipeSerializer<>(

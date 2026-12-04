@@ -67,6 +67,11 @@ public class ModKitItem extends Item implements ICycleItem {
         } else {
             tooltipAdder.accept(TextUtil.translate("item", "mod_kit.no_actions").withStyle(ChatFormatting.RED));
         }
+
+        if (selected.canPaint()) {
+            var waterBucket = Component.translatable(Items.WATER_BUCKET.getDescriptionId()).withStyle(ChatFormatting.AQUA);
+            tooltipAdder.accept(TextUtil.translate("item", "mod_kit.remove_paint_hint", waterBucket).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     @Override
