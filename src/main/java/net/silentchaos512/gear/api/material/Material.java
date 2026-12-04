@@ -69,6 +69,19 @@ public interface Material extends GearComponent<MaterialInstance> {
 
     boolean hasPartSubstitutes();
 
+    default boolean isObtainable() {
+        if (!getIngredient().isEmpty()) {
+            return true;
+        }
+        for (PartType partType : SgRegistries.PART_TYPE) {
+            var optional = getPartSubstitute(partType);
+            if (optional.isPresent() && !optional.get().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean canSalvage();
 
     MaterialInstance onSalvage(MaterialInstance material);
