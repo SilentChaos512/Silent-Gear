@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opening the material book on a LAN world also opening it for the host [#960]
 - Crash on item tooltips when applying upgrade parts (ForAnything47) [#887, #886]
 - Unobtainable materials being shown in the material book
+- Woodcutter and Bonsai Trees compat recipes logging errors when those mods are not installed
 
 ## [1.21.1-4.2.1] - 2026-05-14
 ### Added
