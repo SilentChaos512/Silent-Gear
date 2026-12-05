@@ -4,7 +4,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Rebalanced bow and crossbow damage, which was up to four times vanilla. The best bows and arrows now do about twice the damage of vanilla ones
+  - Projectile speed now changes range and trajectory, but no longer damage (including Power and critical hits)
+  - A bow's or crossbow's ranged damage counts for less, and an arrow's ranged damage counts for a bit less
+  - Flint arrows now do the same damage as vanilla arrows, and iron arrows a bit more (iron ranged damage 1.0 -> 1.5)
 ### Fixed
+- Power and other enchantments for arrows not affecting Silent Gear arrows [#1011]
+- Bows and crossbows ignoring their own projectile speed and accuracy [#1012, #1013]
+- Crossbows ignoring the projectile speed and accuracy of arrows [#925]
+- Bow draw speed and crossbow charge time having no effect. Draw and reload animations now match them [#357, #358]
+- Silent Gear arrows fired from dispensers always doing the default damage
 - Gear being destroyed instead of breaking when it took more damage than its remaining durability at once, such as sickles cutting plants, heavy hits on armor, and shields blocking [#962, #964, #666]
 - Armor sometimes counting as broken without actually breaking, when a trait cancelled the damage
 - One invalid material, part, or trait file stopping the whole datapack from loading. Invalid files are now skipped, logged, and listed in chat when joining a world [#978]

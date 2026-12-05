@@ -50,7 +50,7 @@ public class DebugOverlay extends DebugRenderOverlay {
             list.add(String.format("pulling=%.1f", pulling));
             list.add(String.format("charged=%.1f", charged));
             list.add(String.format("firework=%.1f", firework));
-            list.add(String.format("chargeTime=%d", GearCrossbowItem.getChargeTime(heldItem)));
+            list.add(String.format("chargeTime=%d", GearCrossbowItem.getChargeTime(heldItem, player)));
             return list;
         }
 

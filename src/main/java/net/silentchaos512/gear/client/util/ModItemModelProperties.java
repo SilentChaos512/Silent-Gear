@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.client.util;
 
+import net.silentchaos512.gear.item.gear.GearCrossbowItem;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.core.component.DataComponents;
@@ -43,7 +44,7 @@ public final class ModItemModelProperties {
             if (entity == null) {
                 return 0.0F;
             } else {
-                return entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 20.0F;
+                return entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / GearItemSets.BOW.gearItem().getDrawDelay(stack);
             }
         });
         var pulling = ResourceLocation.withDefaultNamespace("pulling");
@@ -55,7 +56,7 @@ public final class ModItemModelProperties {
             if (entity == null) {
                 return 0.0F;
             } else {
-                return entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 20.0F;
+                return entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / GearItemSets.SLINGSHOT.gearItem().getDrawDelay(stack);
             }
         });
         register(event, GearItemSets.SLINGSHOT.gearItem(), pulling, (stack, level, entity, par4) -> {
@@ -66,7 +67,7 @@ public final class ModItemModelProperties {
             if (entity == null) {
                 return 0.0F;
             } else {
-                return CrossbowItem.isCharged(stack) ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / (float) CrossbowItem.getChargeDuration(stack, entity);
+                return CrossbowItem.isCharged(stack) ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / (float) GearCrossbowItem.getChargeTime(stack, entity);
             }
         });
         register(event, GearItemSets.CROSSBOW.gearItem(), pulling, (stack, level, entity, par4) -> {

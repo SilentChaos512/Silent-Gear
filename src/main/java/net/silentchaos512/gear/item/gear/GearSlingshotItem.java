@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -9,8 +10,6 @@ import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ISlingshotAmmo;
 import net.silentchaos512.gear.item.SlingshotAmmoItem;
 import net.silentchaos512.gear.setup.SgItems;
-import net.silentchaos512.gear.setup.gear.GearProperties;
-import net.silentchaos512.gear.util.GearData;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -41,8 +40,7 @@ public class GearSlingshotItem extends GearBowItem {
         AbstractArrow projectile = item.createArrow(pLevel, pAmmo, pShooter, pWeapon);
         if (pIsCrit) {
             projectile.setCritArrow(true);
-            var rangedDamage = GearData.getProperties(pWeapon).getNumber(GearProperties.RANGED_DAMAGE);
-            projectile.setBaseDamage(projectile.getBaseDamage() - 1 + rangedDamage);
+            projectile.setBaseDamage(Math.max(0, projectile.getBaseDamage() + ProjectileHelper.getWeaponDamageBonus(pWeapon)));
         }
 
         return customArrow(projectile, pAmmo, pWeapon);
