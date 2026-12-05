@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Gear being destroyed instead of breaking when it took more damage than its remaining durability at once, such as sickles cutting plants, heavy hits on armor, and shields blocking. Shields could also be destroyed by normal use [#962, #964, #666]
 - Armor sometimes counting as broken without actually breaking, when a trait cancelled the damage
+- One invalid material, part, or trait file stopping the whole datapack from loading. Invalid files are now skipped, logged, and listed in chat when joining a world [#978]
+- Rare ConcurrentModificationException in Silent Gear's data (such as `PartManager.fromItem`) when reloading or joining a world [#926]
 - Salvaging parts on dedicated servers giving nothing back for many materials, such as iron and steel. Tags in material, part, and trait files were never readable on dedicated servers, which caused salvager crashes before 4.2.2 [#957, #980]
 
 ## [26.3-4.4.1] - 2026-12-05

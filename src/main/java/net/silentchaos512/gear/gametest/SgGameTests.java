@@ -57,7 +57,17 @@ import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.silentchaos512.gear.gear.trait.TraitManager;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -82,6 +92,8 @@ public final class SgGameTests {
     private static final String MATERIAL_WITH_MISSING_TAG_DECODES = "material_with_missing_tag_decodes";
     private static final String OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD = "optional_tags_resolve_after_reload";
     private static final String GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED = "gear_breaks_instead_of_being_destroyed";
+    private static final String INVALID_DATA_FILE_IS_SKIPPED = "invalid_data_file_is_skipped";
+    private static final String DATA_CAN_BE_ITERATED_DURING_RELOAD = "data_can_be_iterated_during_reload";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -93,6 +105,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(MATERIAL_WITH_MISSING_TAG_DECODES, () -> SgGameTests::materialWithMissingTagDecodes);
         TEST_FUNCTIONS.register(OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD, () -> SgGameTests::optionalTagsResolveAfterReload);
         TEST_FUNCTIONS.register(GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED, () -> SgGameTests::gearBreaksInsteadOfBeingDestroyed);
+        TEST_FUNCTIONS.register(INVALID_DATA_FILE_IS_SKIPPED, () -> SgGameTests::invalidDataFileIsSkipped);
+        TEST_FUNCTIONS.register(DATA_CAN_BE_ITERATED_DURING_RELOAD, () -> SgGameTests::dataCanBeIteratedDuringReload);
     }
 
     private SgGameTests() {}
@@ -118,6 +132,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, MATERIAL_WITH_MISSING_TAG_DECODES);
         registerFunctionTest(event, environment, OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD);
         registerFunctionTest(event, environment, GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED);
+        registerFunctionTest(event, environment, INVALID_DATA_FILE_IS_SKIPPED);
+        registerFunctionTest(event, environment, DATA_CAN_BE_ITERATED_DURING_RELOAD);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -361,8 +377,9 @@ public final class SgGameTests {
         for (GearItem item : List.of(GearItemSets.SICKLE.gearItem(), GearItemSets.HELMET.gearItem(), GearItemSets.SHIELD.gearItem())) {
             // One heavy hit from above the broken state
             checkBreaksWithoutBeingDestroyed(helper, item, failures, 3, 10);
-            // Single points of damage, continuing after it is broken
-            checkBreaksWithoutBeingDestroyed(helper, item, failures, 2, 1, 1, 1);
+            // Single points of damage, continuing after it is broken. Ten hits, since the flexible trait (from iron and
+            // wood) sometimes cancels one, and three hits were occasionally all cancelled.
+            checkBreaksWithoutBeingDestroyed(helper, item, failures, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
         }
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
@@ -384,6 +401,125 @@ public final class SgGameTests {
             failures.add(String.format("%s should be broken after %s damage, but has damage %d of %d",
                     name, Arrays.toString(hits), gear.getDamageValue(), maxDamage));
         }
+    }
+
+    /**
+     * One trait file that fails to decode (here, the mistake from #978: "value" instead of "values") must be skipped
+     * and reported, not fail the whole reload.
+     */
+    private static void invalidDataFileIsSkipped(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var validId = SilentGear.getId("bastion");
+        var invalidId = SilentGear.getId("invalid_trait_for_testing");
+        String original = readResource(helper, server.getResourceManager(), SilentGear.getId("silentgear_traits/bastion.json"));
+        // The last "values" is the attribute modifier's (the first is in the conditions)
+        int index = original.lastIndexOf("\"values\"");
+        if (index < 0) {
+            throw helper.assertionException("Could not break the test trait file:\n" + original);
+        }
+        String json = original.substring(0, index) + "\"value\"" + original.substring(index + "\"values\"".length());
+        var resourceManager = withExtraResource(server.getResourceManager(), SilentGear.getId("silentgear_traits/invalid_trait_for_testing.json"), json);
+
+        var manager = new TraitManager();
+        manager.injectContext(ICondition.IContext.EMPTY, server.registryAccess());
+        try {
+            manager.onResourceManagerReload(resourceManager);
+        } catch (Exception ex) {
+            throw helper.assertionException("One invalid trait failed the whole reload: " + ex);
+        }
+
+        if (manager.get(invalidId) != null) {
+            throw helper.assertionException("The invalid trait should not have loaded");
+        }
+        if (manager.get(validId) == null) {
+            throw helper.assertionException("Valid traits should still load, but " + validId + " is missing");
+        }
+        if (manager.getErrorMessages(null).isEmpty()) {
+            throw helper.assertionException("The invalid trait should be reported to players");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Reloading or syncing data while another thread iterates over it must not throw a ConcurrentModificationException
+     * (#926). The reload happens on the same thread here, between two steps of the iteration, so the test is
+     * deterministic.
+     */
+    private static void dataCanBeIteratedDuringReload(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var resourceManager = server.getResourceManager();
+        var manager = new TraitManager();
+        manager.injectContext(ICondition.IContext.EMPTY, server.registryAccess());
+        manager.onResourceManagerReload(resourceManager);
+
+        var iterator = manager.iterator();
+        if (!iterator.hasNext()) {
+            throw helper.assertionException("No traits loaded");
+        }
+        iterator.next();
+        manager.onResourceManagerReload(resourceManager);
+        try {
+            while (iterator.hasNext()) {
+                iterator.next();
+            }
+        } catch (ConcurrentModificationException ex) {
+            throw helper.assertionException("Iterating traits during a reload threw " + ex);
+        }
+        if (manager.stream().findAny().isEmpty()) {
+            throw helper.assertionException("Traits should be loaded after the second reload");
+        }
+        helper.succeed();
+    }
+
+    private static String readResource(GameTestHelper helper, ResourceManager resourceManager, Identifier id) {
+        try (var reader = resourceManager.openAsReader(id)) {
+            return reader.lines().collect(Collectors.joining("\n"));
+        } catch (IOException ex) {
+            throw helper.assertionException("Could not read " + id + ": " + ex);
+        }
+    }
+
+    /**
+     * Wraps a resource manager so that it also lists one extra JSON file, as if a datapack added it.
+     */
+    private static ResourceManager withExtraResource(ResourceManager base, Identifier id, String content) {
+        var source = base.listPacks().findFirst().orElseThrow();
+        var extra = new Resource(source, () -> new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
+        return new ResourceManager() {
+            @Override
+            public Set<String> getNamespaces() {
+                return base.getNamespaces();
+            }
+
+            @Override
+            public List<Resource> getResourceStack(Identifier location) {
+                return location.equals(id) ? List.of(extra) : base.getResourceStack(location);
+            }
+
+            @Override
+            public Map<Identifier, Resource> listResources(String path, ResourceManager.Selector filter) {
+                Map<Identifier, Resource> map = new LinkedHashMap<>(base.listResources(path, filter));
+                if (id.getPath().startsWith(path + "/") && filter.isIncluded(id)) {
+                    map.put(id, extra);
+                }
+                return map;
+            }
+
+            @Override
+            public Map<Identifier, List<Resource>> listResourceStacks(String path, ResourceManager.Selector filter) {
+                return base.listResourceStacks(path, filter);
+            }
+
+            @Override
+            public Stream<PackResources> listPacks() {
+                return base.listPacks();
+            }
+
+            @Override
+            public Optional<Resource> getResource(Identifier location) {
+                return location.equals(id) ? Optional.of(extra) : base.getResource(location);
+            }
+        };
     }
 
     @SafeVarargs
