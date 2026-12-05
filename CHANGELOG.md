@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
+
 ## [1.21.1-4.2.2] - 2026-12-03
 ### Changed
 - Knife textures (nepst_t) [#1014]

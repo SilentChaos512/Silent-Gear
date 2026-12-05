@@ -11,6 +11,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLLoader;
 import net.silentchaos512.gear.compat.curios.CuriosCompat;
+import net.silentchaos512.gear.gametest.SgGameTests;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -44,6 +45,8 @@ public final class SilentGear {
         if (ModList.get().isLoaded("curios")) {
             CuriosCompat.registerEventHandlers(modEventBus);
         }
+
+        SgGameTests.register(modEventBus);
     }
 
     public static String getVersion() {
