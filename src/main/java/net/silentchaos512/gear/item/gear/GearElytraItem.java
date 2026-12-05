@@ -5,7 +5,6 @@ import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -20,7 +19,6 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
-import net.silentchaos512.gear.Config;
 import net.silentchaos512.gear.api.item.GearArmor;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.part.PartType;
@@ -121,11 +119,7 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        if (GearHelper.isUnbreakable(stack))
-            return;
-        if (!(Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get()))
-            damage = Mth.clamp(damage, 0, getMaxDamage(stack));
-        super.setDamage(stack, damage);
+        GearHelper.setDamage(stack, damage, super::setDamage);
     }
 
     @Override

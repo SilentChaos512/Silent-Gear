@@ -18,6 +18,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -80,6 +81,7 @@ public final class SgGameTests {
     private static final String MATERIAL_TAG_INGREDIENTS_RESOLVE = "material_tag_ingredients_resolve";
     private static final String MATERIAL_WITH_MISSING_TAG_DECODES = "material_with_missing_tag_decodes";
     private static final String OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD = "optional_tags_resolve_after_reload";
+    private static final String GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED = "gear_breaks_instead_of_being_destroyed";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -90,6 +92,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(MATERIAL_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::materialTagIngredientsResolve);
         TEST_FUNCTIONS.register(MATERIAL_WITH_MISSING_TAG_DECODES, () -> SgGameTests::materialWithMissingTagDecodes);
         TEST_FUNCTIONS.register(OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD, () -> SgGameTests::optionalTagsResolveAfterReload);
+        TEST_FUNCTIONS.register(GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED, () -> SgGameTests::gearBreaksInsteadOfBeingDestroyed);
     }
 
     private SgGameTests() {}
@@ -114,6 +117,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, MATERIAL_TAG_INGREDIENTS_RESOLVE);
         registerFunctionTest(event, environment, MATERIAL_WITH_MISSING_TAG_DECODES);
         registerFunctionTest(event, environment, OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD);
+        registerFunctionTest(event, environment, GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -345,6 +349,41 @@ public final class SgGameTests {
             throw helper.assertionException("Optional tag ingredient lists no items after tags were applied");
         }
         helper.succeed();
+    }
+
+    /**
+     * Gear must stop in its broken state (one durability left) instead of being destroyed, when the config does not
+     * allow it to break permanently. Damage of more than one point at a time (sickles cutting many plants, heavy hits
+     * on armor, shields blocking) used to go past it and destroy the item (#962, #964, #666).
+     */
+    private static void gearBreaksInsteadOfBeingDestroyed(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.SICKLE.gearItem(), GearItemSets.HELMET.gearItem(), GearItemSets.SHIELD.gearItem())) {
+            // One heavy hit from above the broken state
+            checkBreaksWithoutBeingDestroyed(helper, item, failures, 3, 10);
+            // Single points of damage, continuing after it is broken
+            checkBreaksWithoutBeingDestroyed(helper, item, failures, 2, 1, 1, 1);
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkBreaksWithoutBeingDestroyed(GameTestHelper helper, GearItem item, List<String> failures, int durabilityLeft, int... hits) {
+        ItemStack gear = createGear(helper, item);
+        int maxDamage = gear.getMaxDamage();
+        gear.setDamageValue(maxDamage - durabilityLeft);
+        for (int amount : hits) {
+            gear.hurtAndBreak(amount, helper.getLevel(), (LivingEntity) null, broken -> {});
+        }
+        String name = BuiltInRegistries.ITEM.getKey(item.asItem()).toString();
+        if (gear.isEmpty()) {
+            failures.add(String.format("%s was destroyed by %s damage with %d durability left", name, Arrays.toString(hits), durabilityLeft));
+        } else if (gear.getDamageValue() != maxDamage - 1 || !GearHelper.isBroken(gear)) {
+            failures.add(String.format("%s should be broken after %s damage, but has damage %d of %d",
+                    name, Arrays.toString(hits), gear.getDamageValue(), maxDamage));
+        }
     }
 
     @SafeVarargs
