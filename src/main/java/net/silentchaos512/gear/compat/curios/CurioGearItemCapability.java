@@ -3,7 +3,6 @@ package net.silentchaos512.gear.compat.curios;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -13,12 +12,10 @@ import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
-import org.jetbrains.annotations.NotNull;
 import top.theillusivec4.curios.api.CurioAttributeModifiers;
 import top.theillusivec4.curios.api.CuriosCapability;
 import top.theillusivec4.curios.api.CuriosSlotTypes;
 import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.api.common.DropRule;
 import top.theillusivec4.curios.api.type.ISlotType;
 import top.theillusivec4.curios.api.type.capability.ICurio;
 
@@ -110,12 +107,6 @@ public class CurioGearItemCapability {
         public int getLootingLevel(SlotContext slotContext, @Nullable LootContext lootContext) {
             // TODO: Add trait
             return 0;
-        }
-
-        @NotNull
-        @Override
-        public DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit) {
-            return DropRule.ALWAYS_KEEP;
         }
 
         @Override
