@@ -18,14 +18,17 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
+import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.PartTypes;
@@ -34,6 +37,7 @@ import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -179,18 +183,55 @@ public final class SgGameTests {
     }
 
     /**
-     * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
+     * #977: an alloy must only repair gear made from an alloy of the same materials. All crude alloys share one
+     * material ID, so any crude alloy used to repair any crude alloy gear.
+     */
+    @GameTest(template = EMPTY)
+    public static void alloysRepairOnlyTheSameAlloy(GameTestHelper helper) {
+        MaterialInstance ironGold = crudeAlloy(Const.Materials.IRON, Const.Materials.GOLD);
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem(), ironGold);
+        pickaxe.setDamageValue(pickaxe.getMaxDamage() / 2);
+
+        // Same materials in a different order (different alloy maker slots)
+        MaterialInstance goldIron = crudeAlloy(Const.Materials.GOLD, Const.Materials.IRON);
+        if (!goldIron.canRepair(pickaxe)) {
+            throw new GameTestAssertException("An iron and gold crude alloy should repair an iron and gold crude alloy pickaxe");
+        }
+
+        MaterialInstance ironDiamond = crudeAlloy(Const.Materials.IRON, Const.Materials.DIAMOND);
+        if (ironDiamond.canRepair(pickaxe) || ironDiamond.getRepairValue(pickaxe) > 0) {
+            throw new GameTestAssertException("An iron and diamond crude alloy should not repair an iron and gold crude alloy pickaxe");
+        }
+        helper.succeed();
+    }
+
+    @SafeVarargs
+    private static MaterialInstance crudeAlloy(DataResource<Material>... materials) {
+        ItemStack stack = SgItems.CRUDE_ALLOY.get().create(Arrays.stream(materials).map(MaterialInstance::of).toList());
+        MaterialInstance alloy = MaterialInstance.from(stack);
+        if (alloy == null) {
+            throw new GameTestAssertException("Crude alloy item is not a material: " + stack);
+        }
+        return alloy;
+    }
+
+    private static ItemStack createGear(GearItem item) {
+        return createGear(item, MaterialInstance.of(Const.Materials.IRON));
+    }
+
+    /**
+     * Builds gear with the given main material, feather fletching, and wood for every other required part, so tests
      * don't depend on random materials.
      */
-    private static ItemStack createGear(GearItem item) {
+    private static ItemStack createGear(GearItem item, MaterialInstance mainMaterial) {
         List<PartInstance> parts = new ArrayList<>();
         for (PartType partType : item.getRequiredParts()) {
-            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON
-                    : partType == PartTypes.FLETCHING.get() ? Const.Materials.FEATHER
-                    : Const.Materials.WOOD;
+            var material = partType == PartTypes.MAIN.get() ? mainMaterial
+                    : partType == PartTypes.FLETCHING.get() ? MaterialInstance.of(Const.Materials.FEATHER)
+                    : MaterialInstance.of(Const.Materials.WOOD);
             var partItem = partType.getCompoundPartItem(item.getGearType())
                     .orElseThrow(() -> new GameTestAssertException("No part item for " + partType));
-            PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));
+            PartInstance part = PartInstance.from(partItem.create(material));
             if (part == null) {
                 throw new GameTestAssertException("Could not create " + partType + " part from " + material.getId());
             }
