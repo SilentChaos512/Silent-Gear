@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Broken pickaxes, hoes, sickles, shears, swords, and machetes mining at full speed [#985]
 - Gear repaired from a broken state by other mods not updating its properties and mining speed
 - Arrow duplication when adding upgrades (such as tips) to a stack of arrows, or using mod kits or quick repair on one [#1009, #975]
+- Any alloy (or other compound or processed material) could repair any gear made from that kind of alloy, whatever it was made from. It must now be made from the same materials [#977]
 
 ## [26.3-4.4.0] - 2026-11-26
 ### Changed

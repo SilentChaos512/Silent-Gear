@@ -22,14 +22,17 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
+import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.PartTypes;
@@ -38,6 +41,7 @@ import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -52,11 +56,13 @@ public final class SgGameTests {
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
+    private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
+        TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
     }
 
     private SgGameTests() {}
@@ -76,6 +82,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
+        registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -184,18 +191,54 @@ public final class SgGameTests {
     }
 
     /**
-     * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
+     * #977: an alloy must only repair gear made from an alloy of the same materials. All crude alloys share one
+     * material ID, so any crude alloy used to repair any crude alloy gear.
+     */
+    private static void alloysRepairOnlyTheSameAlloy(GameTestHelper helper) {
+        MaterialInstance ironGold = crudeAlloy(helper, Const.Materials.IRON, Const.Materials.GOLD);
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem(), ironGold);
+        pickaxe.setDamageValue(pickaxe.getMaxDamage() / 2);
+
+        // Same materials in a different order (different alloy maker slots)
+        MaterialInstance goldIron = crudeAlloy(helper, Const.Materials.GOLD, Const.Materials.IRON);
+        if (!goldIron.canRepair(pickaxe)) {
+            throw helper.assertionException("An iron and gold crude alloy should repair an iron and gold crude alloy pickaxe");
+        }
+
+        MaterialInstance ironCopper = crudeAlloy(helper, Const.Materials.IRON, Const.Materials.COPPER);
+        if (ironCopper.canRepair(pickaxe) || ironCopper.getRepairValue(pickaxe) > 0) {
+            throw helper.assertionException("An iron and copper crude alloy should not repair an iron and gold crude alloy pickaxe");
+        }
+        helper.succeed();
+    }
+
+    @SafeVarargs
+    private static MaterialInstance crudeAlloy(GameTestHelper helper, DataResource<Material>... materials) {
+        ItemStack stack = SgItems.CRUDE_ALLOY.get().create(Arrays.stream(materials).map(MaterialInstance::of).toList());
+        MaterialInstance alloy = MaterialInstance.from(stack);
+        if (alloy == null) {
+            throw helper.assertionException("Crude alloy item is not a material: %s", stack);
+        }
+        return alloy;
+    }
+
+    private static ItemStack createGear(GameTestHelper helper, GearItem item) {
+        return createGear(helper, item, MaterialInstance.of(Const.Materials.IRON));
+    }
+
+    /**
+     * Builds gear with the given main material, feather fletching, and wood for every other required part, so tests
      * don't depend on random materials.
      */
-    private static ItemStack createGear(GameTestHelper helper, GearItem item) {
+    private static ItemStack createGear(GameTestHelper helper, GearItem item, MaterialInstance mainMaterial) {
         List<PartInstance> parts = new ArrayList<>();
         for (PartType partType : item.getRequiredParts()) {
-            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON
-                    : partType == PartTypes.FLETCHING.get() ? Const.Materials.FEATHER
-                    : Const.Materials.WOOD;
+            var material = partType == PartTypes.MAIN.get() ? mainMaterial
+                    : partType == PartTypes.FLETCHING.get() ? MaterialInstance.of(Const.Materials.FEATHER)
+                    : MaterialInstance.of(Const.Materials.WOOD);
             var partItem = partType.getCompoundPartItem(item.getGearType())
                     .orElseThrow(() -> helper.assertionException("No part item for %s", partType));
-            PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));
+            PartInstance part = PartInstance.from(partItem.create(material));
             if (part == null) {
                 throw helper.assertionException("Could not create %s part from %s", partType, material.getId());
             }

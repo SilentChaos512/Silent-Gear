@@ -27,6 +27,7 @@ import net.silentchaos512.gear.api.util.GearComponentInstance;
 import net.silentchaos512.gear.api.util.PartGearKey;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.gear.part.RepairContext;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.setup.gear.MaterialModifiers;
@@ -200,11 +201,38 @@ public final class MaterialInstance implements GearComponentInstance<Material> {
         if (primaryPart != null) {
             var partMaterial = primaryPart.getPrimaryMaterial();
             if (partMaterial != null) {
-                return this.material.get().canRepair(partMaterial);
+                return this.material.get().canRepair(partMaterial) && hasSameIngredients(this, partMaterial);
             }
         }
 
         return false;
+    }
+
+    /**
+     * Compound and processed materials (alloys, crystals, sheets, ...) share one material ID whatever they were made
+     * from, so a matching ID is not enough to repair with them (#977). Compare the materials they were made from as
+     * well. Order (slot used) and grades or charges are ignored.
+     */
+    private static boolean hasSameIngredients(MaterialInstance a, MaterialInstance b) {
+        return getIngredientKey(a).equals(getIngredientKey(b));
+    }
+
+    private static String getIngredientKey(MaterialInstance material) {
+        StringBuilder key = new StringBuilder(material.getId().toString());
+        var base = material.getItemData(SgDataComponents.MATERIAL_SINGLE);
+        if (base != null) {
+            key.append('(').append(getIngredientKey(base)).append(')');
+        }
+        var subMaterials = material.getItemData(SgDataComponents.MATERIAL_LIST);
+        if (subMaterials != null && !subMaterials.isEmpty()) {
+            key.append('[');
+            key.append(String.join(",", subMaterials.stream()
+                    .map(MaterialInstance::getIngredientKey)
+                    .sorted()
+                    .toList()));
+            key.append(']');
+        }
+        return key.toString();
     }
 
     public int getRepairValue(ItemInstance instance) {
