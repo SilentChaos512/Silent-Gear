@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,6 +24,7 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
@@ -49,10 +51,12 @@ public final class SgGameTests {
 
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
+    private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
+        TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
     }
 
     private SgGameTests() {}
@@ -71,6 +75,7 @@ public final class SgGameTests {
         );
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
+        registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -157,13 +162,37 @@ public final class SgGameTests {
     }
 
     /**
-     * Builds gear with an iron main part and wood for every other required part, so tests don't depend on random
-     * materials.
+     * #1009, #975: adding a tip to a stack of arrows in the crafting grid consumes one arrow, so it must make one
+     * tipped arrow, not a whole stack.
+     */
+    private static void upgradingArrowsDoesNotDuplicate(GameTestHelper helper) {
+        ItemStack arrows = createGear(helper, GearItemSets.ARROW.gearItem());
+        arrows.setCount(16);
+        ItemStack tip = PartTypes.TIP.get().getCompoundPartItem(GearTypes.ARROW.get())
+                .orElseThrow(() -> helper.assertionException("No tip part item for arrows"))
+                .create(MaterialInstance.of(Const.Materials.IRON));
+
+        CraftingInput input = CraftingInput.of(2, 1, List.of(arrows, tip));
+        if (!GearPartSwapRecipe.INSTANCE.matches(input, helper.getLevel())) {
+            throw helper.assertionException("Adding a tip to arrows should match the part swap recipe");
+        }
+        ItemStack result = GearPartSwapRecipe.INSTANCE.assemble(input);
+        if (result.getCount() != 1) {
+            throw helper.assertionException("Tipping arrows should make 1 arrow per craft, but made %s", result.getCount());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
+     * don't depend on random materials.
      */
     private static ItemStack createGear(GameTestHelper helper, GearItem item) {
         List<PartInstance> parts = new ArrayList<>();
         for (PartType partType : item.getRequiredParts()) {
-            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON : Const.Materials.WOOD;
+            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON
+                    : partType == PartTypes.FLETCHING.get() ? Const.Materials.FEATHER
+                    : Const.Materials.WOOD;
             var partItem = partType.getCompoundPartItem(item.getGearType())
                     .orElseThrow(() -> helper.assertionException("No part item for %s", partType));
             PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));

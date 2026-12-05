@@ -76,7 +76,8 @@ public class QuickRepairRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingInput inv) {
         StackList list = StackList.from(inv);
-        ItemStack gear = list.uniqueOfType(GearItem.class).copy();
+        // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
+        ItemStack gear = list.uniqueOfType(GearItem.class).copyWithCount(1);
         ItemStack repairKit = list.uniqueOfType(RepairKitItem.class);
         Collection<ItemStack> mats = list.allMatches(mat -> SgRecipes.isRepairMaterial(gear, mat));
 

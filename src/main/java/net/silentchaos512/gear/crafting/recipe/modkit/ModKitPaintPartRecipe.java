@@ -109,7 +109,8 @@ public class ModKitPaintPartRecipe extends ModKitRecipe {
             }
         }
 
-        var result = gearItem.copy();
+        // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
+        var result = gearItem.copyWithCount(1);
         GearData.writeConstructionParts(result, newPartList);
         GearData.recalculateGearData(result, CommonHooks.getCraftingPlayer());
         return result;
