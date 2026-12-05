@@ -330,7 +330,8 @@ public final class GearHelper {
         if (isUnbreakable(stack)) return 0;
 
         if (!canBreakPermanently(stack)) {
-            if (damage > stack.getDamageValue()) damage = Math.min(stack.getMaxDamage(), damage);
+            // Stop at the broken state (one durability left). Vanilla destroys items whose damage reaches max damage.
+            if (damage > stack.getDamageValue()) damage = Math.min(stack.getMaxDamage() - 1, damage);
             else damage = Math.max(0, damage);
         }
         return damage;
@@ -386,14 +387,20 @@ public final class GearHelper {
                 // Gear can break permanently, no clamping necessary
                 clampedValue = postTraitValue;
             } else {
-                // Gear does not break permanently, so adjust damage amount. This prevents damage value from dropping
-                // below 1 (the broken state)
-                clampedValue = Math.min(stack.getMaxDamage() - stack.getDamageValue() - 1, postTraitValue);
-                if (!isBroken(stack) && stack.getDamageValue() + preTraitValue >= stack.getMaxDamage() - 1) {
+                // Gear does not break permanently, so adjust damage amount. This prevents durability from dropping
+                // below 1 (the broken state). The caller adds the returned amount to the current damage.
+                int maxDamage = stack.getMaxDamage();
+                int damageUntilBroken = Math.max(0, maxDamage - 1 - stack.getDamageValue());
+                if (damageUntilBroken > 0 && postTraitValue >= damageUntilBroken) {
                     onBroken.accept(stack.getItem());
                     // Ensure item is not destroyed by third-party onBroken handlers
                     stack.setCount(1);
-                    stack.setDamageValue(stack.getMaxDamage() - 2);
+                    stack.setDamageValue(maxDamage - 2);
+                    // Measured again, since the damage value was just changed. Returning the amount measured before
+                    // could take the damage past max damage, which destroys the item (#962, #964, #666).
+                    clampedValue = Math.max(0, maxDamage - 1 - stack.getDamageValue());
+                } else {
+                    clampedValue = Math.min(damageUntilBroken, postTraitValue);
                 }
             }
         }

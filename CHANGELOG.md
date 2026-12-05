@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Gear being destroyed instead of breaking when it took more damage than its remaining durability at once, such as sickles cutting plants, heavy hits on armor, and shields blocking [#962, #964, #666]
+- Armor sometimes counting as broken without actually breaking, when a trait cancelled the damage
+
 ## [1.21.1-4.2.3] - 2026-12-05
 ### Fixed
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]

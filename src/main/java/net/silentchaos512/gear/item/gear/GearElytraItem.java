@@ -5,7 +5,6 @@ import com.google.common.collect.ImmutableSet;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
-import net.silentchaos512.gear.Config;
 import net.silentchaos512.gear.api.item.GearArmor;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.part.PartType;
@@ -92,11 +90,7 @@ public class GearElytraItem extends ElytraItem implements GearArmor {
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        if (GearHelper.isUnbreakable(stack))
-            return;
-        if (!(Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get()))
-            damage = Mth.clamp(damage, 0, getMaxDamage(stack));
-        super.setDamage(stack, damage);
+        GearHelper.setDamage(stack, damage, super::setDamage);
     }
 
     @Override

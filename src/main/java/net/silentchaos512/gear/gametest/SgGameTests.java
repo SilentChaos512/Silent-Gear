@@ -1,10 +1,12 @@
 package net.silentchaos512.gear.gametest;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -251,6 +253,42 @@ public final class SgGameTests {
                     + ", loaded " + loaded.parts().size());
         }
         helper.succeed();
+    }
+
+    /**
+     * Gear must stop in its broken state (one durability left) instead of being destroyed, when the config does not
+     * allow it to break permanently. Damage of more than one point at a time (sickles cutting many plants, heavy hits
+     * on armor, shields blocking) used to go past it and destroy the item (#962, #964, #666).
+     */
+    @GameTest(template = EMPTY)
+    public static void gearBreaksInsteadOfBeingDestroyed(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.SICKLE.gearItem(), GearItemSets.HELMET.gearItem(), GearItemSets.SHIELD.gearItem())) {
+            // One heavy hit from above the broken state
+            checkBreaksWithoutBeingDestroyed(helper, item, failures, 3, 10);
+            // Single points of damage, continuing after it is broken
+            checkBreaksWithoutBeingDestroyed(helper, item, failures, 2, 1, 1, 1);
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkBreaksWithoutBeingDestroyed(GameTestHelper helper, GearItem item, List<String> failures, int durabilityLeft, int... hits) {
+        ItemStack gear = createGear(item);
+        int maxDamage = gear.getMaxDamage();
+        gear.setDamageValue(maxDamage - durabilityLeft);
+        for (int amount : hits) {
+            gear.hurtAndBreak(amount, helper.getLevel(), (LivingEntity) null, broken -> {});
+        }
+        String name = BuiltInRegistries.ITEM.getKey(item.asItem()).toString();
+        if (gear.isEmpty()) {
+            failures.add(String.format("%s was destroyed by %s damage with %d durability left", name, Arrays.toString(hits), durabilityLeft));
+        } else if (gear.getDamageValue() != maxDamage - 1 || !GearHelper.isBroken(gear)) {
+            failures.add(String.format("%s should be broken after %s damage, but has damage %d of %d",
+                    name, Arrays.toString(hits), gear.getDamageValue(), maxDamage));
+        }
     }
 
     @SafeVarargs
