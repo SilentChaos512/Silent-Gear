@@ -360,7 +360,8 @@ public final class GearHelper {
             GearHelper.damageParts(stack, diff);
         }
         superFunction.accept(stack, newDamage);
-        if (!alreadyBroken && GearHelper.isBroken(stack)) {
+        if (alreadyBroken != GearHelper.isBroken(stack)) {
+            // Breaking or being repaired changes properties, the tool component, and the model
             GearData.recalculateGearData(stack, null);
         }
     }

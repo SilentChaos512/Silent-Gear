@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gametest;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -14,12 +15,23 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
+import net.silentchaos512.gear.setup.gear.PartTypes;
+import net.silentchaos512.gear.util.Const;
+import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Smoke tests run by {@code ./gradlew runGameTestServer}. Only registered in dev environments where NeoForge enables
@@ -76,5 +88,53 @@ public final class SgGameTests {
                     + " (both traits' modifiers applied), but got " + maxHealth.getValue());
         }
         helper.succeed();
+    }
+
+    /**
+     * Gear repaired from a broken state (for example by other mods) must be recalculated, so it gets its tool
+     * component back. Breaking removes the tool component.
+     */
+    @GameTest(template = EMPTY)
+    public static void repairedGearIsRecalculated(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        if (GearHelper.isBroken(pickaxe) || !pickaxe.has(DataComponents.TOOL)) {
+            throw new GameTestAssertException("New pickaxe should be unbroken and have a tool component");
+        }
+
+        pickaxe.setDamageValue(pickaxe.getMaxDamage());
+        if (!GearHelper.isBroken(pickaxe) || pickaxe.has(DataComponents.TOOL)) {
+            throw new GameTestAssertException("Broken pickaxe should not have a tool component (damage "
+                    + pickaxe.getDamageValue() + " / " + pickaxe.getMaxDamage() + ")");
+        }
+
+        pickaxe.setDamageValue(0);
+        if (GearHelper.isBroken(pickaxe) || !pickaxe.has(DataComponents.TOOL)) {
+            throw new GameTestAssertException("Repaired pickaxe should have its tool component back");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Builds gear with an iron main part and wood for every other required part, so tests don't depend on random
+     * materials.
+     */
+    private static ItemStack createGear(GearItem item) {
+        List<PartInstance> parts = new ArrayList<>();
+        for (PartType partType : item.getRequiredParts()) {
+            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON : Const.Materials.WOOD;
+            var partItem = partType.getCompoundPartItem(item.getGearType())
+                    .orElseThrow(() -> new GameTestAssertException("No part item for " + partType));
+            PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));
+            if (part == null) {
+                throw new GameTestAssertException("Could not create " + partType + " part from " + material.getId());
+            }
+            parts.add(part);
+        }
+
+        ItemStack gear = new ItemStack(item);
+        GearData.writeConstructionParts(gear, parts);
+        GearData.recalculateGearData(gear, null);
+        parts.forEach(part -> part.onAddToGear(gear));
+        return gear;
     }
 }
