@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.gametest;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +33,7 @@ import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
@@ -57,12 +59,14 @@ public final class SgGameTests {
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
+    private static final String UNKNOWN_MAIN_PART_KEEPS_PROPERTIES = "gear_with_unknown_main_part_keeps_its_properties";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
+        TEST_FUNCTIONS.register(UNKNOWN_MAIN_PART_KEEPS_PROPERTIES, () -> SgGameTests::gearWithUnknownMainPartKeepsItsProperties);
     }
 
     private SgGameTests() {}
@@ -83,6 +87,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
+        registerFunctionTest(event, environment, UNKNOWN_MAIN_PART_KEEPS_PROPERTIES);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -208,6 +213,29 @@ public final class SgGameTests {
         MaterialInstance ironCopper = crudeAlloy(helper, Const.Materials.IRON, Const.Materials.COPPER);
         if (ironCopper.canRepair(pickaxe) || ironCopper.getRepairValue(pickaxe) > 0) {
             throw helper.assertionException("An iron and copper crude alloy should not repair an iron and gold crude alloy pickaxe");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Gear whose main part can't be resolved (for example, while data is missing) must keep its properties when
+     * recalculated, instead of having them replaced with empty ones (#948).
+     */
+    private static void gearWithUnknownMainPartKeepsItsProperties(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        var propertiesBefore = pickaxe.get(SgDataComponents.GEAR_PROPERTIES);
+        if (propertiesBefore == null || !pickaxe.has(DataComponents.TOOL)) {
+            throw helper.assertionException("New pickaxe should have properties and a tool component");
+        }
+
+        List<PartInstance> parts = new ArrayList<>(GearData.getConstruction(pickaxe).parts());
+        parts.removeIf(part -> part.getType() == PartTypes.MAIN.get());
+        parts.add(PartInstance.of(DataResource.part("unknown_main_part_for_testing")));
+        GearData.writeConstructionParts(pickaxe, parts);
+        GearData.recalculateGearData(pickaxe, null);
+
+        if (!propertiesBefore.equals(pickaxe.get(SgDataComponents.GEAR_PROPERTIES)) || !pickaxe.has(DataComponents.TOOL)) {
+            throw helper.assertionException("Recalculating a pickaxe with an unknown main part changed its properties");
         }
         helper.succeed();
     }
