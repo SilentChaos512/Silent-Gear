@@ -5,7 +5,6 @@ import com.google.common.collect.Multimap;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -20,7 +19,6 @@ import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
-import org.jetbrains.annotations.NotNull;
 import top.theillusivec4.curios.api.CuriosCapability;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurio;
@@ -90,7 +88,13 @@ public class CurioGearItemCapability {
             ItemAttributeModifiers itemAttributeModifiers = builder.build();
 
             Multimap<Holder<Attribute>, AttributeModifier> result = ArrayListMultimap.create();
-            itemAttributeModifiers.modifiers().forEach(entry -> result.put(entry.attribute(), entry.modifier()));
+            // Curios gives each slot its own ID. Add it to every modifier ID, so identical curios in different slots
+            // do not replace each other's modifiers.
+            String slotSuffix = "/" + id.getNamespace() + "." + id.getPath().replace('/', '.');
+            itemAttributeModifiers.modifiers().forEach(entry -> {
+                AttributeModifier modifier = entry.modifier();
+                result.put(entry.attribute(), new AttributeModifier(modifier.id().withSuffix(slotSuffix), modifier.amount(), modifier.operation()));
+            });
             if (stack.getItem() instanceof GearElytraItem) {
                 CaelusCompat.tryAddFlightAttribute(result);
             }
@@ -112,12 +116,6 @@ public class CurioGearItemCapability {
         public int getLootingLevel(SlotContext slotContext, @Nullable LootContext lootContext) {
             // TODO: Add trait
             return 0;
-        }
-
-        @NotNull
-        @Override
-        public DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit) {
-            return DropRule.ALWAYS_KEEP;
         }
 
         @Override

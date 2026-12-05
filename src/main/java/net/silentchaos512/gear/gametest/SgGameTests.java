@@ -67,6 +67,11 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import javax.annotation.Nullable;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotContext;
+import top.theillusivec4.curios.api.type.capability.ICurio;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -968,6 +973,97 @@ public final class SgGameTests {
             throw new GameTestAssertException("Crude alloy item is not a material: " + stack);
         }
         return alloy;
+    }
+
+    /**
+     * #1003: traits that add attributes (Bastion adds armor) must apply when a bracelet is worn in its Curios slot.
+     * Game tests run on a dedicated server, which is where the report said the armor was missing.
+     */
+    @GameTest(template = EMPTY)
+    public static void curioAttributesApplyWhenWorn(GameTestHelper helper) {
+        ItemStack bracelet = buildBastionBracelet();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        double baseArmor = player.getAttributeValue(Attributes.ARMOR);
+
+        var curios = CuriosApi.getCuriosInventory(player)
+                .orElseThrow(() -> new GameTestAssertException("Players should have a Curios inventory"));
+        curios.setEquippedCurio("bracelet", 0, bracelet);
+        NeoForge.EVENT_BUS.post(new EntityTickEvent.Post(player));
+
+        double armor = player.getAttributeValue(Attributes.ARMOR);
+        if (armor <= baseArmor) {
+            throw new GameTestAssertException("A worn Bastion bracelet should add armor, but armor stayed at " + armor);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #786, #676: two identical curios in different slots must both add their attributes. Silent Gear ignored the
+     * slot ID Curios passes in, so both used the same modifier IDs and only one counted. Removing one then removed
+     * the bonus of the other too.
+     */
+    @GameTest(template = EMPTY)
+    public static void identicalCuriosStackTheirAttributes(GameTestHelper helper) {
+        ItemStack bracelet = buildBastionBracelet();
+        ICurio curio = CuriosApi.getCurio(bracelet)
+                .orElseThrow(() -> new GameTestAssertException("Bracelets should be curios"));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor == null) throw new GameTestAssertException("Player has no armor attribute");
+        double baseArmor = armor.getValue();
+
+        for (int index = 0; index < 2; ++index) {
+            SlotContext slot = new SlotContext("bracelet", player, index, false, true);
+            curio.getAttributeModifiers(slot, CuriosApi.getSlotId(slot)).forEach((attribute, modifier) -> {
+                if (attribute.is(Attributes.ARMOR)) {
+                    armor.addOrUpdateTransientModifier(modifier);
+                }
+            });
+        }
+
+        // Armor from one bracelet, to compare with the total
+        SlotContext first = new SlotContext("bracelet", player, 0, false, true);
+        double oneBracelet = 0;
+        for (var modifier : curio.getAttributeModifiers(first, CuriosApi.getSlotId(first)).get(Attributes.ARMOR)) {
+            oneBracelet += modifier.amount();
+        }
+        if (oneBracelet <= 0) {
+            throw new GameTestAssertException("A Bastion bracelet should add armor");
+        }
+        double expected = baseArmor + 2 * oneBracelet;
+        if (Math.abs(armor.getValue() - expected) > 1e-6) {
+            throw new GameTestAssertException("Two Bastion bracelets should give " + expected + " armor, but gave " + armor.getValue());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #1015: Silent Gear curios must follow Curios' normal drop rules (drop on death, or go to a corpse mod) instead
+     * of always staying on the player.
+     */
+    @GameTest(template = EMPTY)
+    public static void curiosUseTheDefaultDropRule(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (GearItem item : List.of(GearItemSets.BRACELET.gearItem(), GearItemSets.RING.gearItem(), GearItemSets.NECKLACE.gearItem())) {
+            ItemStack stack = buildGear(item, Map.of(PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.SETTING.get(), Const.Materials.DIAMOND));
+            ICurio curio = CuriosApi.getCurio(stack)
+                    .orElseThrow(() -> new GameTestAssertException(item + " should be a curio"));
+            var rule = curio.getDropRule(new SlotContext("ring", player, 0, false, true), helper.getLevel().damageSources().generic(), true);
+            if (rule != ICurio.DropRule.DEFAULT) {
+                throw new GameTestAssertException(item + " should use the default drop rule, but uses " + rule);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack buildBastionBracelet() {
+        // A diamond setting adds Bastion, which adds armor to curios
+        ItemStack bracelet = buildGear(GearItemSets.BRACELET.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.SETTING.get(), Const.Materials.DIAMOND));
+        if (TraitHelper.getTraitLevel(bracelet, Const.Traits.BASTION) <= 0) {
+            throw new GameTestAssertException("A bracelet with a diamond setting should have Bastion");
+        }
+        return bracelet;
     }
 
     private static ItemStack createGear(GearItem item) {

@@ -5,8 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- Rings, bracelets, and necklaces in Curios slots now drop on death like other curios, instead of always staying on the player [#1015]
 - The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #976]
 ### Fixed
+- Wearing more than one of the same ring or bracelet not stacking their attribute bonuses, and taking one off removing the bonus of the others [#786, #676]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
 - Materials with `can_salvage` set to false (such as barrier) still being returned by the salvager [#931]
 
