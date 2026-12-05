@@ -1,9 +1,11 @@
 package net.silentchaos512.gear.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -12,13 +14,19 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
+import javax.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
-public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity {
+public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
     protected final NonNullList<ItemStack> items;
     private final int inventorySize;
+    private int[] allSlots = null;
+    @Nullable private List<ItemStack> workInputs = null;
 
     protected SgContainerBlockEntity(BlockEntityType<?> pType, BlockPos pPos, BlockState pBlockState, int inventorySize) {
         super(pType, pPos, pBlockState);
@@ -48,17 +56,79 @@ public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity {
     @Override
     public abstract boolean canPlaceItem(int slot, ItemStack stack);
 
+    /**
+     * Whether hoppers, pipes, and other automation can take items out of the slot. Players can still take items from
+     * any slot their container menu allows.
+     *
+     * @param slot The slot index
+     * @return True if automation may extract from the slot
+     */
     public boolean canExtractItem(int slot) {
         return true;
     }
 
     /**
-     * Returns an item handler to be used for capabilities.
+     * Returns an item handler to be used for capabilities. Automation can only insert where {@link #canPlaceItem}
+     * allows and only extract where {@link #canExtractItem} allows (#976).
      *
+     * @param side The side being accessed, or null if unknown
      * @return The item handler
      */
-    public ResourceHandler<ItemResource> getItemHandler() {
-        return new ItemStacksResourceHandler(this.items);
+    public ResourceHandler<ItemResource> getItemHandler(@Nullable Direction side) {
+        // The wrapper skips extraction checks for a null side, so always pass a side
+        return new WorldlyContainerWrapper(this, side != null ? side : Direction.UP);
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        if (this.allSlots == null || this.allSlots.length != getContainerSize()) {
+            this.allSlots = IntStream.range(0, getContainerSize()).toArray();
+        }
+        return this.allSlots;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return canPlaceItem(slot, stack);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return canExtractItem(slot);
+    }
+
+    /**
+     * Checks whether the items in the given slots are different from the last time this was called. Stack sizes are
+     * ignored, so topping up an input stack or taking items out of an output slot does not count as a change. Machines
+     * use this to restart their work only when the items they are working on change (#969).
+     * <p>
+     * The first call after the block entity is created or loaded returns false, so saved progress is kept.
+     *
+     * @param slots The input slots to check
+     * @return True if the items in the slots changed since the last call
+     */
+    protected boolean haveWorkInputsChanged(int... slots) {
+        boolean changed = false;
+        if (this.workInputs != null && this.workInputs.size() == slots.length) {
+            for (int i = 0; i < slots.length; ++i) {
+                if (!ItemStack.isSameItemSameComponents(this.workInputs.get(i), getItem(slots[i]))) {
+                    changed = true;
+                    break;
+                }
+            }
+            if (!changed) {
+                return false;
+            }
+        } else {
+            changed = this.workInputs != null;
+        }
+
+        List<ItemStack> list = new ArrayList<>(slots.length);
+        for (int slot : slots) {
+            list.add(getItem(slot).copyWithCount(1));
+        }
+        this.workInputs = list;
+        return changed;
     }
 
     @Deprecated
@@ -101,6 +171,20 @@ public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity {
         if (pSlot < getContainerSize() - 1 && !itemsIdentical) {
             this.setChanged();
         }
+    }
+
+    /**
+     * Used by NeoForge's item handler wrappers (pipes, hoppers). The default implementation writes to
+     * {@link #getItems()}, which returns a copy here, so inserted items would be lost.
+     */
+    @Override
+    public void setItem(int slot, ItemStack stack, boolean insideTransaction) {
+        if (!insideTransaction) {
+            setItem(slot, stack);
+            return;
+        }
+        this.items.set(slot, stack);
+        stack.limitSize(this.getMaxStackSize(stack));
     }
 
     @Override

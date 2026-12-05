@@ -82,6 +82,9 @@ public class MetalPressBlockEntity extends SgContainerBlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MetalPressBlockEntity blockEntity) {
+        if (blockEntity.haveWorkInputsChanged(0)) {
+            blockEntity.progress = 0;
+        }
         PressingRecipe recipe = blockEntity.getRecipe(blockEntity.getItem(0));
         if (recipe != null) {
             blockEntity.doWork(recipe, level.registryAccess());
@@ -99,7 +102,7 @@ public class MetalPressBlockEntity extends SgContainerBlockEntity {
         if (!current.isEmpty()) {
             int newCount = current.getCount() + output.getCount();
 
-            if (!ItemStack.matches(current, output) || newCount > output.getMaxStackSize()) {
+            if (!ItemStack.isSameItemSameComponents(current, output) || newCount > output.getMaxStackSize()) {
                 // Output items do not match or not enough room
                 stopWork();
                 return;
@@ -143,11 +146,6 @@ public class MetalPressBlockEntity extends SgContainerBlockEntity {
         }
     }
 
-    @Override
-    public void setChanged() {
-        this.progress = 0;
-        super.setChanged();
-    }
 
     @Override
     protected Component getDefaultName() {

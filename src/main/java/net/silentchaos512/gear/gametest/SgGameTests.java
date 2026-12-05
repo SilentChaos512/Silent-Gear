@@ -93,6 +93,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.silentchaos512.gear.Config;
+import net.silentchaos512.gear.api.part.MaterialGrade;
+import net.silentchaos512.gear.block.SgContainerBlockEntity;
+import net.silentchaos512.gear.block.alloymaker.AlloyMakerBlockEntity;
+import net.silentchaos512.gear.block.grader.GraderBlockEntity;
+import net.silentchaos512.gear.block.salvager.SalvagerBlockEntity;
+import net.silentchaos512.gear.crafting.recipe.alloy.MetalAlloyRecipe;
+import net.silentchaos512.gear.crafting.recipe.salvage.SalvagingRecipe;
+import net.silentchaos512.gear.setup.SgBlocks;
+import net.silentchaos512.gear.setup.gear.MaterialModifiers;
 
 /**
  * Smoke tests run by {@code ./gradlew runGameTestServer}. Only registered in dev environments where NeoForge enables
@@ -115,6 +132,12 @@ public final class SgGameTests {
     private static final String DATA_CAN_BE_ITERATED_DURING_RELOAD = "data_can_be_iterated_during_reload";
     private static final String RANGED_WEAPON_STATS_AND_DAMAGE = "ranged_weapon_stats_and_damage";
     private static final String RED_CARD_GEAR_BREAKS_PERMANENTLY = "red_card_gear_breaks_permanently";
+    private static final String MACHINES_WORK_WITH_PIPES = "machines_work_with_pipes";
+    private static final String MACHINE_PROGRESS_SURVIVES_AUTOMATION = "machine_progress_survives_automation";
+    private static final String SALVAGER_STACKS_OUTPUT_WITHOUT_LOSS = "salvager_stacks_output_without_loss";
+    private static final String ALLOY_FORGE_OUTPUT_STACKS = "alloy_forge_output_stacks";
+    private static final String GRADER_DOES_NOT_LOWER_PART_GRADES = "grader_does_not_lower_part_grades";
+    private static final String UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED = "unsalvageable_materials_are_not_returned";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -130,6 +153,12 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(DATA_CAN_BE_ITERATED_DURING_RELOAD, () -> SgGameTests::dataCanBeIteratedDuringReload);
         TEST_FUNCTIONS.register(RANGED_WEAPON_STATS_AND_DAMAGE, () -> SgGameTests::rangedWeaponStatsAndDamage);
         TEST_FUNCTIONS.register(RED_CARD_GEAR_BREAKS_PERMANENTLY, () -> SgGameTests::redCardGearBreaksPermanently);
+        TEST_FUNCTIONS.register(MACHINES_WORK_WITH_PIPES, () -> SgGameTests::machinesWorkWithPipes);
+        TEST_FUNCTIONS.register(MACHINE_PROGRESS_SURVIVES_AUTOMATION, () -> SgGameTests::machineProgressSurvivesAutomation);
+        TEST_FUNCTIONS.register(SALVAGER_STACKS_OUTPUT_WITHOUT_LOSS, () -> SgGameTests::salvagerStacksOutputWithoutLoss);
+        TEST_FUNCTIONS.register(ALLOY_FORGE_OUTPUT_STACKS, () -> SgGameTests::alloyForgeOutputStacks);
+        TEST_FUNCTIONS.register(GRADER_DOES_NOT_LOWER_PART_GRADES, () -> SgGameTests::graderDoesNotLowerPartGrades);
+        TEST_FUNCTIONS.register(UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED, () -> SgGameTests::unsalvageableMaterialsAreNotReturned);
     }
 
     private SgGameTests() {}
@@ -159,6 +188,12 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, DATA_CAN_BE_ITERATED_DURING_RELOAD);
         registerFunctionTest(event, environment, RANGED_WEAPON_STATS_AND_DAMAGE);
         registerFunctionTest(event, environment, RED_CARD_GEAR_BREAKS_PERMANENTLY);
+        registerFunctionTest(event, environment, MACHINES_WORK_WITH_PIPES);
+        registerFunctionTest(event, environment, MACHINE_PROGRESS_SURVIVES_AUTOMATION);
+        registerFunctionTest(event, environment, SALVAGER_STACKS_OUTPUT_WITHOUT_LOSS);
+        registerFunctionTest(event, environment, ALLOY_FORGE_OUTPUT_STACKS);
+        registerFunctionTest(event, environment, GRADER_DOES_NOT_LOWER_PART_GRADES);
+        registerFunctionTest(event, environment, UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -456,6 +491,255 @@ public final class SgGameTests {
                     carded.getDamageValue(), maxDamage, GearHelper.isBroken(carded));
         }
         helper.succeed();
+    }
+
+    /**
+     * #976: pipes and other mods must be able to insert into machine inputs and extract from machine outputs, but not
+     * extract from inputs or insert into outputs.
+     */
+    private static void machinesWorkWithPipes(GameTestHelper helper) {
+        SalvagerBlockEntity salvager = placeMachine(helper, SgBlocks.SALVAGER.get(), SalvagerBlockEntity.class);
+        var handler = helper.getLevel().getCapability(Capabilities.Item.BLOCK, salvager.getBlockPos(), Direction.UP);
+        if (handler == null) {
+            throw helper.assertionException("Salvager has no item handler for pipes");
+        }
+
+        ItemResource pickaxe = ItemResource.of(createGear(helper, GearItemSets.PICKAXE.gearItem()));
+        try (var tx = Transaction.openRoot()) {
+            if (handler.insert(1, pickaxe, 1, tx) != 0) {
+                throw helper.assertionException("Pipes should not insert into salvager output slots");
+            }
+            if (handler.insert(0, pickaxe, 1, tx) != 1) {
+                throw helper.assertionException("Pipes should insert gear into the salvager input slot");
+            }
+            tx.commit();
+        }
+        if (salvager.getItem(0).isEmpty()) {
+            throw helper.assertionException("Inserted gear did not reach the salvager input slot");
+        }
+
+        salvager.setItem(1, new ItemStack(Items.IRON_INGOT, 3));
+        try (var tx = Transaction.openRoot()) {
+            if (handler.extract(0, pickaxe, 1, tx) != 0) {
+                throw helper.assertionException("Pipes should not extract from the salvager input slot");
+            }
+            if (handler.extract(1, ItemResource.of(Items.IRON_INGOT), 3, tx) != 3) {
+                throw helper.assertionException("Pipes should extract from salvager output slots");
+            }
+            tx.commit();
+        }
+        if (!salvager.getItem(1).isEmpty()) {
+            throw helper.assertionException("Extracted items are still in the salvager output slot");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #969: machines restarted their work whenever their contents changed in any way, so a hopper or pipe moving items
+     * (or a player topping up an input) kept resetting the progress bar.
+     */
+    private static void machineProgressSurvivesAutomation(GameTestHelper helper) {
+        SalvagerBlockEntity salvager = placeMachine(helper, SgBlocks.SALVAGER.get(), SalvagerBlockEntity.class);
+        salvager.setItem(0, createGear(helper, GearItemSets.PICKAXE.gearItem()));
+
+        boolean done = false;
+        for (int tick = 0; tick < 2000 && !done; ++tick) {
+            SalvagerBlockEntity.tick(helper.getLevel(), salvager.getBlockPos(), salvager.getBlockState(), salvager);
+            done = salvager.getItem(0).isEmpty();
+            if (tick % 5 == 0) {
+                // What hoppers and pipes do after moving items
+                salvager.setChanged();
+            }
+        }
+        if (!done) {
+            throw helper.assertionException("Salvager never finished while items were being moved in and out of it");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #612, #976: salvaged items must stack with matching items in the output, and the salvager must wait for room
+     * instead of destroying results that don't fit.
+     */
+    private static void salvagerStacksOutputWithoutLoss(GameTestHelper helper) {
+        SalvagerBlockEntity salvager = placeMachine(helper, SgBlocks.SALVAGER.get(), SalvagerBlockEntity.class);
+        int outputSlots = salvager.getContainerSize() - 1;
+
+        for (int i = 0; i < 2; ++i) {
+            salvager.setItem(0, createGear(helper, GearItemSets.PICKAXE.gearItem()));
+            runSalvager(helper, salvager, 2000);
+            if (!salvager.getItem(0).isEmpty()) {
+                throw helper.assertionException("Salvager did not salvage pickaxe %s", i + 1);
+            }
+        }
+        List<ItemStack> outputs = new ArrayList<>();
+        for (int slot = 1; slot <= outputSlots; ++slot) {
+            if (!salvager.getItem(slot).isEmpty()) {
+                outputs.add(salvager.getItem(slot));
+            }
+        }
+        for (int i = 0; i < outputs.size(); ++i) {
+            for (int j = i + 1; j < outputs.size(); ++j) {
+                ItemStack a = outputs.get(i);
+                if (ItemStack.isSameItemSameComponents(a, outputs.get(j)) && a.getCount() < a.getMaxStackSize()) {
+                    throw helper.assertionException("Salvaging two pickaxes put %s in separate slots instead of stacking them", a.getItem());
+                }
+            }
+        }
+        if (outputs.size() < 2) {
+            throw helper.assertionException("Expected a pickaxe to salvage into at least two kinds of items, got %s", outputs);
+        }
+
+        // Leave a single free output slot, too few for a pickaxe's results
+        for (int slot = 1; slot <= outputSlots; ++slot) {
+            salvager.setItem(slot, slot < outputSlots ? new ItemStack(Items.DIRT) : ItemStack.EMPTY);
+        }
+        salvager.setItem(0, createGear(helper, GearItemSets.PICKAXE.gearItem()));
+        runSalvager(helper, salvager, 2000);
+        if (salvager.getItem(0).isEmpty()) {
+            throw helper.assertionException("Salvager salvaged a pickaxe without room for its results, destroying some of them");
+        }
+        for (int slot = 1; slot < outputSlots; ++slot) {
+            salvager.setItem(slot, ItemStack.EMPTY);
+        }
+        runSalvager(helper, salvager, 2000);
+        if (!salvager.getItem(0).isEmpty()) {
+            throw helper.assertionException("Salvager did not continue once its output had room");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #931: materials with {@code can_salvage} set to false (such as barrier) must not be returned when salvaging a
+     * part, while the part's other materials still are.
+     */
+    private static void unsalvageableMaterialsAreNotReturned(GameTestHelper helper) {
+        var partItem = PartTypes.MAIN.get().getCompoundPartItem(GearTypes.PICKAXE.get())
+                .orElseThrow(() -> helper.assertionException("No pickaxe main part item"));
+        ItemStack partStack = partItem.create(List.of(
+                MaterialInstance.of(Const.Materials.IRON, new ItemStack(Items.IRON_INGOT)),
+                MaterialInstance.of(DataResource.material("barrier"), new ItemStack(Items.BARRIER))));
+        PartInstance part = PartInstance.from(partStack);
+        if (part == null) {
+            throw helper.assertionException("Could not create an iron and barrier pickaxe head");
+        }
+
+        List<String> results = SalvagingRecipe.salvagePart(part).stream()
+                .map(template -> BuiltInRegistries.ITEM.getKey(template.item().value()).toString())
+                .toList();
+        if (results.contains("minecraft:barrier")) {
+            throw helper.assertionException("Salvaging a part gave back barrier, which has can_salvage set to false: %s", results);
+        }
+        if (!results.contains("minecraft:iron_ingot")) {
+            throw helper.assertionException("Salvaging an iron and barrier part should still give back iron: %s", results);
+        }
+        helper.succeed();
+    }
+
+    private static void runSalvager(GameTestHelper helper, SalvagerBlockEntity salvager, int maxTicks) {
+        for (int tick = 0; tick < maxTicks && !salvager.getItem(0).isEmpty(); ++tick) {
+            SalvagerBlockEntity.tick(helper.getLevel(), salvager.getBlockPos(), salvager.getBlockState(), salvager);
+        }
+    }
+
+    /**
+     * Machine outputs must stack. On 26.x machines compared stack sizes when checking whether the output matched, so
+     * the alloy forge (and metal press and paint mixer) stopped once two items were in the output slot.
+     */
+    @SuppressWarnings("unchecked")
+    private static void alloyForgeOutputStacks(GameTestHelper helper) {
+        AlloyMakerBlockEntity<MetalAlloyRecipe> forge = placeMachine(helper, SgBlocks.ALLOY_FORGE.get(), AlloyMakerBlockEntity.class);
+        forge.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+        forge.setItem(1, new ItemStack(Items.GOLD_INGOT, 4));
+
+        for (int tick = 0; tick < 4000 && !forge.getItem(0).isEmpty(); ++tick) {
+            AlloyMakerBlockEntity.tick(helper.getLevel(), forge.getBlockPos(), forge.getBlockState(), forge);
+        }
+        ItemStack output = forge.getItem(forge.getOutputSlotIndex());
+        if (!forge.getItem(0).isEmpty() || !forge.getItem(1).isEmpty()) {
+            throw helper.assertionException("Alloy forge stopped with %s in its output and %s, %s left in its inputs",
+                    output, forge.getItem(0), forge.getItem(1));
+        }
+        if (output.getCount() < 4) {
+            throw helper.assertionException("Alloy forge should have made 4 or more alloy items, but made %s", output);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #830: grading a part must only raise the grade of its lowest graded material, never lower any grades.
+     */
+    private static void graderDoesNotLowerPartGrades(GameTestHelper helper) {
+        boolean oldConfig = Config.Common.graderCanGradeParts.get();
+        Config.Common.graderCanGradeParts.set(true);
+        try {
+            GraderBlockEntity grader = placeMachine(helper, SgBlocks.MATERIAL_GRADER.get(), GraderBlockEntity.class);
+            List<MaterialGrade> startGrades = List.of(MaterialGrade.MAX, MaterialGrade.MAX, MaterialGrade.C);
+            var partItem = PartTypes.MAIN.get().getCompoundPartItem(GearTypes.PICKAXE.get())
+                    .orElseThrow(() -> helper.assertionException("No pickaxe main part item"));
+            ItemStack part = partItem.create(startGrades.stream()
+                    .map(grade -> MaterialInstance.of(Const.Materials.IRON, grade.copyWithGrade(new ItemStack(Items.IRON_INGOT))))
+                    .toList());
+
+            for (int attempt = 0; attempt < 20; ++attempt) {
+                ItemStack input = part.copy();
+                grader.setItem(0, input);
+                grader.setItem(1, new ItemStack(CraftingItems.GLOWING_DUST, 64));
+                for (int slot = 2; slot < grader.getContainerSize(); ++slot) {
+                    grader.setItem(slot, ItemStack.EMPTY);
+                }
+                for (int tick = 0; tick < 2000 && !grader.getItem(0).isEmpty(); ++tick) {
+                    GraderBlockEntity.tick(helper.getLevel(), grader.getBlockPos(), grader.getBlockState(), grader);
+                }
+
+                ItemStack graded = ItemStack.EMPTY;
+                for (int slot = 2; slot < grader.getContainerSize(); ++slot) {
+                    if (!grader.getItem(slot).isEmpty()) {
+                        graded = grader.getItem(slot);
+                    }
+                }
+                if (graded.isEmpty()) {
+                    // Rolled a grade no higher than the current one, so nothing changed
+                    grader.setItem(0, ItemStack.EMPTY);
+                    continue;
+                }
+                List<MaterialGrade> before = sortedGrades(part);
+                List<MaterialGrade> after = sortedGrades(graded);
+                for (int i = 0; i < before.size(); ++i) {
+                    if (after.size() != before.size() || after.get(i).ordinal() < before.get(i).ordinal()) {
+                        throw helper.assertionException("Grading a part with grades %s changed them to %s", before, after);
+                    }
+                }
+                if (!sortedGrades(part).equals(before)) {
+                    throw helper.assertionException("Grading a copy of a part changed the grades of the original");
+                }
+            }
+        } finally {
+            Config.Common.graderCanGradeParts.set(oldConfig);
+        }
+        helper.succeed();
+    }
+
+    private static List<MaterialGrade> sortedGrades(ItemStack part) {
+        List<MaterialInstance> materials = part.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
+        return materials.stream()
+                .map(m -> {
+                    var mod = m.getModifier(MaterialModifiers.GRADE.get());
+                    return mod != null ? mod.grade() : MaterialGrade.NONE;
+                })
+                .sorted(Comparator.comparingInt(MaterialGrade::ordinal).reversed())
+                .toList();
+    }
+
+    private static <T extends SgContainerBlockEntity> T placeMachine(GameTestHelper helper, Block block, Class<? super T> type) {
+        BlockPos pos = new BlockPos(1, 2, 1);
+        helper.setBlock(pos, block);
+        BlockEntity blockEntity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        if (!type.isInstance(blockEntity)) {
+            throw helper.assertionException("Expected %s at %s, found %s", type.getSimpleName(), pos, blockEntity);
+        }
+        @SuppressWarnings("unchecked") T result = (T) blockEntity;
+        return result;
     }
 
     private static void checkBreaksWithoutBeingDestroyed(GameTestHelper helper, GearItem item, List<String> failures, int durabilityLeft, int... hits) {

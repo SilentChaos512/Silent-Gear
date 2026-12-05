@@ -85,6 +85,10 @@ public class GraderBlockEntity extends SgContainerBlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, GraderBlockEntity blockEntity) {
+        if (blockEntity.haveWorkInputsChanged(INPUT_SLOT)) {
+            blockEntity.progress = 0;
+        }
+
         // Don't waste time if there is no input or no free output slots
         ItemStack input = blockEntity.getInputStack();
         if (input.isEmpty()) return;
@@ -255,11 +259,6 @@ public class GraderBlockEntity extends SgContainerBlockEntity {
         return 0;
     }
 
-    @Override
-    public void setChanged() {
-        this.progress = 0;
-        super.setChanged();
-    }
 
     @Override
     protected void loadAdditional(ValueInput input) {
@@ -312,7 +311,7 @@ public class GraderBlockEntity extends SgContainerBlockEntity {
         }
 
         ItemStack stackInSlot = getItem(slot);
-        if (stack.isEmpty() || (!stackInSlot.isEmpty() && !ItemStack.matches(stackInSlot, stack))) {
+        if (stack.isEmpty() || (!stackInSlot.isEmpty() && !ItemStack.isSameItemSameComponents(stackInSlot, stack))) {
             return false;
         }
 

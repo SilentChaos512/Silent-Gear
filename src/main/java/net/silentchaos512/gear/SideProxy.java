@@ -7,9 +7,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.*;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -20,6 +22,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.block.SgContainerBlockEntity;
 import net.silentchaos512.gear.block.paintmixer.PaintUtils;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
@@ -34,6 +37,7 @@ import net.silentchaos512.lib.event.InitialSpawnItems;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
 class SideProxy implements IProxy {
     @Nullable
@@ -107,15 +111,21 @@ class SideProxy implements IProxy {
             event.register(CurioGearItemCapability.class);
         }*/
 
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.ALLOY_FORGE.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.MATERIAL_GRADER.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.METAL_PRESS.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.RECRYSTALLIZER.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.REFABRICATOR.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.SALVAGER.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.STARLIGHT_CHARGER.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.SUPER_MIXER.get(), (be, side) -> be.getItemHandler());
-//        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SgBlockEntities.CRUDE_MIXER.get(), (be, side) -> be.getItemHandler());
+        // Let hoppers, pipes, and other mods insert into and extract from machines (#976)
+        registerItemHandler(event, SgBlockEntities.ALLOY_FORGE);
+        registerItemHandler(event, SgBlockEntities.MATERIAL_GRADER);
+        registerItemHandler(event, SgBlockEntities.METAL_PRESS);
+        registerItemHandler(event, SgBlockEntities.RECRYSTALLIZER);
+        registerItemHandler(event, SgBlockEntities.REFABRICATOR);
+        registerItemHandler(event, SgBlockEntities.SALVAGER);
+        registerItemHandler(event, SgBlockEntities.STARLIGHT_CHARGER);
+        registerItemHandler(event, SgBlockEntities.SUPER_MIXER);
+        registerItemHandler(event, SgBlockEntities.CRUDE_MIXER);
+        registerItemHandler(event, SgBlockEntities.PAINT_MIXER);
+    }
+
+    private static <T extends SgContainerBlockEntity> void registerItemHandler(RegisterCapabilitiesEvent event, Supplier<BlockEntityType<T>> type) {
+        event.registerBlockEntity(Capabilities.Item.BLOCK, type.get(), SgContainerBlockEntity::getItemHandler);
     }
 
     private static void registerCauldronInteractions(RegisterCauldronInteractionEvent.Interaction event) {

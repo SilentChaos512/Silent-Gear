@@ -3,6 +3,16 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Changed
+- The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #976]
+- Hoppers and pipes can no longer take items out of machine input slots
+### Fixed
+- Hoppers, pipes, and other mods not being able to insert into or extract from Silent Gear machines [#976]
+- Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
+- The alloy forge, mixers, metal press, and paint mixer stopping once their output slot held two or more items
+- Materials with `can_salvage` set to false (such as barrier) still being returned by the salvager [#931]
+
 ## [26.3-4.4.2] - 2026-12-05
 ### Changed
 - Rebalanced bow and crossbow damage, which was up to four times vanilla. The best bows and arrows now do about twice the damage of vanilla ones

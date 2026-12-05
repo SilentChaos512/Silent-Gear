@@ -39,6 +39,7 @@ import org.apache.commons.lang3.NotImplementedException;
 
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.stream.IntStream;
 
 @SuppressWarnings("WeakerAccess")
 public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlockEntity implements IDroppableInventory {
@@ -46,6 +47,7 @@ public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlo
 
     private final AlloyMakerInfo<R> info;
     private final RecipeManager.CachedCheck<AlloyRecipeInput, R> quickCheck;
+    private final int[] inputSlots;
 
     private ItemStack outputItemHint = ItemStack.EMPTY;
     private int progress = 0;
@@ -84,6 +86,7 @@ public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlo
         super(info.getBlockEntityType(), pos, state, info.getInputSlotCount() + 2, () -> createInternalItemList(info));
         this.info = info;
         this.quickCheck = RecipeManager.createCheck(info.getRecipeType());
+        this.inputSlots = IntStream.range(0, info.getInputSlotCount()).toArray();
     }
 
     protected RecipeType<R> getRecipeType() {
@@ -138,6 +141,10 @@ public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlo
     }
 
     public static <R extends AlloyRecipe> void tick(Level level, BlockPos pos, BlockState state, AlloyMakerBlockEntity<R> blockEntity) {
+        if (blockEntity.haveWorkInputsChanged(blockEntity.inputSlots)) {
+            blockEntity.progress = 0;
+        }
+
         if (blockEntity.areInputsEmpty()) {
             // No point in doing anything when input slots are empty
             blockEntity.updateOutputHint(ItemStack.EMPTY);
@@ -173,7 +180,7 @@ public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlo
         if (!current.isEmpty()) {
             int newCount = current.getCount() + output.getCount();
 
-            if (!ItemStack.matches(current, output) || newCount > output.getMaxStackSize()) {
+            if (!ItemStack.isSameItemSameComponents(current, output) || newCount > output.getMaxStackSize()) {
                 // Output items do not match or not enough room
                 stopWork(false);
                 return;
@@ -299,11 +306,6 @@ public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlo
         return ret;
     }
 
-    @Override
-    public void setChanged() {
-        this.progress = 0;
-        super.setChanged();
-    }
 
     @Override
     public boolean canPlaceItem(int index, ItemStack stack) {

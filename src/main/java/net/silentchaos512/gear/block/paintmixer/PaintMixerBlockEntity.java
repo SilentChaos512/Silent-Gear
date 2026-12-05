@@ -134,7 +134,7 @@ public class PaintMixerBlockEntity extends SgContainerBlockEntity {
         if (!current.isEmpty()) {
             int newCount = current.getCount() + output.getCount();
 
-            if (!ItemStack.matches(current, output) || newCount > output.getMaxStackSize()) {
+            if (!ItemStack.isSameItemSameComponents(current, output) || newCount > output.getMaxStackSize()) {
                 // Output items do not match or not enough room
                 stopWork();
                 return;
@@ -188,6 +188,11 @@ public class PaintMixerBlockEntity extends SgContainerBlockEntity {
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return slot >= 0 && slot < INVENTORY_SIZE - 1 && PaintUtils.isPaintMixerInput(stack);
+    }
+
+    @Override
+    public boolean canExtractItem(int slot) {
+        return slot == OUTPUT_SLOT_INDEX;
     }
 
     @Override

@@ -130,6 +130,10 @@ public class SalvagingRecipe implements Recipe<SingleRecipeInput> {
 
             List<ItemStackTemplate> result = new ArrayList<>();
             for (var material : materialsInPart) {
+                if (!material.get().canSalvage()) {
+                    // Material has can_salvage set to false (#931)
+                    continue;
+                }
                 var salvagedMaterial = material.onSalvage(part.getType());
                 result.addAll(itemToList(salvagedMaterial));
             }
