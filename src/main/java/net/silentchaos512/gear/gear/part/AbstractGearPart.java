@@ -43,6 +43,11 @@ public abstract class AbstractGearPart implements GearPart {
     }
 
     @Override
+    public boolean canSalvage() {
+        return crafting.canSalvage();
+    }
+
+    @Override
     public String getPackName() {
         return packName;
     }

@@ -16,6 +16,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.silentchaos512.gear.util.TraitHelper;
+import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
+import net.silentchaos512.gear.item.CraftingItems;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -318,6 +323,44 @@ public final class SgGameTests {
             failures.add(String.format("%s should be broken after %s damage, but has damage %d of %d",
                     name, Arrays.toString(hits), gear.getDamageValue(), maxDamage));
         }
+    }
+
+    /**
+     * #966: gear with the red card upgrade must break like vanilla items when it runs out of durability, instead of
+     * stopping at one durability (where it wasn't even counted as broken, so it kept working). Salvaging it must use
+     * up the red card instead of giving it back.
+     */
+    @GameTest(template = EMPTY)
+    public static void redCardGearBreaksPermanently(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        CraftingInput input = CraftingInput.of(2, 1, List.of(pickaxe, new ItemStack(CraftingItems.RED_CARD_UPGRADE)));
+        GearPartSwapRecipe recipe = new GearPartSwapRecipe(CraftingBookCategory.EQUIPMENT);
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw new GameTestAssertException("Adding a red card to a pickaxe should match the part swap recipe");
+        }
+        ItemStack carded = recipe.assemble(input, helper.getLevel().registryAccess());
+        if (!TraitHelper.hasTrait(carded, Const.Traits.RED_CARD)) {
+            throw new GameTestAssertException("Pickaxe with a red card should have the red card trait");
+        }
+
+        List<String> salvaged = new GearSalvagingRecipe(Ingredient.of(carded.getItem()))
+                .getPossibleResults(new SimpleContainer(carded.copy())).stream()
+                .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())
+                .toList();
+        if (salvaged.contains(BuiltInRegistries.ITEM.getKey(CraftingItems.RED_CARD_UPGRADE.asItem()).toString())) {
+            throw new GameTestAssertException("Salvaging a pickaxe should use up its red card, but gave back " + salvaged);
+        }
+
+        int maxDamage = carded.getMaxDamage();
+        carded.setDamageValue(maxDamage - 3);
+        for (int i = 0; i < 10 && !carded.isEmpty(); ++i) {
+            carded.hurtAndBreak(1, helper.getLevel(), (LivingEntity) null, broken -> {});
+        }
+        if (!carded.isEmpty()) {
+            throw new GameTestAssertException(String.format("Pickaxe with a red card should be destroyed when out of durability, but has damage %d of %d (broken: %s)",
+                    carded.getDamageValue(), maxDamage, GearHelper.isBroken(carded)));
+        }
+        helper.succeed();
     }
 
     /**
