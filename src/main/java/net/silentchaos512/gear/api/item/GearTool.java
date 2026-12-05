@@ -33,9 +33,12 @@ public interface GearTool extends GearItem {
     @Override
     default void onRecalculatePost(ItemStack gear, @Nullable Player player, GearPropertiesData finalProperties) {
         GearItem.super.onRecalculatePost(gear, player, finalProperties);
-        if (!GearHelper.isBroken(gear)) {
-            var blocksHolderGetter = BuiltInRegistries.BLOCK;
-            gear.set(DataComponents.TOOL, createToolProperties(gear, finalProperties, blocksHolderGetter));
+        var tool = createToolProperties(gear, finalProperties, BuiltInRegistries.BLOCK);
+        if (GearHelper.isBroken(gear)) {
+            // Mining speed comes from the tool component, so it must be rewritten for broken gear too (#985)
+            gear.set(DataComponents.TOOL, GearHelper.applyBrokenPenalty(tool));
+        } else {
+            gear.set(DataComponents.TOOL, tool);
             gear.set(DataComponents.WEAPON, new Weapon(2));
         }
     }

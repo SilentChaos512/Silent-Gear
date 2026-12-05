@@ -13,18 +13,29 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
+import net.silentchaos512.gear.setup.gear.PartTypes;
+import net.silentchaos512.gear.util.Const;
+import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -37,9 +48,11 @@ public final class SgGameTests {
             DeferredRegister.create(Registries.TEST_FUNCTION, SilentGear.MOD_ID);
 
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
+    private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
+        TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
     }
 
     private SgGameTests() {}
@@ -57,6 +70,7 @@ public final class SgGameTests {
                 new TestEnvironmentDefinition.AllOf(List.of())
         );
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
+        registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -106,5 +120,63 @@ public final class SgGameTests {
             );
         }
         helper.succeed();
+    }
+
+    /**
+     * #985: broken pickaxes (and other tools that get mining speed only from the tool component) must mine at the
+     * broken speed, and get their full speed back when repaired.
+     */
+    private static void brokenToolsMineSlowly(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        BlockState stone = Blocks.STONE.defaultBlockState();
+
+        float fullSpeed = pickaxe.getDestroySpeed(stone);
+        if (GearHelper.isBroken(pickaxe) || fullSpeed <= 1f) {
+            throw helper.assertionException("New iron pickaxe should mine stone fast, but speed is %s (broken: %s)",
+                    fullSpeed, GearHelper.isBroken(pickaxe));
+        }
+
+        pickaxe.setDamageValue(pickaxe.getMaxDamage());
+        if (!GearHelper.isBroken(pickaxe)) {
+            throw helper.assertionException("Pickaxe should be broken at damage %s / %s",
+                    pickaxe.getDamageValue(), pickaxe.getMaxDamage());
+        }
+        float brokenSpeed = pickaxe.getDestroySpeed(stone);
+        if (brokenSpeed != GearHelper.getDestroySpeed(pickaxe, stone)) {
+            throw helper.assertionException("Broken pickaxe should mine stone at the broken speed %s, but speed is %s",
+                    GearHelper.getDestroySpeed(pickaxe, stone), brokenSpeed);
+        }
+
+        pickaxe.setDamageValue(0);
+        float repairedSpeed = pickaxe.getDestroySpeed(stone);
+        if (repairedSpeed != fullSpeed) {
+            throw helper.assertionException("Repaired pickaxe should mine stone at %s again, but speed is %s",
+                    fullSpeed, repairedSpeed);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Builds gear with an iron main part and wood for every other required part, so tests don't depend on random
+     * materials.
+     */
+    private static ItemStack createGear(GameTestHelper helper, GearItem item) {
+        List<PartInstance> parts = new ArrayList<>();
+        for (PartType partType : item.getRequiredParts()) {
+            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON : Const.Materials.WOOD;
+            var partItem = partType.getCompoundPartItem(item.getGearType())
+                    .orElseThrow(() -> helper.assertionException("No part item for %s", partType));
+            PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));
+            if (part == null) {
+                throw helper.assertionException("Could not create %s part from %s", partType, material.getId());
+            }
+            parts.add(part);
+        }
+
+        ItemStack gear = new ItemStack(item);
+        GearData.writeConstructionParts(gear, parts);
+        GearData.recalculateGearData(gear, null);
+        parts.forEach(part -> part.onAddToGear(gear));
+        return gear;
     }
 }

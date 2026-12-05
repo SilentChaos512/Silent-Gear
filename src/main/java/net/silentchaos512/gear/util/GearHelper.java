@@ -337,7 +337,8 @@ public final class GearHelper {
             GearHelper.damageParts(stack, diff);
         }
         superFunction.accept(stack, newDamage);
-        if (!alreadyBroken && GearHelper.isBroken(stack)) {
+        if (alreadyBroken != GearHelper.isBroken(stack)) {
+            // Breaking or being repaired changes properties and the tool component (mining speed)
             GearData.recalculateGearData(stack, null);
         }
     }
@@ -420,6 +421,27 @@ public final class GearHelper {
 
     // TODO: Consider removing this method in favor of just removing/modifying the TOOL data component when the item breaks
     @Deprecated
+    /**
+     * Slows a tool component down to the broken gear mining speed. Only rules that grant drops are slowed, so speed
+     * overrides like shears on leaves or swords on cobwebs keep working. Drops are not changed.
+     *
+     * @param tool The tool component for the unbroken gear
+     * @return A copy of the tool component with broken gear mining speeds
+     */
+    public static Tool applyBrokenPenalty(Tool tool) {
+        var rules = tool.rules().stream()
+                .map(rule -> rule.speed().isPresent() && rule.correctForDrops().isPresent()
+                        ? new Tool.Rule(rule.blocks(), Optional.of(BROKEN_DESTROY_SPEED), rule.correctForDrops())
+                        : rule)
+                .toList();
+        return new Tool(
+                rules,
+                Math.min(tool.defaultMiningSpeed(), BROKEN_DESTROY_SPEED),
+                tool.damagePerBlock(),
+                tool.canDestroyBlocksInCreative()
+        );
+    }
+
     public static float getDestroySpeed(ItemStack stack, BlockState state) {
         if (isBroken(stack))
             return BROKEN_DESTROY_SPEED;

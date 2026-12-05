@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Knife textures (nepst_t) [#1014]
 ### Fixed
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
+- Broken pickaxes, hoes, sickles, shears, swords, and machetes mining at full speed [#985]
+- Gear repaired from a broken state by other mods not updating its properties and mining speed
 
 ## [26.3-4.4.0] - 2026-11-26
 ### Changed
