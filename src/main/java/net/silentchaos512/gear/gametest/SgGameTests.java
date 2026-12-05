@@ -1,5 +1,19 @@
 package net.silentchaos512.gear.gametest;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.EntityTypes;
+import org.jetbrains.annotations.Nullable;
+import net.silentchaos512.gear.util.ProjectileHelper;
+import net.silentchaos512.gear.setup.gear.GearProperties;
+import net.silentchaos512.gear.item.gear.GearCrossbowItem;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.util.Mth;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -94,6 +108,7 @@ public final class SgGameTests {
     private static final String GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED = "gear_breaks_instead_of_being_destroyed";
     private static final String INVALID_DATA_FILE_IS_SKIPPED = "invalid_data_file_is_skipped";
     private static final String DATA_CAN_BE_ITERATED_DURING_RELOAD = "data_can_be_iterated_during_reload";
+    private static final String RANGED_WEAPON_STATS_AND_DAMAGE = "ranged_weapon_stats_and_damage";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -107,6 +122,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED, () -> SgGameTests::gearBreaksInsteadOfBeingDestroyed);
         TEST_FUNCTIONS.register(INVALID_DATA_FILE_IS_SKIPPED, () -> SgGameTests::invalidDataFileIsSkipped);
         TEST_FUNCTIONS.register(DATA_CAN_BE_ITERATED_DURING_RELOAD, () -> SgGameTests::dataCanBeIteratedDuringReload);
+        TEST_FUNCTIONS.register(RANGED_WEAPON_STATS_AND_DAMAGE, () -> SgGameTests::rangedWeaponStatsAndDamage);
     }
 
     private SgGameTests() {}
@@ -134,6 +150,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, GEAR_BREAKS_INSTEAD_OF_BEING_DESTROYED);
         registerFunctionTest(event, environment, INVALID_DATA_FILE_IS_SKIPPED);
         registerFunctionTest(event, environment, DATA_CAN_BE_ITERATED_DURING_RELOAD);
+        registerFunctionTest(event, environment, RANGED_WEAPON_STATS_AND_DAMAGE);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -520,6 +537,236 @@ public final class SgGameTests {
                 return location.equals(id) ? Optional.of(extra) : base.getResource(location);
             }
         };
+    }
+
+    /**
+     * Fires real shots from vanilla and Silent Gear bows and crossbows and checks ranged stats and damage balance:
+     * Power works on Silent Gear arrows (#1011), bows and crossbows use their projectile speed (#1012), crossbows use
+     * the arrow's speed (#925), speed changes range but not damage, flint arrows match vanilla arrows, and the best
+     * gear stays near twice vanilla damage. Also logs a table of every combination.
+     */
+    private static void rangedWeaponStatsAndDamage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        // Inside the test area, so its chunk is loaded
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)), 0f, 0f);
+        var power = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.POWER);
+
+        Map<String, ItemStack> weapons = new LinkedHashMap<>();
+        weapons.put("vanilla bow", new ItemStack(Items.BOW));
+        weapons.put("vanilla crossbow", new ItemStack(Items.CROSSBOW));
+        for (var main : List.of(Const.Materials.WOOD, Const.Materials.IRON, Const.Materials.DIAMOND, Const.Materials.AZURE_ELECTRUM)) {
+            weapons.put("SG bow " + main.getId().getPath(), buildGear(helper, GearItemSets.BOW.gearItem(), Map.of(
+                    PartTypes.MAIN.get(), main, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.CORD.get(), Const.Materials.STRING)));
+            weapons.put("SG crossbow " + main.getId().getPath(), buildGear(helper, GearItemSets.CROSSBOW.gearItem(), Map.of(
+                    PartTypes.MAIN.get(), main, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.CORD.get(), Const.Materials.STRING)));
+        }
+        Map<String, ItemStack> ammo = new LinkedHashMap<>();
+        ammo.put("vanilla arrow", new ItemStack(Items.ARROW));
+        for (var head : List.of(DataResource.<Material>material("flint"), Const.Materials.IRON, Const.Materials.DIAMOND, Const.Materials.AZURE_ELECTRUM)) {
+            ammo.put("SG arrow " + head.getId().getPath(), buildGear(helper, GearItemSets.ARROW.gearItem(), Map.of(
+                    PartTypes.MAIN.get(), head, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.FLETCHING.get(), Const.Materials.FEATHER)));
+        }
+
+        // Results by "weapon|ammo|power"
+        Map<String, ShotResult> results = new LinkedHashMap<>();
+        List<String> lines = new ArrayList<>();
+        lines.add("weapon | ammo | power | speed | damage dealt (no crit)");
+        weapons.forEach((weaponName, weaponTemplate) -> {
+            if (weaponTemplate.getItem() instanceof GearItem) {
+                var props = GearData.getProperties(weaponTemplate);
+                lines.add(String.format("  %s stats: ranged_damage=%.2f draw_speed=%.2f projectile_speed=%.2f accuracy=%.2f",
+                        weaponName, props.getNumber(GearProperties.RANGED_DAMAGE), props.getNumber(GearProperties.DRAW_SPEED),
+                        props.getNumber(GearProperties.PROJECTILE_SPEED), props.getNumber(GearProperties.PROJECTILE_ACCURACY)));
+            }
+            ammo.forEach((ammoName, ammoTemplate) -> {
+                for (int powerLevel : new int[]{0, 5}) {
+                    ItemStack weapon = weaponTemplate.copy();
+                    if (powerLevel > 0) weapon.enchant(power, powerLevel);
+                    var arrow = shoot(helper, player, weapon, ammoTemplate.copyWithCount(1), fullChargeTicks(weapon, player));
+                    if (arrow == null) {
+                        throw helper.assertionException(weaponName + " did not fire " + ammoName);
+                    }
+                    double speed = arrow.getDeltaMovement().length();
+                    float dealt = hitWithArrow(helper, arrow);
+                    results.put(weaponName + "|" + ammoName + "|" + powerLevel, new ShotResult(speed, dealt));
+                    lines.add(String.format("%s | %s | %d | %.2f | %.2f",
+                            weaponName, ammoName, powerLevel, speed, dealt));
+                    arrow.discard();
+                }
+            });
+        });
+        SilentGear.LOGGER.info("Ranged damage table:\n{}", String.join("\n", lines));
+
+        List<String> failures = new ArrayList<>();
+        // #1011: Power V adds 2.5 base damage, for Silent Gear arrows too
+        for (String weaponName : List.of("vanilla bow", "SG bow wood")) {
+            var without = results.get(weaponName + "|SG arrow iron|0");
+            var with = results.get(weaponName + "|SG arrow iron|5");
+            // 2.5 base damage at normal speed (3)
+            if (with.dealt() - without.dealt() < 6.5) {
+                failures.add(String.format("Power V should add about 7.5 damage to iron arrows from a %s, but added %.2f",
+                        weaponName, with.dealt() - without.dealt()));
+            }
+        }
+        // Flint arrows match vanilla arrows, iron arrows are better
+        var vanillaArrow = results.get("vanilla bow|vanilla arrow|0");
+        var flintArrow = results.get("vanilla bow|SG arrow flint|0");
+        var ironArrow = results.get("vanilla bow|SG arrow iron|0");
+        if (Math.abs(flintArrow.dealt() - vanillaArrow.dealt()) > 1) {
+            failures.add(String.format("Flint arrows should do about as much as vanilla arrows (%.1f), but did %.1f", vanillaArrow.dealt(), flintArrow.dealt()));
+        }
+        if (ironArrow.dealt() <= flintArrow.dealt()) {
+            failures.add(String.format("Iron arrows (%.1f) should do more damage than flint arrows (%.1f)", ironArrow.dealt(), flintArrow.dealt()));
+        }
+        // #925: crossbows use the arrow's speed
+        var crossbowSlow = results.get("SG crossbow wood|SG arrow flint|0");
+        var crossbowFast = results.get("SG crossbow wood|SG arrow azure_electrum|0");
+        if (crossbowFast.speed() < crossbowSlow.speed() * 1.3) {
+            failures.add(String.format("Azure electrum arrows (speed %.2f) should fly faster than flint arrows (%.2f) from a crossbow",
+                    crossbowFast.speed(), crossbowSlow.speed()));
+        }
+        // #1012: bows and crossbows use their own projectile speed
+        for (String type : List.of("bow", "crossbow")) {
+            var slowWeapon = results.get("SG " + type + " wood|vanilla arrow|0");
+            var fastWeapon = results.get("SG " + type + " azure_electrum|vanilla arrow|0");
+            if (fastWeapon.speed() < slowWeapon.speed() * 1.5) {
+                failures.add(String.format("An azure electrum %s (speed %.2f) should shoot faster than a wood one (%.2f)",
+                        type, fastWeapon.speed(), slowWeapon.speed()));
+            }
+        }
+        // Speed changes range, not damage, including Power: each shot does what it would at normal speed. Power's
+        // bonus differs between versions, so measure it with vanilla items.
+        double powerBonus = (results.get("vanilla bow|vanilla arrow|5").dealt() - results.get("vanilla bow|vanilla arrow|0").dealt()) / 3.0;
+        weapons.forEach((weaponName, weapon) -> ammo.forEach((ammoName, arrowStack) -> {
+            for (int powerLevel : new int[]{0, 5}) {
+                var shot = results.get(weaponName + "|" + ammoName + "|" + powerLevel);
+                double normalSpeed = weapon.getItem() instanceof CrossbowItem ? 3.15 : 3.0;
+                double expectedBase = (arrowStack.getItem() instanceof GearItem ? ProjectileHelper.getArrowBaseDamage(arrowStack) : 2.0)
+                        + (weapon.getItem() instanceof GearItem ? ProjectileHelper.getWeaponDamageBonus(weapon) : 0.0)
+                        + (powerLevel > 0 ? powerBonus : 0.0);
+                double expected = normalSpeed * expectedBase;
+                // Vanilla rounds the damage up before it is divided by the speed multiplier
+                if (Math.abs(shot.dealt() - expected) > 1.0 + expected * 0.06) {
+                    failures.add(String.format("%s with %s, Power %d (speed %.2f) should hit for about %.1f, as at normal speed, but hit for %.1f",
+                            weaponName, ammoName, powerLevel, shot.speed(), expected, shot.dealt()));
+                }
+            }
+        }));
+        // The best gear stays near twice vanilla damage
+        for (String type : List.of("bow", "crossbow")) {
+            var best = results.get("SG " + type + " azure_electrum|SG arrow azure_electrum|0");
+            if (best.dealt() > (type.equals("bow") ? 15 : 17)) {
+                failures.add(String.format("An azure electrum %s with azure electrum arrows should do at most about 2x vanilla damage, but did %.1f", type, best.dealt()));
+            }
+        }
+
+        // #357, #358: draw speed. A gold bow or crossbow (fast draw) is fully charged sooner than vanilla's 20 or 25 ticks.
+        var goldBow = buildGear(helper, GearItemSets.BOW.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.GOLD, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.CORD.get(), Const.Materials.STRING));
+        float drawDelay = GearItemSets.BOW.gearItem().getDrawDelay(goldBow);
+        if (drawDelay >= 19) {
+            failures.add("A gold bow should draw faster than vanilla, but its draw delay is " + drawDelay);
+        } else {
+            var quick = shoot(helper, player, goldBow.copy(), new ItemStack(Items.ARROW), Mth.ceil(drawDelay));
+            if (quick == null || quick.getDeltaMovement().length() < 2.9) {
+                failures.add(String.format("A gold bow released after its draw delay (%.1f ticks) should shoot at full speed, but shot at %.2f",
+                        drawDelay, quick != null ? quick.getDeltaMovement().length() : 0));
+            }
+            if (quick != null) quick.discard();
+        }
+        var goldCrossbow = buildGear(helper, GearItemSets.CROSSBOW.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.GOLD, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.CORD.get(), Const.Materials.STRING));
+        int chargeTime = GearCrossbowItem.getChargeTime(goldCrossbow, player);
+        if (chargeTime >= CrossbowItem.getChargeDuration(goldCrossbow, player)) {
+            failures.add("A gold crossbow should load faster than vanilla, but takes " + chargeTime + " ticks");
+        } else {
+            player.setItemInHand(InteractionHand.MAIN_HAND, goldCrossbow);
+            player.getInventory().add(new ItemStack(Items.ARROW));
+            goldCrossbow.onUseTick(level, player, goldCrossbow.getUseDuration(player) - chargeTime);
+            if (!CrossbowItem.isCharged(goldCrossbow)) {
+                failures.add("A gold crossbow released after its charge time (" + chargeTime + " ticks) should be loaded");
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private record ShotResult(double speed, float dealt) {}
+
+    /**
+     * Puts a fresh iron golem in the arrow's path and lets the arrow fly into it (without a critical hit). Returns the
+     * damage dealt, after damage events.
+     */
+    private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow) {
+        arrow.setCritArrow(false);
+        var direction = arrow.getDeltaMovement().normalize();
+        // The arrow's path goes through the middle of the golem, 2 blocks ahead
+        var golemPos = arrow.position().add(direction.scale(2)).subtract(0, 1.3, 0);
+        var golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, helper.relativeVec(golemPos));
+        golem.snapTo(golemPos);
+        float before = golem.getHealth();
+        for (int i = 0; i < 5 && !arrow.isRemoved() && golem.getHealth() == before; ++i) {
+            arrow.tick();
+        }
+        float dealt = before - golem.getHealth();
+        golem.discard();
+        return dealt;
+    }
+
+    private static int fullChargeTicks(ItemStack weapon, Player player) {
+        if (weapon.getItem() instanceof GearCrossbowItem) return GearCrossbowItem.getChargeTime(weapon, player);
+        if (weapon.getItem() instanceof CrossbowItem) return CrossbowItem.getChargeDuration(weapon, player);
+        return 100;
+    }
+
+    /**
+     * Fires one shot from a mock player, charged for the given number of ticks, and returns the arrow.
+     */
+    @Nullable
+    private static AbstractArrow shoot(GameTestHelper helper, Player player, ItemStack weapon, ItemStack ammo, int chargeTicks) {
+        var level = helper.getLevel();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        player.getInventory().add(ammo);
+        var box = player.getBoundingBox().inflate(4);
+        Set<AbstractArrow> before = new HashSet<>(level.getEntitiesOfClass(AbstractArrow.class, box));
+        if (weapon.getItem() instanceof CrossbowItem crossbow) {
+            // Crossbows load while being used
+            weapon.onUseTick(level, player, weapon.getUseDuration(player) - chargeTicks);
+            if (!CrossbowItem.isCharged(weapon)) return null;
+            crossbow.performShooting(level, player, InteractionHand.MAIN_HAND, weapon, 3.15f, 1.0f, null);
+        } else {
+            weapon.releaseUsing(level, player, weapon.getUseDuration(player) - chargeTicks);
+        }
+        return level.getEntitiesOfClass(AbstractArrow.class, box).stream()
+                .filter(a -> !before.contains(a))
+                .findFirst()
+                .orElse(null);
+    }
+
+
+    /**
+     * Builds gear from one material per part type.
+     */
+    private static ItemStack buildGear(GameTestHelper helper, GearItem item, Map<PartType, DataResource<Material>> materials) {
+        List<PartInstance> parts = new ArrayList<>();
+        materials.forEach((partType, material) -> {
+            var partItem = partType.getCompoundPartItem(item.getGearType())
+                    .orElseThrow(() -> helper.assertionException("No " + partType + " part item for " + item));
+            PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));
+            if (part == null) {
+                throw helper.assertionException("Could not create " + partType + " part from " + material.getId());
+            }
+            parts.add(part);
+        });
+        ItemStack gear = new ItemStack(item);
+        GearData.writeConstructionParts(gear, parts);
+        GearData.recalculateGearData(gear, null);
+        return gear;
     }
 
     @SafeVarargs

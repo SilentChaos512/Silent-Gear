@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearRangedWeapon;
 import net.silentchaos512.gear.api.item.GearType;
@@ -46,11 +46,24 @@ public class GearCrossbowItem extends CrossbowItem implements GearRangedWeapon {
     protected Projectile createProjectile(Level pLevel, LivingEntity pShooter, ItemStack pWeapon, ItemStack pAmmo, boolean pIsCrit) {
         var projectile = super.createProjectile(pLevel, pShooter, pWeapon, pAmmo, pIsCrit);
         if (projectile instanceof AbstractArrow arrow) {
-            var arrowDamage = getArrowDamage(pAmmo);
-            var crossbowDamage = GearData.getProperties(pWeapon).getNumber(GearProperties.RANGED_DAMAGE);
-            arrow.setBaseDamage(arrowDamage + crossbowDamage);
+            arrow.setBaseDamage(Math.max(0, getArrowDamage(pAmmo) + ProjectileHelper.getWeaponDamageBonus(pWeapon)));
         }
         return projectile;
+    }
+
+    /**
+     * Applies the crossbow's projectile speed and accuracy (#1012, #1013). Speed does not change damage.
+     */
+    @Override
+    protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float power, float uncertainty, float angle, @Nullable LivingEntity target) {
+        if (projectile instanceof AbstractArrow arrow) {
+            ItemStack weapon = arrow.getWeaponItem();
+            float speed = ProjectileHelper.getSpeedMultiplier(weapon);
+            ProjectileHelper.recordSpeedMultiplier(arrow, speed);
+            super.shootProjectile(shooter, projectile, index, power * speed, ProjectileHelper.getInaccuracy(weapon, uncertainty), angle, target);
+        } else {
+            super.shootProjectile(shooter, projectile, index, power, uncertainty, angle, target);
+        }
     }
 
     //region Crossbow stuff
@@ -69,20 +82,39 @@ public class GearCrossbowItem extends CrossbowItem implements GearRangedWeapon {
         return super.use(level, player, hand);
     }
 
-    // FIXME: This isn't actually used anywhere. Maybe we could do a mixin to edit the version in CrossbowItem?
-    public static int getChargeDuration(ItemStack stack, LivingEntity shooter) {
-        var drawSpeed = GearData.getProperties(stack).getNumber(GearProperties.DRAW_SPEED);
-        float f = EnchantmentHelper.modifyCrossbowChargingTime(stack, shooter, 1.25F / drawSpeed);
-        return Mth.floor(f * 20.0F);
+    /**
+     * The time to load this crossbow: vanilla's charge duration (which includes Quick Charge), divided by the
+     * crossbow's draw speed (#358). Use this instead of {@link CrossbowItem#getChargeDuration}, which is static and
+     * can't be overridden.
+     */
+    public static int getChargeTime(ItemStack stack, LivingEntity entity) {
+        int vanilla = CrossbowItem.getChargeDuration(stack, entity);
+        float drawSpeed = GearData.getProperties(stack).getNumber(GearProperties.DRAW_SPEED);
+        if (drawSpeed <= 0) {
+            return vanilla;
+        }
+        return Mth.clamp(Math.round(vanilla / drawSpeed), Math.min(vanilla, MIN_CHARGE_TIME), MAX_CHARGE_TIME);
     }
 
-    private static float getPowerForTime(int timeLeft, ItemStack stack, LivingEntity shooter) {
-        float f = (float)timeLeft / getChargeDuration(stack, shooter);
-        if (f > 1.0F) {
-            f = 1.0F;
-        }
+    /**
+     * Converts the time this crossbow has been held to the time vanilla expects, since vanilla uses its own charge
+     * duration to decide when the crossbow is loaded.
+     */
+    private int toVanillaRemainingTime(ItemStack stack, LivingEntity entity, int remainingTime) {
+        int useDuration = getUseDuration(stack, entity);
+        int timeHeld = useDuration - remainingTime;
+        int vanillaTimeHeld = Math.round(timeHeld * (float) CrossbowItem.getChargeDuration(stack, entity) / getChargeTime(stack, entity));
+        return useDuration - vanillaTimeHeld;
+    }
 
-        return f;
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int ticksRemaining) {
+        super.onUseTick(level, entity, stack, toVanillaRemainingTime(stack, entity, ticksRemaining));
+    }
+
+    @Override
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
+        return super.releaseUsing(stack, level, entity, toVanillaRemainingTime(stack, entity, remainingTime));
     }
 
     //endregion

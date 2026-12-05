@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.core.Direction;
@@ -96,13 +97,14 @@ public class GearArrowItem extends ArrowItem implements GearItem {
     public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
         GearArrowEntity arrow = new GearArrowEntity(level, shooter, ammo.copyWithCount(1), weapon);
         arrow.setArrowStack(ammo);
-        arrow.setBaseDamage(GearData.getProperties(ammo).getNumber(GearProperties.RANGED_DAMAGE));
+        arrow.setBaseDamage(ProjectileHelper.getArrowBaseDamage(ammo));
         return arrow;
     }
 
     @Override
     public Projectile asProjectile(Level level, Position pos, ItemStack stack, Direction direction) {
         GearArrowEntity arrow = new GearArrowEntity(level, pos.x(), pos.y(), pos.z(), stack.copyWithCount(1), null);
+        arrow.setBaseDamage(ProjectileHelper.getArrowBaseDamage(stack));
         arrow.pickup = AbstractArrow.Pickup.ALLOWED;
         return arrow;
     }

@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.api.item;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.world.item.ItemStack;
@@ -34,10 +35,16 @@ public interface GearRangedWeapon extends GearTool {
         return getBaseDrawDelay(stack) / speed;
     }
 
-    default float getArrowDamage(ItemStack ammo) {
+    /**
+     * The base damage of an arrow, before the weapon's ranged damage is added. See {@link ProjectileHelper}.
+     *
+     * @param ammo The arrow (or other ammo) item
+     * @return The base damage of Silent Gear arrows, or that of a vanilla arrow for other items
+     */
+    default double getArrowDamage(ItemStack ammo) {
         if (GearHelper.isGear(ammo)) {
-            return GearData.getProperties(ammo).getNumber(GearProperties.RANGED_DAMAGE);
+            return ProjectileHelper.getArrowBaseDamage(ammo);
         }
-        return 1f;
+        return ProjectileHelper.VANILLA_ARROW_DAMAGE;
     }
 }

@@ -53,7 +53,7 @@
       "magic_damage": 1.0,
       "projectile_accuracy": 1.1,
       "projectile_speed": 1.0,
-      "ranged_damage": 1.0,
+      "ranged_damage": 1.5,
       "rarity": 20.0,
       "traits": [
         {

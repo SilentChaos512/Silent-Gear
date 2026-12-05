@@ -416,7 +416,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .mainStatsMelee(2, 1, 0.0f)
                 .stat(PartGearKey.ofMain(GearTypes.AXE), GearProperties.ATTACK_SPEED, -0.1f)
                 .stat(PartGearKey.ofMain(GearTypes.HOE), GearProperties.ATTACK_SPEED, 0f)
-                .mainStatsRanged(1, 0.1f)
+                .mainStatsRanged(1.5f, 0.1f)
                 .mainStatsProjectile(1.0f, 1.1f)
                 .mainStatsArmor(2, 6, 5, 2, 0, 6) //15
                 .trait(PartTypes.MAIN, Const.Traits.MALLEABLE, 3)

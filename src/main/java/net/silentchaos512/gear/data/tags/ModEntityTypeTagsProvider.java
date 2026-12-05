@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.data.tags;
 
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
@@ -17,6 +18,9 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
+        // Enchantments like Power only affect entities in this tag (#1011)
+        tag(EntityTypeTags.ARROWS)
+                .add(SgEntities.ARROW.get().builtInRegistryHolder().key());
         tag(SgTags.EntityTypes.TRIDENTS)
                 .add(EntityTypeIds.TRIDENT)
                 .add(SgEntities.TRIDENT_PROJECTILE.get().builtInRegistryHolder().key());

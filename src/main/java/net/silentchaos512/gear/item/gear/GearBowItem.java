@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -62,11 +63,36 @@ public class GearBowItem extends BowItem implements GearRangedWeapon {
     protected Projectile createProjectile(Level pLevel, LivingEntity pShooter, ItemStack pWeapon, ItemStack pAmmo, boolean pIsCrit) {
         var projectile = super.createProjectile(pLevel, pShooter, pWeapon, pAmmo, pIsCrit);
         if (projectile instanceof AbstractArrow arrow) {
-            var arrowDamage = getArrowDamage(pAmmo);
-            var bowDamage = GearData.getProperties(pWeapon).getNumber(GearProperties.RANGED_DAMAGE);
-            arrow.setBaseDamage(arrowDamage + bowDamage);
+            arrow.setBaseDamage(Math.max(0, getArrowDamage(pAmmo) + ProjectileHelper.getWeaponDamageBonus(pWeapon)));
         }
         return projectile;
+    }
+
+    /**
+     * Applies the bow's projectile speed and accuracy (#1012, #1013). Speed does not change damage.
+     */
+    @Override
+    protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float power, float uncertainty, float angle, @Nullable LivingEntity target) {
+        if (projectile instanceof AbstractArrow arrow) {
+            ItemStack weapon = arrow.getWeaponItem();
+            float speed = ProjectileHelper.getSpeedMultiplier(weapon);
+            ProjectileHelper.recordSpeedMultiplier(arrow, speed);
+            super.shootProjectile(shooter, projectile, index, power * speed, ProjectileHelper.getInaccuracy(weapon, uncertainty), angle, target);
+        } else {
+            super.shootProjectile(shooter, projectile, index, power, uncertainty, angle, target);
+        }
+    }
+
+    /**
+     * Vanilla bows are fully drawn after 20 ticks. Scales the charge time so this bow is fully drawn after its draw
+     * delay instead, which depends on its draw speed (#357).
+     */
+    @Override
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
+        int useDuration = getUseDuration(stack, entity);
+        int timeHeld = useDuration - remainingTime;
+        int vanillaTimeHeld = Math.round(timeHeld * 20f / getDrawDelay(stack));
+        return super.releaseUsing(stack, level, entity, useDuration - vanillaTimeHeld);
     }
 
     @Override
