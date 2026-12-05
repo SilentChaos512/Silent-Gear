@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.core;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
 import com.google.gson.*;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -29,11 +27,11 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 
 public class DataResourceManager<T> implements ResourceManagerReloadListener, Iterable<T> {
     private final Codec<T> codec;
@@ -42,14 +40,15 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
     private final String dataPath;
     private final Marker logMarker;
     private final Logger logger;
-    private final Map<ResourceLocation, T> byKey = Collections.synchronizedMap(new LinkedHashMap<>());
-    private final Map<T, ResourceLocation> byValue = Collections.synchronizedMap(new LinkedHashMap<>());
-    private final Map<ResourceLocation, String> packNameByKey = new HashMap<>();
-    private final List<T> values = new ArrayList<>();
-    private final Collection<ResourceLocation> errorList = new ArrayList<>();
     private final Codec<T> byNameCodec;
 
-    private boolean reloading = false;
+    /**
+     * All loaded values. Never modified after it is published, only replaced as a whole, so other threads (like the
+     * client's search tree builder) can read it while data is reloaded or synced (#926).
+     */
+    private volatile Snapshot<T> snapshot = Snapshot.empty();
+    private volatile List<ResourceLocation> errorList = List.of();
+    private volatile boolean reloading = false;
 
     public DataResourceManager(Codec<T> codec, JsonExceptionFactory<?> exceptionFactory, String typeName, String dataPath, String logMarkerName, Logger logger) {
         this.codec = codec;
@@ -62,7 +61,7 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
                 id -> Optional.ofNullable(get(id))
                         .map(DataResult::success)
                         .orElseGet(() -> DataResult.error(() -> "Unknown " + this.typeName + " key: " + id)),
-                component -> Optional.of(getKey(component))
+                component -> Optional.ofNullable(getKey(component))
                         .map(DataResult::success)
                         .orElseGet(() -> DataResult.error(() -> "Unknown " + this.typeName + ": " + component))
         );
@@ -94,66 +93,61 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
 
     @Nullable
     public T get(ResourceLocation key) {
-        return this.byKey.get(key);
+        return this.snapshot.byKey().get(key);
     }
 
     public ResourceLocation getKey(T value) {
-        return this.byValue.get(value);
+        return this.snapshot.byValue().get(value);
     }
 
     @Nonnull
     public String getPackName(T value) {
-        if (this.byValue.containsKey(value)) {
-            return this.packNameByKey.get(getKey(value));
+        var data = this.snapshot;
+        var key = data.byValue().get(value);
+        if (key != null) {
+            return data.packNameByKey().getOrDefault(key, "UNKNOWN PACK");
         }
         return "UNKNOWN PACK";
     }
 
     public Set<ResourceLocation> keySet() {
-        return this.byKey.keySet();
+        return this.snapshot.byKey().keySet();
     }
 
     public Set<Map.Entry<ResourceLocation, T>> entrySet() {
-        return this.byKey.entrySet();
+        return this.snapshot.byKey().entrySet();
     }
 
     public Map<ResourceLocation, T> copyOfMap() {
-        return Util.make(() -> {
-            ImmutableMap.Builder<ResourceLocation, T> builder = new ImmutableMap.Builder<>();
-            entrySet().forEach(entry -> builder.put(entry.getKey(), entry.getValue()));
-            return builder.build();
-        });
+        return this.snapshot.byKey();
     }
 
     public Optional<T> getRandom(RandomSource random) {
-        return Util.getRandomSafe(this.values, random);
+        return Util.getRandomSafe(this.snapshot.values(), random);
     }
 
     public boolean containsKey(ResourceLocation name) {
-        return this.byKey.containsKey(name);
+        return this.snapshot.byKey().containsKey(name);
     }
 
     @NotNull
     @Override
     public Iterator<T> iterator() {
-        if (this.isReloading()) {
-            return Collections.emptyIterator();
-        }
-        synchronized (this.byKey) {
-            return this.byKey.values().iterator();
-        }
+        return this.snapshot.values().iterator();
     }
 
     public Collection<Component> getErrorMessages(ServerPlayer player) {
-        if (!this.errorList.isEmpty()) {
-            String listStr = this.errorList.stream().map(ResourceLocation::toString).collect(Collectors.joining(", "));
-            return ImmutableList.of(
+        var errors = this.errorList;
+        if (!errors.isEmpty()) {
+            String listStr = errors.stream().map(ResourceLocation::toString).collect(Collectors.joining(", "));
+            // Mutable, since subclasses may append their own messages
+            return new ArrayList<>(List.of(
                     Component.literal("[Silent Gear] The following " + this.typeName + "s failed to load, check your log file:")
                             .withStyle(ChatFormatting.RED),
                     Component.literal(listStr)
-            );
+            ));
         }
-        return ImmutableList.of();
+        return new ArrayList<>();
     }
 
     @Override
@@ -165,59 +159,77 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
         onReloadPre();
         this.reloading = true;
 
-        synchronized (this.byKey) {
-            this.byKey.clear();
-            this.packNameByKey.clear();
-            this.errorList.clear();
+        try {
+            Map<ResourceLocation, T> byKey = new LinkedHashMap<>();
+            Map<ResourceLocation, String> packNameByKey = new HashMap<>();
+            List<ResourceLocation> errors = new ArrayList<>();
             this.logger.info(this.logMarker, "Reloading {} files", this.typeName);
 
-            for (ResourceLocation id : resources.keySet()) {
+            for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
+                ResourceLocation id = entry.getKey();
                 String path = id.getPath().substring(this.dataPath.length() + 1, id.getPath().length() - ".json".length());
                 ResourceLocation name = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path);
+                Resource resource = entry.getValue();
+                String packName = resource.sourcePackId();
 
-                Optional<Resource> resourceOptional = resourceManager.getResource(id);
-                if (resourceOptional.isPresent()) {
-                    Resource resource = resourceOptional.get();
-                    String packName = resource.sourcePackId();
-                    JsonObject json = null;
-                    try {
-                        var string = IOUtils.toString(resource.open(), StandardCharsets.UTF_8);
-                        json = GsonHelper.fromJson(gson, string, JsonObject.class);
-                    } catch (IOException ex) {
-                        this.logger.error(this.logMarker, "Could not read {}: {}", this.typeName, name, ex);
-                        this.errorList.add(name);
+                // One bad file must not fail the whole reload, which would stop the world from loading (#978)
+                try {
+                    JsonObject json;
+                    try (InputStream stream = resource.open()) {
+                        json = GsonHelper.fromJson(gson, IOUtils.toString(stream, StandardCharsets.UTF_8), JsonObject.class);
                     }
 
                     if (json == null) {
                         this.logger.error(this.logMarker, "Could not load {} \"{}\" as it's null or empty", this.typeName, name);
-                    } else {
-                        var value = tryDecode(name, packName, json);
-                        validate(value, json);
-                        attachExtraData(value, packName, json);
-                        tryAddObject(name, value);
-                        this.packNameByKey.put(name, packName);
+                        errors.add(name);
+                        continue;
                     }
+
+                    var value = tryDecode(name, packName, json);
+                    validate(value, json);
+                    attachExtraData(value, packName, json);
+                    if (byKey.putIfAbsent(name, value) != null) {
+                        throw new IllegalArgumentException("Duplicate " + this.typeName + ": " + name);
+                    }
+                    packNameByKey.put(name, packName);
+                } catch (IOException | RuntimeException ex) {
+                    this.logger.error(this.logMarker, "Could not load {} \"{}\" from pack \"{}\", skipping it", this.typeName, name, packName, ex);
+                    errors.add(name);
                 }
             }
+
+            this.snapshot = Snapshot.of(byKey, packNameByKey);
+            this.errorList = List.copyOf(errors);
+
+            if (errors.isEmpty()) {
+                this.logger.info(this.logMarker, "Decoded {} {}s", byKey.size(), this.typeName);
+            } else {
+                this.logger.error(this.logMarker, "Decoded {} {}s, {} failed to load: {}", byKey.size(), this.typeName, errors.size(), errors);
+            }
+        } finally {
+            this.reloading = false;
         }
 
-        synchronized (this.byValue) {
-            // Copy to the byValue map
-            this.byValue.clear();
-            this.byKey.forEach((key, value) -> this.byValue.put(value, key));
-        }
-
-        this.logger.info(this.logMarker, "Decoded {} {}s", this.byKey.size(), this.typeName);
         onReloadPost();
-        this.reloading = false;
     }
 
-    private void tryAddObject(ResourceLocation id, T value) {
-        if (this.byKey.containsKey(id)) {
-            throw new IllegalArgumentException("Duplicate " + this.typeName + ": " + id);
-        } else {
-            this.byKey.put(id, value);
-            this.values.add(value);
+    /**
+     * Removes a value that loaded successfully but was found to be invalid later. The key is added to the error list
+     * shown to players on login.
+     */
+    protected void removeInvalid(ResourceLocation key) {
+        synchronized (this) {
+            var data = this.snapshot;
+            if (data.byKey().containsKey(key)) {
+                Map<ResourceLocation, T> byKey = new LinkedHashMap<>(data.byKey());
+                byKey.remove(key);
+                this.snapshot = Snapshot.of(byKey, data.packNameByKey());
+            }
+            if (!this.errorList.contains(key)) {
+                List<ResourceLocation> errors = new ArrayList<>(this.errorList);
+                errors.add(key);
+                this.errorList = List.copyOf(errors);
+            }
         }
     }
 
@@ -247,22 +259,35 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
     }
 
     public void handleSyncPacket(DataResourcesPayload<T> data, IPayloadContext ctx) {
-        synchronized (this.byKey) {
-            this.byKey.clear();
-            this.byKey.putAll(data.values());
-        }
-        synchronized (this.byValue) {
-            this.byValue.clear();
-            this.values.clear();
-            this.byKey.forEach((key, value) -> {
-                this.byValue.put(value, key);
-                this.values.add(value);
-            });
-        }
-        this.logger.info(this.logMarker, "Received {} {}s from server", this.byKey.size(), this.typeName);
+        var snapshot = Snapshot.of(data.values(), this.snapshot.packNameByKey());
+        this.snapshot = snapshot;
+        this.logger.info(this.logMarker, "Received {} {}s from server", snapshot.byKey().size(), this.typeName);
     }
 
     public Stream<T> stream() {
-        return StreamSupport.stream(this.spliterator(), false);
+        return this.snapshot.values().stream();
+    }
+
+    private record Snapshot<T>(
+            Map<ResourceLocation, T> byKey,
+            Map<T, ResourceLocation> byValue,
+            Map<ResourceLocation, String> packNameByKey,
+            List<T> values
+    ) {
+        static <T> Snapshot<T> empty() {
+            return new Snapshot<>(Map.of(), Map.of(), Map.of(), List.of());
+        }
+
+        static <T> Snapshot<T> of(Map<ResourceLocation, T> byKey, Map<ResourceLocation, String> packNameByKey) {
+            Map<ResourceLocation, T> keys = new LinkedHashMap<>(byKey);
+            Map<T, ResourceLocation> values = new LinkedHashMap<>();
+            keys.forEach((key, value) -> values.put(value, key));
+            return new Snapshot<>(
+                    Collections.unmodifiableMap(keys),
+                    Collections.unmodifiableMap(values),
+                    Collections.unmodifiableMap(new HashMap<>(packNameByKey)),
+                    List.copyOf(keys.values())
+            );
+        }
     }
 }
