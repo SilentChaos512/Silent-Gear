@@ -155,13 +155,39 @@ public final class SgGameTests {
     }
 
     /**
-     * Builds gear with an iron main part and wood for every other required part, so tests don't depend on random
-     * materials.
+     * #1009, #975: adding a tip to a stack of arrows in the crafting grid consumes one arrow, so it must make one
+     * tipped arrow, not a whole stack.
+     */
+    @GameTest(template = EMPTY)
+    public static void upgradingArrowsDoesNotDuplicate(GameTestHelper helper) {
+        ItemStack arrows = createGear(GearItemSets.ARROW.gearItem());
+        arrows.setCount(16);
+        ItemStack tip = PartTypes.TIP.get().getCompoundPartItem(GearTypes.ARROW.get())
+                .orElseThrow(() -> new GameTestAssertException("No tip part item for arrows"))
+                .create(MaterialInstance.of(Const.Materials.IRON));
+
+        CraftingInput input = CraftingInput.of(2, 1, List.of(arrows, tip));
+        GearPartSwapRecipe recipe = new GearPartSwapRecipe(CraftingBookCategory.EQUIPMENT);
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw new GameTestAssertException("Adding a tip to arrows should match the part swap recipe");
+        }
+        ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
+        if (result.getCount() != 1) {
+            throw new GameTestAssertException("Tipping arrows should make 1 arrow per craft, but made " + result.getCount());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
+     * don't depend on random materials.
      */
     private static ItemStack createGear(GearItem item) {
         List<PartInstance> parts = new ArrayList<>();
         for (PartType partType : item.getRequiredParts()) {
-            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON : Const.Materials.WOOD;
+            var material = partType == PartTypes.MAIN.get() ? Const.Materials.IRON
+                    : partType == PartTypes.FLETCHING.get() ? Const.Materials.FEATHER
+                    : Const.Materials.WOOD;
             var partItem = partType.getCompoundPartItem(item.getGearType())
                     .orElseThrow(() -> new GameTestAssertException("No part item for " + partType));
             PartInstance part = PartInstance.from(partItem.create(MaterialInstance.of(material)));

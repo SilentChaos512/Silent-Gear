@@ -61,7 +61,8 @@ public class GearPartSwapRecipe extends CustomRecipe {
         Collection<ItemStack> others = list.allMatches(stack -> !(stack.getItem() instanceof GearItem));
         if (others.isEmpty()) return ItemStack.EMPTY;
 
-        ItemStack result = gear.copy();
+        // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
+        ItemStack result = gear.copyWithCount(1);
         PartList originalParts = GearData.getConstruction(gear).parts();
         List<PartInstance> parts = new ArrayList<>(originalParts);
         PartList newParts = PartList.of();

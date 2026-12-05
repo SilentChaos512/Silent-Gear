@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
 - Gear repaired from a broken state by other mods not updating its properties, model, and tool behavior
 - Swapping or removing a part on one gear item stripping that part from copies of the item, which could crash the game when rendering them [#963]
+- Arrow duplication when adding upgrades (such as tips) to a stack of arrows, or using mod kits or quick repair on one [#1009, #975]
 
 ## [1.21.1-4.2.2] - 2026-12-03
 ### Changed

@@ -32,7 +32,8 @@ public class ModKitRemovePartRecipe extends ModKitRecipe {
         ItemStack modKit = list.uniqueOfType(ModKitItem.class);
         if (gear.isEmpty() || modKit.isEmpty()) return ItemStack.EMPTY;
 
-        ItemStack result = gear.copy();
+        // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
+        ItemStack result = gear.copyWithCount(1);
         PartType type = ModKitItem.getSelectedType(modKit);
 
         if (GearData.removeFirstPartOfType(result, type)) {
