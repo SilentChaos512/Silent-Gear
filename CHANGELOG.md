@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.3-4.4.1] - 2026-12-05
 ### Added
 - Paint can now be removed from gear and parts
   - Use a painted gear item or part on a water cauldron to wash off all its paint (uses one level of water)
