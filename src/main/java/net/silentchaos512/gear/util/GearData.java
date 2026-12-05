@@ -117,7 +117,9 @@ public final class GearData {
     private static void tryRecalculateGearData(ItemStack gear, @Nullable Player player, GearType gearType, GearConstructionData gearConstructionData) {
         final PartList parts = gearConstructionData.parts();
         if (parts.isEmpty() || parts.getMains().isEmpty()) {
+            // Recalculating without a valid main part would wipe the gear's properties
             SilentGear.LOGGER.debug("Not recalculating stats for {}", getPlayersItemNameText(gear, player));
+            return;
         }
 
         @Nullable var oldProperties = gear.get(SgDataComponents.GEAR_PROPERTIES);

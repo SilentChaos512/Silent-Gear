@@ -28,6 +28,7 @@ import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
@@ -201,6 +202,30 @@ public final class SgGameTests {
         MaterialInstance ironDiamond = crudeAlloy(Const.Materials.IRON, Const.Materials.DIAMOND);
         if (ironDiamond.canRepair(pickaxe) || ironDiamond.getRepairValue(pickaxe) > 0) {
             throw new GameTestAssertException("An iron and diamond crude alloy should not repair an iron and gold crude alloy pickaxe");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Gear whose main part can't be resolved (for example, while data is missing) must keep its properties when
+     * recalculated. Recalculating used to replace them with empty ones, leaving the gear unusable.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearWithUnknownMainPartKeepsItsProperties(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        var propertiesBefore = pickaxe.get(SgDataComponents.GEAR_PROPERTIES);
+        if (propertiesBefore == null || !pickaxe.has(DataComponents.TOOL)) {
+            throw new GameTestAssertException("New pickaxe should have properties and a tool component");
+        }
+
+        List<PartInstance> parts = new ArrayList<>(GearData.getConstruction(pickaxe).parts());
+        parts.removeIf(part -> part.getType() == PartTypes.MAIN.get());
+        parts.add(PartInstance.of(DataResource.part("unknown_main_part_for_testing")));
+        GearData.writeConstructionParts(pickaxe, parts);
+        GearData.recalculateGearData(pickaxe, null);
+
+        if (!propertiesBefore.equals(pickaxe.get(SgDataComponents.GEAR_PROPERTIES)) || !pickaxe.has(DataComponents.TOOL)) {
+            throw new GameTestAssertException("Recalculating a pickaxe with an unknown main part changed its properties");
         }
         helper.succeed();
     }

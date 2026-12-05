@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Swapping or removing a part on one gear item stripping that part from copies of the item, which could crash the game when rendering them [#963]
 - Arrow duplication when adding upgrades (such as tips) to a stack of arrows, or using mod kits or quick repair on one [#1009, #975]
 - Any alloy (or other compound or processed material) could repair any gear made from that kind of alloy, whatever it was made from. It must now be made from the same materials [#977]
+- Recalculating gear whose main part could not be found replacing its properties with empty ones, leaving it unusable. This may be behind gear becoming invalid on servers [#943, #965, #1004]
 
 ## [1.21.1-4.2.2] - 2026-12-03
 ### Changed
