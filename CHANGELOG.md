@@ -3,14 +3,14 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.21.1-4.2.3] - 2026-12-05
 ### Fixed
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
 - Gear repaired from a broken state by other mods not updating its properties, model, and tool behavior
 - Swapping or removing a part on one gear item stripping that part from copies of the item, which could crash the game when rendering them [#963]
 - Arrow duplication when adding upgrades (such as tips) to a stack of arrows, or using mod kits or quick repair on one [#1009, #975]
 - Any alloy (or other compound or processed material) could repair any gear made from that kind of alloy, whatever it was made from. It must now be made from the same materials [#977]
-- Gear losing parts (showing as white or "invalid parts") when loaded before part data was available, such as on a client joining a server. Thanks to Voided24 for the fix [#943, #1004, #1005]
+- Gear losing parts (showing as white or "invalid parts") when loaded before part data was available, such as on a client joining a server (Voided24) [#943, #1004, #1005]
 - Recalculating gear whose main part could not be found replacing its properties with empty ones, leaving it unusable until recalculated again [#965]
 
 ## [1.21.1-4.2.2] - 2026-12-03
