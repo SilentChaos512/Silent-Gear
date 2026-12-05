@@ -8,6 +8,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -18,6 +20,7 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
@@ -110,6 +113,43 @@ public final class SgGameTests {
         pickaxe.setDamageValue(0);
         if (GearHelper.isBroken(pickaxe) || !pickaxe.has(DataComponents.TOOL)) {
             throw new GameTestAssertException("Repaired pickaxe should have its tool component back");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #963: swapping a part on one gear item must not change the part on a copy of that item. Copies share their part
+     * instances, so the returned part item must be a copy, not the part's own stack.
+     */
+    @GameTest(template = EMPTY)
+    public static void swappingPartsDoesNotChangeCopies(GameTestHelper helper) {
+        ItemStack original = createGear(GearItemSets.SWORD.gearItem());
+        ItemStack copy = original.copy();
+        PartInstance originalRod = GearData.getConstruction(original).getPartOfType(PartTypes.ROD.get());
+        if (originalRod == null || originalRod.getItem().isEmpty()) {
+            throw new GameTestAssertException("Sword should have a rod part with an item");
+        }
+
+        ItemStack newRod = PartTypes.ROD.get().getCompoundPartItem(GearTypes.SWORD.get())
+                .orElseThrow()
+                .create(MaterialInstance.of(Const.Materials.IRON));
+        CraftingInput input = CraftingInput.of(2, 1, List.of(copy, newRod));
+        GearPartSwapRecipe recipe = new GearPartSwapRecipe(CraftingBookCategory.EQUIPMENT);
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw new GameTestAssertException("Swapping the rod should match the part swap recipe");
+        }
+        recipe.assemble(input, helper.getLevel().registryAccess());
+
+        // The old rod is returned in the crafting grid. The player taking it empties that stack.
+        ItemStack returnedRod = recipe.getRemainingItems(input).get(1);
+        if (returnedRod.isEmpty()) {
+            throw new GameTestAssertException("The old rod should be returned (is destroySwappedParts enabled?)");
+        }
+        returnedRod.setCount(0);
+
+        PartInstance rodAfter = GearData.getConstruction(original).getPartOfType(PartTypes.ROD.get());
+        if (rodAfter == null || rodAfter.getItem().isEmpty()) {
+            throw new GameTestAssertException("The original sword's rod lost its item after swapping the rod on a copy");
         }
         helper.succeed();
     }

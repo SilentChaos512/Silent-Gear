@@ -53,7 +53,8 @@ public class ModKitRemovePartRecipe extends ModKitRecipe {
             ItemStack stack = inv.getItem(i);
 
             if (stack.getItem() instanceof GearItem) {
-                list.set(i, part != null ? part.getItem() : ItemStack.EMPTY);
+                // Copy, the part's stack may be shared with other gear items (#963)
+                list.set(i, part != null ? part.getItem().copy() : ItemStack.EMPTY);
             } else if (stack.hasCraftingRemainingItem()) {
                 list.set(i, stack.getCraftingRemainingItem());
             }

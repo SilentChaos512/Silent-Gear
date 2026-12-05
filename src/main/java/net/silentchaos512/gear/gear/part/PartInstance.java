@@ -150,6 +150,12 @@ public final class PartInstance implements GearComponentInstance<GearPart> {
     }
 
     @Override
+    /**
+     * Gets the part's item. Do not modify it, and copy it before giving it to a player or container: part instances
+     * are shared between copies of gear items, so changing this stack changes the part on every copy (#963).
+     *
+     * @return The part's item (not a copy)
+     */
     public ItemStack getItem() {
         return craftingItem;
     }

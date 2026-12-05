@@ -117,7 +117,8 @@ public class GearPartSwapRecipe extends CustomRecipe {
                             // Return old part
                             PartInstance oldPart = partsOfType.get(index);
                             oldPart.onRemoveFromGear(gear);
-                            ItemStack oldPartItem = oldPart.getItem();
+                            // Copy, the part's stack may be shared with other gear items (#963)
+                            ItemStack oldPartItem = oldPart.getItem().copy();
                             // Store gear damage on main part item
                             if (oldPartItem.getItem() instanceof MainPartItem) {
                                 oldPartItem.setDamageValue(gear.getDamageValue());

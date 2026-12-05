@@ -143,6 +143,12 @@ public final class MaterialInstance implements GearComponentInstance<Material> {
     }
 
     @Override
+    /**
+     * Gets the material's item. Do not modify it, and copy it before giving it to a player or container: material
+     * instances are shared between copies of parts and gear items (#963).
+     *
+     * @return The material's item (not a copy)
+     */
     public ItemStack getItem() {
         return item;
     }
