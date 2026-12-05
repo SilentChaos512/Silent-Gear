@@ -1,7 +1,7 @@
 {
   "type": "silentgear:upgrade",
   "crafting": {
-    "can_salvage": true,
+    "can_salvage": false,
     "gear_type_blacklist": [],
     "ingredient": "silentgear:red_card_upgrade"
   },

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bow draw speed and crossbow charge time having no effect [#357, #358]
 - Bows, crossbows, and slingshots having no draw animation, and loaded crossbows not showing their arrow or firework. The animation follows the item's draw speed or charge time
 - Silent Gear arrows fired from dispensers always doing the default damage
+- Gear with a Red Card stopping at 1 durability and still working, instead of breaking permanently [#966]
+- Salvaging gear giving back its Red Card. The card is now used up, as parts with `can_salvage` set to false are no longer returned [#966]
 - Gear being destroyed instead of breaking when it took more damage than its remaining durability at once, such as sickles cutting plants, heavy hits on armor, and shields blocking. Shields could also be destroyed by normal use [#962, #964, #666]
 - Armor sometimes counting as broken without actually breaking, when a trait cancelled the damage
 - One invalid material, part, or trait file stopping the whole datapack from loading. Invalid files are now skipped, logged, and listed in chat when joining a world [#978]

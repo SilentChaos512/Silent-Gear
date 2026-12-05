@@ -39,6 +39,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.silentchaos512.gear.util.TraitHelper;
+import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
+import net.silentchaos512.gear.item.CraftingItems;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
@@ -109,6 +114,7 @@ public final class SgGameTests {
     private static final String INVALID_DATA_FILE_IS_SKIPPED = "invalid_data_file_is_skipped";
     private static final String DATA_CAN_BE_ITERATED_DURING_RELOAD = "data_can_be_iterated_during_reload";
     private static final String RANGED_WEAPON_STATS_AND_DAMAGE = "ranged_weapon_stats_and_damage";
+    private static final String RED_CARD_GEAR_BREAKS_PERMANENTLY = "red_card_gear_breaks_permanently";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -123,6 +129,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(INVALID_DATA_FILE_IS_SKIPPED, () -> SgGameTests::invalidDataFileIsSkipped);
         TEST_FUNCTIONS.register(DATA_CAN_BE_ITERATED_DURING_RELOAD, () -> SgGameTests::dataCanBeIteratedDuringReload);
         TEST_FUNCTIONS.register(RANGED_WEAPON_STATS_AND_DAMAGE, () -> SgGameTests::rangedWeaponStatsAndDamage);
+        TEST_FUNCTIONS.register(RED_CARD_GEAR_BREAKS_PERMANENTLY, () -> SgGameTests::redCardGearBreaksPermanently);
     }
 
     private SgGameTests() {}
@@ -151,6 +158,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, INVALID_DATA_FILE_IS_SKIPPED);
         registerFunctionTest(event, environment, DATA_CAN_BE_ITERATED_DURING_RELOAD);
         registerFunctionTest(event, environment, RANGED_WEAPON_STATS_AND_DAMAGE);
+        registerFunctionTest(event, environment, RED_CARD_GEAR_BREAKS_PERMANENTLY);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -232,6 +240,16 @@ public final class SgGameTests {
         if (repairedSpeed != fullSpeed) {
             throw helper.assertionException("Repaired pickaxe should mine stone at %s again, but speed is %s",
                     fullSpeed, repairedSpeed);
+        }
+
+        // #1000: broken weapons must not keep their full attack damage either
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        double fullDamage = sword.getAttributeModifiers().compute(Attributes.ATTACK_DAMAGE, 1.0, EquipmentSlot.MAINHAND);
+        sword.setDamageValue(sword.getMaxDamage());
+        double brokenDamage = sword.getAttributeModifiers().compute(Attributes.ATTACK_DAMAGE, 1.0, EquipmentSlot.MAINHAND);
+        if (!GearHelper.isBroken(sword) || brokenDamage > 2.0 || brokenDamage >= fullDamage) {
+            throw helper.assertionException("Broken iron sword should do about 2 attack damage, but does %s (%s when not broken, broken: %s)",
+                    brokenDamage, fullDamage, GearHelper.isBroken(sword));
         }
         helper.succeed();
     }
@@ -400,6 +418,42 @@ public final class SgGameTests {
         }
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #966: gear with the red card upgrade must break like vanilla items when it runs out of durability, instead of
+     * stopping at one durability (where it wasn't even counted as broken, so it kept working). Salvaging it must use
+     * up the red card instead of giving it back.
+     */
+    private static void redCardGearBreaksPermanently(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        CraftingInput input = CraftingInput.of(2, 1, List.of(pickaxe, new ItemStack(CraftingItems.RED_CARD_UPGRADE)));
+        if (!GearPartSwapRecipe.INSTANCE.matches(input, helper.getLevel())) {
+            throw helper.assertionException("Adding a red card to a pickaxe should match the part swap recipe");
+        }
+        ItemStack carded = GearPartSwapRecipe.INSTANCE.assemble(input);
+        if (!TraitHelper.hasTrait(carded, Const.Traits.RED_CARD)) {
+            throw helper.assertionException("Pickaxe with a red card should have the red card trait");
+        }
+
+        List<String> salvaged = new GearSalvagingRecipe(Ingredient.of(carded.getItem()))
+                .getPossibleResults(new SimpleContainer(carded.copy())).stream()
+                .map(template -> BuiltInRegistries.ITEM.getKey(template.item().value()).toString())
+                .toList();
+        if (salvaged.contains(BuiltInRegistries.ITEM.getKey(CraftingItems.RED_CARD_UPGRADE.asItem()).toString())) {
+            throw helper.assertionException("Salvaging a pickaxe should use up its red card, but gave back %s", salvaged);
+        }
+
+        int maxDamage = carded.getMaxDamage();
+        carded.setDamageValue(maxDamage - 3);
+        for (int i = 0; i < 10 && !carded.isEmpty(); ++i) {
+            carded.hurtAndBreak(1, helper.getLevel(), (LivingEntity) null, broken -> {});
+        }
+        if (!carded.isEmpty()) {
+            throw helper.assertionException("Pickaxe with a red card should be destroyed when out of durability, but has damage %s of %s (broken: %s)",
+                    carded.getDamageValue(), maxDamage, GearHelper.isBroken(carded));
         }
         helper.succeed();
     }
@@ -635,9 +689,9 @@ public final class SgGameTests {
                         type, fastWeapon.speed(), slowWeapon.speed()));
             }
         }
-        // Speed changes range, not damage, including Power: each shot does what it would at normal speed. Power's
-        // bonus differs between versions, so measure it with vanilla items.
-        double powerBonus = (results.get("vanilla bow|vanilla arrow|5").dealt() - results.get("vanilla bow|vanilla arrow|0").dealt()) / 3.0;
+        // Speed changes range, not damage, including Power: each shot does what it would at normal speed. Power adds
+        // 1 base damage, plus 0.5 per level above the first (vanilla's power.json).
+        double powerBonus = 1.0 + 0.5 * (5 - 1);
         weapons.forEach((weaponName, weapon) -> ammo.forEach((ammoName, arrowStack) -> {
             for (int powerLevel : new int[]{0, 5}) {
                 var shot = results.get(weaponName + "|" + ammoName + "|" + powerLevel);

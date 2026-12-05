@@ -349,7 +349,8 @@ public final class GearHelper {
             return amount;
         }
 
-        var gearBreaksPermanently = Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get();
+        // The config or the red card upgrade (#966)
+        var gearBreaksPermanently = canBreakPermanently(stack);
         final int preTraitValue;
         final int clampedValue;
         if (GearHelper.isUnbreakable(stack)) {

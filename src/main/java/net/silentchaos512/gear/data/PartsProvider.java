@@ -102,6 +102,8 @@ public final class PartsProvider extends PartsProviderBase {
         );
         ret.add(upgradePart("red_card_upgrade", CraftingItems.RED_CARD_UPGRADE)
                 .upgradeGearTypes(GearTypeMatcher.ALL)
+                // Salvaging gear uses up the red card instead of giving it back (#966)
+                .crafting(new PartCraftingData(Ingredient.of(CraftingItems.RED_CARD_UPGRADE), ImmutableList.of(), false))
                 .numberProperty(GearProperties.RARITY, -5, NumberProperty.Operation.ADD)
                 .property(GearProperties.TRAITS, TraitListPropertyValue.single(Const.Traits.RED_CARD, 1))
         );

@@ -53,6 +53,16 @@ public interface GearPart extends GearComponent<PartInstance> {
      *                       damaged the item is
      * @return Chance of losing the part when salvaging (defaults to {@code normalLossRate})
      */
+    /**
+     * Whether salvaging gear gives this part back. Parts that can't be salvaged are used up, like the red card
+     * upgrade (#966).
+     *
+     * @return True if salvaging gear can return this part
+     */
+    default boolean canSalvage() {
+        return true;
+    }
+
     default double getSalvageLossRate(PartInstance part, ItemStack gear, double normalLossRate) {
         return normalLossRate;
     }
