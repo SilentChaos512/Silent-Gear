@@ -72,12 +72,13 @@ public class AttributeTraitEffect extends TraitEffect {
             List<ModifierData> mods = entry.getValue();
 
             if (gearMatchesKey(context.gear(), key)) {
-                for (ModifierData mod : mods) {
+                for (int i = 0; i < mods.size(); ++i) {
+                    ModifierData mod = mods.get(i);
                     float modValue = mod.values.get(Mth.clamp(traitLevel - 1, 0, mod.values.size() - 1));
                     builder.add(
                             mod.attribute,
                             new AttributeModifier(
-                                    mod.getModId(key, context),
+                                    mod.getModId(key, context, i),
                                     modValue,
                                     mod.operation
                             ),
@@ -135,19 +136,37 @@ public class AttributeTraitEffect extends TraitEffect {
             return new ModifierData(attribute, Arrays.stream(values).toList(), operation);
         }
 
-        public Identifier getModId(Key key, TraitActionContext context) {
+        /**
+         * Modifier IDs must be unique per trait, attribute, and modifier, otherwise modifiers with the same ID on the
+         * same attribute replace each other instead of stacking (#876). The ID is deterministic, so if the same trait
+         * modifiers are collected more than once for an item, the copies still collapse into one.
+         *
+         * @param key     The key the modifier is listed under
+         * @param context The trait action context
+         * @param index   The modifier's index in the list for {@code key}, in case a trait has more than one modifier
+         *                for the same attribute and operation
+         * @return The modifier ID
+         */
+        public Identifier getModId(Key key, TraitActionContext context, int index) {
             var itemId = BuiltInRegistries.ITEM.getKey(context.gear().getItem());
             var primaryPart = GearData.getConstruction(context.gear()).getPrimaryPart();
             var primaryMaterial = primaryPart != null ? primaryPart.getPrimaryMaterial() : null;
-            var primaryMaterialIdDotted = primaryMaterial != null
-                    ? primaryMaterial.getId().getNamespace() + "." + primaryMaterial.getId().getPath()
-                    : "";
+            var traitId = SgRegistries.TRAIT.getKey(context.trait());
+            var attributeId = this.attribute.unwrapKey().map(k -> k.identifier()).orElse(null);
             return Identifier.fromNamespaceAndPath(
                     itemId.getNamespace(),
                     itemId.getPath()
                             + "/" + key.group.getSerializedName()
-                            + "/" + primaryMaterialIdDotted
+                            + "/" + (primaryMaterial != null ? dotted(primaryMaterial.getId()) : "")
+                            + "/" + (traitId != null ? dotted(traitId) : "unknown_trait")
+                            + "/" + (attributeId != null ? dotted(attributeId) : "unknown_attribute")
+                            + "/" + this.operation.getSerializedName()
+                            + "/" + index
             );
+        }
+
+        private static String dotted(Identifier id) {
+            return id.getNamespace() + "." + id.getPath();
         }
 
         private String getWikiLine() {
