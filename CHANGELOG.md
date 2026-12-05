@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bows and crossbows ignoring their own projectile speed and accuracy [#1012, #1013]
 - Crossbows ignoring the projectile speed and accuracy of arrows [#925]
 - Bow draw speed and crossbow charge time having no effect [#357, #358]
+- Bows, crossbows, and slingshots having no draw animation, and loaded crossbows not showing their arrow or firework. The animation follows the item's draw speed or charge time
 - Silent Gear arrows fired from dispensers always doing the default damage
 - Gear being destroyed instead of breaking when it took more damage than its remaining durability at once, such as sickles cutting plants, heavy hits on armor, and shields blocking. Shields could also be destroyed by normal use [#962, #964, #666]
 - Armor sometimes counting as broken without actually breaking, when a trait cancelled the damage

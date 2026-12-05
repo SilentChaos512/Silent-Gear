@@ -1,24 +1,186 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "silentgear:item/crossbow",
-    "tints": [
+    "type": "minecraft:select",
+    "property": "minecraft:charge_type",
+    "cases": [
       {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:rod"
+        "when": "arrow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "silentgear:item/crossbow_arrow",
+          "tints": [
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:rod"
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:main"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:cord"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
       },
       {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:main"
-      },
-      {
-        "type": "minecraft:constant",
-        "value": -1
-      },
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:cord"
+        "when": "rocket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "silentgear:item/crossbow_firework",
+          "tints": [
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:rod"
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:main"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:cord"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:condition",
+      "property": "minecraft:using_item",
+      "on_false": {
+        "type": "minecraft:model",
+        "model": "silentgear:item/crossbow",
+        "tints": [
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:rod"
+          },
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:main"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          },
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:cord"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          }
+        ]
+      },
+      "on_true": {
+        "type": "minecraft:range_dispatch",
+        "property": "silentgear:pull",
+        "entries": [
+          {
+            "threshold": 0.58,
+            "model": {
+              "type": "minecraft:model",
+              "model": "silentgear:item/crossbow_pull_1",
+              "tints": [
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:rod"
+                },
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:main"
+                },
+                {
+                  "type": "minecraft:constant",
+                  "value": -1
+                },
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:cord"
+                },
+                {
+                  "type": "minecraft:constant",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "threshold": 1.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "silentgear:item/crossbow_pull_2",
+              "tints": [
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:rod"
+                },
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:main"
+                },
+                {
+                  "type": "minecraft:constant",
+                  "value": -1
+                },
+                {
+                  "type": "silentgear:gear_part",
+                  "part_type": "silentgear:cord"
+                },
+                {
+                  "type": "minecraft:constant",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ],
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "silentgear:item/crossbow_pull_0",
+          "tints": [
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:rod"
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:main"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "silentgear:gear_part",
+              "part_type": "silentgear:cord"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      }
+    }
   }
 }

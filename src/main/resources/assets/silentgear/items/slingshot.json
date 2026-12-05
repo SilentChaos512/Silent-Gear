@@ -1,24 +1,122 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "silentgear:item/slingshot",
-    "tints": [
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:rod"
-      },
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:main"
-      },
-      {
-        "type": "minecraft:constant",
-        "value": -1
-      },
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:cord"
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/slingshot",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:rod"
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:cord"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:range_dispatch",
+      "property": "silentgear:pull",
+      "entries": [
+        {
+          "threshold": 0.65,
+          "model": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/slingshot_pull_1",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:cord"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          }
+        },
+        {
+          "threshold": 0.9,
+          "model": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/slingshot_pull_2",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:cord"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "silentgear:item/slingshot_pull_0",
+        "tints": [
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:rod"
+          },
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:main"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          },
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:cord"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          }
+        ]
       }
-    ]
+    }
   }
 }
