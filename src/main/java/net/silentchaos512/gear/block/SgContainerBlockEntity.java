@@ -11,11 +11,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity {
     protected final ItemStackHandler items;
     private final int inventorySize;
+    @Nullable private List<ItemStack> workInputs = null;
 
     protected SgContainerBlockEntity(BlockEntityType<?> pType, BlockPos pPos, BlockState pBlockState, int inventorySize) {
         super(pType, pPos, pBlockState);
@@ -49,6 +53,40 @@ public abstract class SgContainerBlockEntity extends BaseContainerBlockEntity {
      */
     public IItemHandler getItemHandler() {
         return this.items;
+    }
+
+    /**
+     * Checks whether the items in the given slots are different from the last time this was called. Stack sizes are
+     * ignored, so topping up an input stack or taking items out of an output slot does not count as a change. Machines
+     * use this to restart their work only when the items they are working on change (#969).
+     * <p>
+     * The first call after the block entity is created or loaded returns false, so saved progress is kept.
+     *
+     * @param slots The input slots to check
+     * @return True if the items in the slots changed since the last call
+     */
+    protected boolean haveWorkInputsChanged(int... slots) {
+        boolean changed = false;
+        if (this.workInputs != null && this.workInputs.size() == slots.length) {
+            for (int i = 0; i < slots.length; ++i) {
+                if (!ItemStack.isSameItemSameComponents(this.workInputs.get(i), getItem(slots[i]))) {
+                    changed = true;
+                    break;
+                }
+            }
+            if (!changed) {
+                return false;
+            }
+        } else {
+            changed = this.workInputs != null;
+        }
+
+        List<ItemStack> list = new ArrayList<>(slots.length);
+        for (int slot : slots) {
+            list.add(getItem(slot).copyWithCount(1));
+        }
+        this.workInputs = list;
+        return changed;
     }
 
     @Deprecated

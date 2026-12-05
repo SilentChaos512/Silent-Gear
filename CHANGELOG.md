@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Changed
+- The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #976]
+### Fixed
+- Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
+- Materials with `can_salvage` set to false (such as barrier) still being returned by the salvager [#931]
+
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed
 - Rebalanced bow and crossbow damage, which was up to four times vanilla. The best bows and arrows now do about twice the damage of vanilla ones

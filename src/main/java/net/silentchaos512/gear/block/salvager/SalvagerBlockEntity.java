@@ -25,7 +25,9 @@ import net.silentchaos512.lib.util.MathUtils;
 import net.silentchaos512.lib.util.TimeUtils;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.IntStream;
 
 public class SalvagerBlockEntity extends SgContainerBlockEntity {
@@ -93,28 +95,29 @@ public class SalvagerBlockEntity extends SgContainerBlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, SalvagerBlockEntity blockEntity) {
-        ItemStack input = blockEntity.getItem(0);
+        if (blockEntity.haveWorkInputsChanged(INPUT_SLOT)) {
+            blockEntity.progress = 0;
+        }
+
+        ItemStack input = blockEntity.getItem(INPUT_SLOT);
         SalvagingRecipe recipe = blockEntity.getRecipe(input);
         if (recipe != null) {
             if (blockEntity.progress < BASE_WORK_TIME) {
                 ++blockEntity.progress;
             }
 
-            if (blockEntity.progress >= BASE_WORK_TIME && !blockEntity.isOutputFull()) {
+            // Wait until every possible result fits, so nothing is lost when the output is nearly full
+            if (blockEntity.progress >= BASE_WORK_TIME && blockEntity.canFitInOutput(recipe.getPossibleResults(blockEntity))) {
                 for (ItemStack stack : blockEntity.getSalvagedPartsWithChance(recipe, input)) {
-                    int slot = blockEntity.getFreeOutputSlot();
-                    if (slot > 0) {
-                        blockEntity.setItem(slot, stack);
-                    } else {
-                        SilentGear.LOGGER.warn("Item lost in salvager: {}", stack);
-                    }
+                    blockEntity.insertIntoOutput(stack);
                 }
 
                 blockEntity.progress = 0;
                 input.shrink(1);
                 if (input.isEmpty()) {
-                    blockEntity.setItem(0, ItemStack.EMPTY);
+                    blockEntity.setItem(INPUT_SLOT, ItemStack.EMPTY);
                 }
+                blockEntity.setChanged();
             }
         } else {
             blockEntity.progress = 0;
@@ -157,22 +160,62 @@ public class SalvagerBlockEntity extends SgContainerBlockEntity {
         return min + ratio * (Config.Common.salvagerMaxLossRate.get() - min);
     }
 
-    private int getFreeOutputSlot() {
+    private boolean canFitInOutput(Collection<ItemStack> results) {
+        List<ItemStack> outputs = new ArrayList<>(SLOTS_OUTPUT.length);
         for (int slot : SLOTS_OUTPUT) {
-            if (getItem(slot).isEmpty()) {
-                return slot;
-            }
+            outputs.add(getItem(slot).copy());
         }
-        return -1;
-    }
-
-    private boolean isOutputFull() {
-        for (int slot : SLOTS_OUTPUT) {
-            if (getItem(slot).isEmpty()) {
+        for (ItemStack result : results) {
+            ItemStack remainder = mergeIntoStacks(outputs, result);
+            if (!remainder.isEmpty()) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Adds the stack to the output slots, stacking it with matching items before using empty slots (#612). Callers
+     * must check {@link #canFitInOutput(Collection)} first.
+     */
+    private void insertIntoOutput(ItemStack stack) {
+        List<ItemStack> outputs = new ArrayList<>(SLOTS_OUTPUT.length);
+        for (int slot : SLOTS_OUTPUT) {
+            outputs.add(getItem(slot).copy());
+        }
+        ItemStack remainder = mergeIntoStacks(outputs, stack);
+        for (int i = 0; i < SLOTS_OUTPUT.length; ++i) {
+            setItem(SLOTS_OUTPUT[i], outputs.get(i));
+        }
+        if (!remainder.isEmpty()) {
+            SilentGear.LOGGER.warn("Item lost in salvager: {}", remainder);
+        }
+    }
+
+    /**
+     * Merges the stack into the list, first onto matching stacks, then into empty entries.
+     *
+     * @return Whatever did not fit
+     */
+    private static ItemStack mergeIntoStacks(List<ItemStack> stacks, ItemStack stack) {
+        ItemStack remaining = stack.copy();
+        for (ItemStack existing : stacks) {
+            if (remaining.isEmpty()) break;
+            if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, remaining)) {
+                int toAdd = Math.min(remaining.getCount(), existing.getMaxStackSize() - existing.getCount());
+                if (toAdd > 0) {
+                    existing.grow(toAdd);
+                    remaining.shrink(toAdd);
+                }
+            }
+        }
+        for (int i = 0; i < stacks.size() && !remaining.isEmpty(); ++i) {
+            if (stacks.get(i).isEmpty()) {
+                int toAdd = Math.min(remaining.getCount(), remaining.getMaxStackSize());
+                stacks.set(i, remaining.split(toAdd));
+            }
+        }
+        return remaining;
     }
 
     @Override
@@ -224,9 +267,4 @@ public class SalvagerBlockEntity extends SgContainerBlockEntity {
         return new SalvagerContainer(id, playerInventory, this, fields);
     }
 
-    @Override
-    public void setChanged() {
-        this.progress = 0;
-        super.setChanged();
-    }
 }

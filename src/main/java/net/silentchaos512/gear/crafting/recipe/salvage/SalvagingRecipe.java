@@ -99,6 +99,10 @@ public class SalvagingRecipe implements Recipe<SingleRecipeInput> {
 
             List<ItemStack> result = new ArrayList<>();
             for (var material : materialsInPart) {
+                if (!material.get().canSalvage()) {
+                    // Material has can_salvage set to false (#931)
+                    continue;
+                }
                 var salvagedMaterial = material.onSalvage();
                 result.add(salvagedMaterial.getItem().copy());
             }
