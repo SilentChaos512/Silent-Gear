@@ -1,6 +1,12 @@
 package net.silentchaos512.gear.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -8,11 +14,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
@@ -27,8 +38,11 @@ import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.util.DataResource;
+import net.silentchaos512.gear.core.DataResourceManager;
+import net.silentchaos512.gear.crafting.ingredient.OptionalTagIngredient;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
@@ -42,9 +56,12 @@ import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -60,6 +77,9 @@ public final class SgGameTests {
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
     private static final String UNKNOWN_MAIN_PART_KEEPS_PROPERTIES = "gear_with_unknown_main_part_keeps_its_properties";
+    private static final String MATERIAL_TAG_INGREDIENTS_RESOLVE = "material_tag_ingredients_resolve";
+    private static final String MATERIAL_WITH_MISSING_TAG_DECODES = "material_with_missing_tag_decodes";
+    private static final String OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD = "optional_tags_resolve_after_reload";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -67,6 +87,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
         TEST_FUNCTIONS.register(UNKNOWN_MAIN_PART_KEEPS_PROPERTIES, () -> SgGameTests::gearWithUnknownMainPartKeepsItsProperties);
+        TEST_FUNCTIONS.register(MATERIAL_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::materialTagIngredientsResolve);
+        TEST_FUNCTIONS.register(MATERIAL_WITH_MISSING_TAG_DECODES, () -> SgGameTests::materialWithMissingTagDecodes);
+        TEST_FUNCTIONS.register(OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD, () -> SgGameTests::optionalTagsResolveAfterReload);
     }
 
     private SgGameTests() {}
@@ -88,6 +111,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
         registerFunctionTest(event, environment, UNKNOWN_MAIN_PART_KEEPS_PROPERTIES);
+        registerFunctionTest(event, environment, MATERIAL_TAG_INGREDIENTS_RESOLVE);
+        registerFunctionTest(event, environment, MATERIAL_WITH_MISSING_TAG_DECODES);
+        registerFunctionTest(event, environment, OPTIONAL_TAGS_RESOLVE_AFTER_RELOAD);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -236,6 +262,87 @@ public final class SgGameTests {
 
         if (!propertiesBefore.equals(pickaxe.get(SgDataComponents.GEAR_PROPERTIES)) || !pickaxe.has(DataComponents.TOOL)) {
             throw helper.assertionException("Recalculating a pickaxe with an unknown main part changed its properties");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Materials loaded by the server must have tag ingredients that can list their items. They used to be decoded
+     * with a lookup whose tags are never bound, so on dedicated servers anything reading them (like the salvager)
+     * crashed, or found no items (#957, #980). In singleplayer the client's synced copy hid the problem.
+     */
+    private static void materialTagIngredientsResolve(GameTestHelper helper) {
+        Material iron = Const.Materials.IRON.get();
+        if (iron == null) {
+            throw helper.assertionException("Iron material is not loaded");
+        }
+        var ingredient = iron.getIngredient()
+                .orElseThrow(() -> helper.assertionException("Iron material has no ingredient"));
+        try {
+            if (ingredient.items().findAny().isEmpty()) {
+                throw helper.assertionException("Iron material ingredient matches no items");
+            }
+        } catch (UnsupportedOperationException ex) {
+            throw helper.assertionException("Iron material ingredient can't list its items: %s", ex.getMessage());
+        }
+        if (MaterialInstance.of(Const.Materials.IRON).getSalvageItem(PartTypes.MAIN.get()) == null) {
+            throw helper.assertionException("Iron material has no salvage item");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A material whose ingredient is a plain tag that no mod adds must still decode, so it can be removed and reported
+     * by sync validation instead of failing the entire data reload.
+     */
+    private static void materialWithMissingTagDecodes(GameTestHelper helper) {
+        Identifier file = SilentGear.getId("silentgear_materials/iron.json");
+        JsonObject json;
+        try (var reader = helper.getLevel().getServer().getResourceManager().openAsReader(file)) {
+            json = JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException ex) {
+            throw helper.assertionException("Could not read %s: %s", file, ex);
+        }
+        json.getAsJsonObject("crafting").addProperty("ingredient", "#c:not_a_real_tag_for_testing");
+
+        var registries = helper.getLevel().registryAccess();
+        if (MaterialSerializers.DISPATCH_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).isSuccess()) {
+            throw helper.assertionException("Expected a missing tag to fail to decode without allowMissingTags");
+        }
+        var ops = RegistryOps.create(JsonOps.INSTANCE, DataResourceManager.allowMissingTags(registries));
+        var result = MaterialSerializers.DISPATCH_CODEC.parse(ops, json);
+        if (result.isError()) {
+            throw helper.assertionException("Material with a missing tag failed to decode: %s",
+                    result.error().map(e -> e.message()).orElse(""));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Optional tag ingredients are decoded during a data reload, before the new tags are applied. They must still list
+     * the tag's items once tags are applied, instead of keeping whatever (usually nothing) was there while decoding.
+     * Otherwise materials like steel and tin salvaged into nothing on dedicated servers.
+     */
+    @SuppressWarnings("deprecation")
+    private static void optionalTagsResolveAfterReload(GameTestHelper helper) {
+        AtomicBoolean tagsApplied = new AtomicBoolean(false);
+        HolderGetter<Item> items = new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<Item>> get(ResourceKey<Item> id) {
+                return BuiltInRegistries.ITEM.get(id);
+            }
+
+            @Override
+            public Optional<HolderSet.Named<Item>> get(TagKey<Item> id) {
+                // While reloading, tags exist but can't be read until they are applied
+                return tagsApplied.get() ? BuiltInRegistries.ITEM.get(id) : Optional.of(HolderSet.emptyNamed(this, id));
+            }
+        };
+
+        Ingredient ingredient = OptionalTagIngredient.create(items, ItemTags.PLANKS);
+        tagsApplied.set(true);
+        if (ingredient.items().findAny().isEmpty()) {
+            throw helper.assertionException("Optional tag ingredient lists no items after tags were applied");
         }
         helper.succeed();
     }

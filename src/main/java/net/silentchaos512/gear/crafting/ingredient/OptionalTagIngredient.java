@@ -44,22 +44,14 @@ public class OptionalTagIngredient implements ICustomIngredient {
             tag -> new OptionalTagIngredient(BuiltInRegistries.ITEM, tag)
     );
 
+    private final HolderGetter<Item> itemGetter;
     private final TagKey<Item> tag;
-    private final HolderSet<Item> values;
 
     public OptionalTagIngredient(HolderGetter<Item> items, TagKey<Item> tag) {
+        // Tags are looked up when needed, not here. Materials are decoded during a data reload, before the new tags
+        // are applied, so a tag read now would be missing or out of date for as long as the material is loaded.
+        this.itemGetter = items;
         this.tag = tag;
-        // The tag may not exist at all (no mod adds it), which is the point of this ingredient type
-        HolderSet<Item> valuesToSet = HolderSet.empty();
-        try {
-            var tagContents = items.get(this.tag);
-            if (tagContents.isPresent() && tagContents.get().size() > 0) {
-                valuesToSet = tagContents.get();
-            }
-        } catch (UnsupportedOperationException ex) {
-            // Ignore unbound tag
-        }
-        this.values = valuesToSet;
     }
 
     public static Ingredient create(HolderGetter<Item> items, TagKey<Item> tag) {
@@ -73,7 +65,15 @@ public class OptionalTagIngredient implements ICustomIngredient {
 
     @Override
     public Stream<Holder<Item>> items() {
-        return this.values.stream();
+        // The tag may not exist at all (no mod adds it), which is the point of this ingredient type
+        try {
+            return this.itemGetter.get(this.tag)
+                    .map(HolderSet::stream)
+                    .orElseGet(Stream::empty);
+        } catch (IllegalStateException | UnsupportedOperationException ex) {
+            // Tags are not bound yet
+            return Stream.empty();
+        }
     }
 
     @Override

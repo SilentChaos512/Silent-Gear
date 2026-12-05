@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Salvaging parts on dedicated servers giving nothing back for many materials, such as iron and steel. Tags in material, part, and trait files were never readable on dedicated servers, which caused salvager crashes before 4.2.2 [#957, #980]
+
 ## [26.3-4.4.1] - 2026-12-05
 ### Added
 - Paint can now be removed from gear and parts

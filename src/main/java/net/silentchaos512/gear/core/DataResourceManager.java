@@ -8,6 +8,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -16,10 +19,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.resource.ContextAwareReloadListener;
 import net.silentchaos512.gear.gear.GearJsonException;
 import net.silentchaos512.gear.network.payload.server.DataResourcesPayload;
 import org.apache.commons.io.IOUtils;
@@ -35,7 +40,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-public class DataResourceManager<T> implements ResourceManagerReloadListener, Iterable<T> {
+public class DataResourceManager<T> extends ContextAwareReloadListener implements ResourceManagerReloadListener, Iterable<T> {
     private final Codec<T> codec;
     private final JsonExceptionFactory<?> exceptionFactory;
     private final String typeName;
@@ -188,7 +193,7 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
             this.packNameByKey.clear();
             this.errorList.clear();
             this.logger.info(this.logMarker, "Reloading {} files", this.typeName);
-            var ops = RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createWorldLookup());
+            var ops = RegistryOps.create(JsonOps.INSTANCE, getDecodingLookup());
 
             for (Identifier id : resources.keySet()) {
                 String path = id.getPath().substring(this.dataPath.length() + 1, id.getPath().length() - ".json".length());
@@ -229,6 +234,50 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
         this.logger.info(this.logMarker, "Decoded {} {}s", this.byKey.size(), this.typeName);
         onReloadPost();
         this.reloading = false;
+    }
+
+    /**
+     * The lookup to decode data with. This must be the lookup of the reload in progress, which NeoForge injects
+     * before reloading, so that tags in ingredients are bound. Data decoded with a lookup created separately (like
+     * {@link VanillaRegistries#createWorldLookup()}) has tags that can never be read, which crashed dedicated servers
+     * when salvaging (#957, #980).
+     */
+    private HolderLookup.Provider getDecodingLookup() {
+        HolderLookup.Provider lookup = getRegistryLookup();
+        if (lookup == RegistryAccess.EMPTY) {
+            // Not reloading through the server (should not happen), so tags will not be available
+            this.logger.warn(this.logMarker, "No registry lookup available while reloading {}s, tags in {}s will not work", this.typeName, this.typeName);
+            return VanillaRegistries.createWorldLookup();
+        }
+        return allowMissingTags(lookup);
+    }
+
+    /**
+     * Wraps a lookup so that tags which do not exist still decode, as an unbound tag that can't be read. Without this,
+     * one data file referencing a tag no mod adds would fail the entire reload. Materials with such tags are removed
+     * and reported later, by {@code MaterialManager#validateForSync}.
+     *
+     * @param lookup The lookup to wrap
+     * @return A lookup that never fails to find a tag
+     */
+    public static HolderLookup.Provider allowMissingTags(HolderLookup.Provider lookup) {
+        return HolderLookup.Provider.create(lookup.listRegistries()
+                .<HolderLookup.RegistryLookup<?>>map(DataResourceManager::allowMissingTags));
+    }
+
+    private static <T> HolderLookup.RegistryLookup<T> allowMissingTags(HolderLookup.RegistryLookup<T> lookup) {
+        return new HolderLookup.RegistryLookup.Delegate<>() {
+            @Override
+            public HolderLookup.RegistryLookup<T> parent() {
+                return lookup;
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public Optional<HolderSet.Named<T>> get(TagKey<T> id) {
+                return lookup.get(id).or(() -> Optional.of(HolderSet.emptyNamed(lookup, id)));
+            }
+        };
     }
 
     private void tryAddObject(Identifier id, T value) {

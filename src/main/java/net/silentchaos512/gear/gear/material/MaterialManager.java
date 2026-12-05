@@ -66,10 +66,10 @@ public class MaterialManager extends DataResourceManager<Material> {
     }
 
     /**
-     * Checks that every material can be sent to clients, removing any that cannot. Tags are not
-     * available when materials are decoded, so problems like ingredients referencing tags that do
-     * not exist would otherwise only show up as a vague decoding error on the client, which
-     * disconnects the player. Must be called after tags are loaded. Only runs once per reload.
+     * Checks that every material can be sent to clients, removing any that cannot. Tags that do not
+     * exist still decode (as tags that can't be read), so problems like those would otherwise only
+     * show up as a vague decoding error on the client, which disconnects the player. Must be called
+     * after tags are loaded. Only runs once per reload.
      *
      * @param registryAccess The server's registry access, with tags bound
      */
