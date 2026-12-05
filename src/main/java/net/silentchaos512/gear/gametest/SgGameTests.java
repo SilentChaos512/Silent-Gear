@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.gametest;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -22,6 +23,7 @@ import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.util.DataResource;
+import net.silentchaos512.gear.core.component.GearConstructionData;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
@@ -226,6 +228,27 @@ public final class SgGameTests {
 
         if (!propertiesBefore.equals(pickaxe.get(SgDataComponents.GEAR_PROPERTIES)) || !pickaxe.has(DataComponents.TOOL)) {
             throw new GameTestAssertException("Recalculating a pickaxe with an unknown main part changed its properties");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #943, #1004: loading gear must keep parts that can't be resolved yet (for example, when the client decodes
+     * an item before part data is synced). They used to be dropped, which made the gear invalid.
+     */
+    @GameTest(template = EMPTY)
+    public static void loadingGearKeepsUnresolvedParts(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        List<PartInstance> parts = new ArrayList<>(GearData.getConstruction(pickaxe).parts());
+        parts.removeIf(part -> part.getType() == PartTypes.ROD.get());
+        parts.add(PartInstance.of(DataResource.part("unknown_rod_for_testing")));
+        GearData.writeConstructionParts(pickaxe, parts);
+
+        var saved = GearConstructionData.CODEC.encodeStart(NbtOps.INSTANCE, GearData.getConstruction(pickaxe)).getOrThrow();
+        var loaded = GearConstructionData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        if (loaded.parts().size() != parts.size()) {
+            throw new GameTestAssertException("Loading gear dropped unresolved parts: had " + parts.size()
+                    + ", loaded " + loaded.parts().size());
         }
         helper.succeed();
     }
