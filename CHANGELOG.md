@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Silent Gear elytra not taking damage while gliding, in the chest slot or a Curios back slot [#1007]
 - Refined Storage and other storage mods not giving back gear made from materials with a plain text name, like many data pack materials [#889]
 - A material or part with only one trait showing it at double its level in tooltips (like wool's Flexible II as Flexible IV), and gear with just one trait getting double its level [#738]
+- The material book sticking to the top of the screen instead of being centered [#896]
 
 ## [1.21.1-4.2.5] - 2026-12-06
 ### Changed
