@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
+- One invalid material, part, or trait file failing the whole datapack, which stopped worlds from loading. Invalid files are now skipped, logged, and listed in chat on login [#978]
+- ConcurrentModificationException when traits or parts are reloaded while another thread reads them [#926]
 - Gear being destroyed instead of breaking when a trait such as brittle added damage, or when it was damaged while using it (such as sickles cutting plants), even with `breaks_permanently` turned off [#962, #964, #666]
 
 ## [1.20.1-3.6.7] - 2025-08-28

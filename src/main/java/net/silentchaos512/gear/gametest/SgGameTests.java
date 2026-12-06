@@ -5,6 +5,11 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -26,9 +31,13 @@ import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Smoke and regression tests, run with {@code ./gradlew runGameTestServer}. The build fails if a required test fails.
@@ -131,6 +140,141 @@ public final class SgGameTests {
                     + " (both traits' modifiers applied), but got " + speed.getValue());
         }
         helper.succeed();
+    }
+
+    /**
+     * One data file that fails to load must be skipped and reported, not fail the whole reload, which stops the world
+     * from loading (#978). The trait is the mistake from #978 (an attribute modifier with no attribute); the material
+     * and part files are malformed JSON.
+     */
+    @GameTest(template = EMPTY)
+    public static void invalidDataFilesAreSkipped(GameTestHelper helper) {
+        ResourceManager base = helper.getLevel().getServer().getResourceManager();
+        List<String> failures = new ArrayList<>();
+        try {
+            checkInvalidFileIsSkipped(failures, "trait", base, "silentgear_traits",
+                    "{\"type\": \"silentgear:attribute\", \"attribute_modifiers\": {\"all\": [{\"value\": 1}]}}",
+                    TraitManager.INSTANCE::onResourceManagerReload,
+                    id -> TraitManager.get(id) != null, Const.Traits.MALLEABLE.getId(),
+                    () -> TraitManager.getErrorMessages(null));
+            checkInvalidFileIsSkipped(failures, "material", base, "silentgear_materials", "{\"type\": ",
+                    MaterialManager.INSTANCE::onResourceManagerReload,
+                    id -> MaterialManager.get(id) != null, Const.Materials.IRON.getId(),
+                    () -> MaterialManager.getErrorMessages(null));
+            checkInvalidFileIsSkipped(failures, "part", base, "silentgear_parts", "{\"type\": ",
+                    PartManager.INSTANCE::onResourceManagerReload,
+                    id -> PartManager.get(id) != null, SilentGear.getId("binding"),
+                    () -> PartManager.getErrorMessages(null));
+        } finally {
+            // Put the real data back for the other tests
+            TraitManager.INSTANCE.onResourceManagerReload(base);
+            MaterialManager.INSTANCE.onResourceManagerReload(base);
+            PartManager.INSTANCE.onResourceManagerReload(base);
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkInvalidFileIsSkipped(List<String> failures, String typeName, ResourceManager base, String dataPath, String json,
+                                                  Consumer<ResourceManager> reload, Predicate<ResourceLocation> isLoaded, ResourceLocation validId,
+                                                  Supplier<Collection<Component>> errorMessages) {
+        ResourceLocation invalidId = SilentGear.getId("invalid_" + typeName + "_for_testing");
+        ResourceLocation file = new ResourceLocation(invalidId.getNamespace(), dataPath + "/" + invalidId.getPath() + ".json");
+        try {
+            reload.accept(withExtraResource(base, file, json));
+        } catch (Exception ex) {
+            failures.add("One invalid " + typeName + " failed the whole reload: " + ex);
+            return;
+        }
+        if (isLoaded.test(invalidId)) {
+            failures.add("The invalid " + typeName + " should not have loaded");
+        }
+        if (!isLoaded.test(validId)) {
+            failures.add("Valid " + typeName + "s should still load, but " + validId + " is missing");
+        }
+        if (errorMessages.get().isEmpty()) {
+            failures.add("The invalid " + typeName + " should be reported to players");
+        }
+    }
+
+    /**
+     * Reloading data while another thread iterates over it must not throw a ConcurrentModificationException (#926).
+     * The reload happens on the same thread here, between two steps of the iteration, so the test is deterministic.
+     */
+    @GameTest(template = EMPTY)
+    public static void dataCanBeIteratedDuringReload(GameTestHelper helper) {
+        ResourceManager resourceManager = helper.getLevel().getServer().getResourceManager();
+        List<String> failures = new ArrayList<>();
+        checkIteratesDuringReload(failures, "traits", TraitManager.getValues(), () -> TraitManager.INSTANCE.onResourceManagerReload(resourceManager));
+        checkIteratesDuringReload(failures, "trait keys", TraitManager.getKeys(), () -> TraitManager.INSTANCE.onResourceManagerReload(resourceManager));
+        checkIteratesDuringReload(failures, "parts", PartManager.getValues(), () -> PartManager.INSTANCE.onResourceManagerReload(resourceManager));
+        checkIteratesDuringReload(failures, "materials", MaterialManager.getValues(), () -> MaterialManager.INSTANCE.onResourceManagerReload(resourceManager));
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkIteratesDuringReload(List<String> failures, String name, Collection<?> values, Runnable reload) {
+        Iterator<?> iterator = values.iterator();
+        if (!iterator.hasNext()) {
+            failures.add("No " + name + " loaded");
+            return;
+        }
+        iterator.next();
+        reload.run();
+        try {
+            while (iterator.hasNext()) {
+                iterator.next();
+            }
+        } catch (ConcurrentModificationException ex) {
+            failures.add("Iterating " + name + " during a reload threw " + ex);
+        }
+    }
+
+    /**
+     * Wraps a resource manager so that it also lists one extra JSON file, as if a datapack added it.
+     */
+    private static ResourceManager withExtraResource(ResourceManager base, ResourceLocation id, String content) {
+        PackResources source = base.listPacks().findFirst().orElseThrow();
+        Resource extra = new Resource(source, () -> new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
+        return new ResourceManager() {
+            @Override
+            public Set<String> getNamespaces() {
+                return base.getNamespaces();
+            }
+
+            @Override
+            public List<Resource> getResourceStack(ResourceLocation location) {
+                return location.equals(id) ? List.of(extra) : base.getResourceStack(location);
+            }
+
+            @Override
+            public Map<ResourceLocation, Resource> listResources(String path, Predicate<ResourceLocation> filter) {
+                Map<ResourceLocation, Resource> map = new LinkedHashMap<>(base.listResources(path, filter));
+                if (id.getPath().startsWith(path + "/") && filter.test(id)) {
+                    map.put(id, extra);
+                }
+                return map;
+            }
+
+            @Override
+            public Map<ResourceLocation, List<Resource>> listResourceStacks(String path, Predicate<ResourceLocation> filter) {
+                return base.listResourceStacks(path, filter);
+            }
+
+            @Override
+            public Stream<PackResources> listPacks() {
+                return base.listPacks();
+            }
+
+            @Override
+            public Optional<Resource> getResource(ResourceLocation location) {
+                return location.equals(id) ? Optional.of(extra) : base.getResource(location);
+            }
+        };
     }
 
     /**

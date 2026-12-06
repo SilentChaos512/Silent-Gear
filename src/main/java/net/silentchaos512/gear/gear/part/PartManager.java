@@ -27,7 +27,7 @@ import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
-import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Supplier;
@@ -74,23 +74,23 @@ public final class PartManager implements ResourceManagerReloadListener {
                         SilentGear.LOGGER.trace(MARKER, "Found likely part file: {}, trying to read as part {}", id, name);
                     }
 
-                    JsonObject json = null;
-                    try {
-                        json = GsonHelper.fromJson(gson, IOUtils.toString(iresource.open(), StandardCharsets.UTF_8), JsonObject.class);
-                    } catch (IOException ex) {
-                        SilentGear.LOGGER.error(MARKER, "Could not read gear part {}", name, ex);
-                        ERROR_LIST.add(String.format("%s (%s)", name, packName));
-                    }
-
-                    if (json == null) {
-                        SilentGear.LOGGER.error(MARKER, "Could not load part {} as it's null or empty", name);
-                    } else {
-                        IGearPart part = tryDeserialize(name, packName, json);
-                        if (part instanceof AbstractGearPart) {
-                            ((AbstractGearPart) part).packName = iresource.sourcePackId();
+                    // One bad file must not fail the whole reload, which would stop the world from loading (#978)
+                    try (InputStream stream = iresource.open()) {
+                        JsonObject json = GsonHelper.fromJson(gson, IOUtils.toString(stream, StandardCharsets.UTF_8), JsonObject.class);
+                        if (json == null) {
+                            SilentGear.LOGGER.error(MARKER, "Could not load part {} as it's null or empty", name);
+                            ERROR_LIST.add(String.format("%s (%s)", name, packName));
+                        } else {
+                            IGearPart part = tryDeserialize(name, packName, json);
+                            if (part instanceof AbstractGearPart) {
+                                ((AbstractGearPart) part).packName = iresource.sourcePackId();
+                            }
+                            addPart(part);
+                            highestMainPartTier = Math.max(highestMainPartTier, part.getTier());
                         }
-                        addPart(part);
-                        highestMainPartTier = Math.max(highestMainPartTier, part.getTier());
+                    } catch (Exception ex) {
+                        SilentGear.LOGGER.error(MARKER, "Could not load gear part {} ({}), skipping it", name, packName, ex);
+                        ERROR_LIST.add(String.format("%s (%s)", name, packName));
                     }
                 }
             }
@@ -119,7 +119,8 @@ public final class PartManager implements ResourceManagerReloadListener {
 
     public static Collection<IGearPart> getValues() {
         synchronized (MAP) {
-            return MAP.values();
+            // A copy, so it can be iterated while parts are reloaded or synced (#926)
+            return new ArrayList<>(MAP.values());
         }
     }
 

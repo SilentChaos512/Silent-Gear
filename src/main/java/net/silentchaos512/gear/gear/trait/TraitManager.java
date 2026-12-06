@@ -25,7 +25,7 @@ import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
-import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Supplier;
@@ -63,18 +63,18 @@ public final class TraitManager implements ResourceManagerReloadListener {
                 if (resourceOptional.isPresent()) {
                     Resource iresource = resourceOptional.get();
                     packName = iresource.sourcePackId();
-                    JsonObject json = null;
-                    try {
-                        json = GsonHelper.fromJson(gson, IOUtils.toString(iresource.open(), StandardCharsets.UTF_8), JsonObject.class);
-                    } catch (IOException ex) {
-                        SilentGear.LOGGER.error(MARKER, "Could not read trait {}", name, ex);
+                    // One bad file must not fail the whole reload, which would stop the world from loading (#978)
+                    try (InputStream stream = iresource.open()) {
+                        JsonObject json = GsonHelper.fromJson(gson, IOUtils.toString(stream, StandardCharsets.UTF_8), JsonObject.class);
+                        if (json == null) {
+                            SilentGear.LOGGER.error(MARKER, "could not load trait {} as it's null or empty", name);
+                            ERROR_LIST.add(name);
+                        } else {
+                            addTrait(tryDeserialize(name, packName, json));
+                        }
+                    } catch (Exception ex) {
+                        SilentGear.LOGGER.error(MARKER, "Could not load trait {} ({}), skipping it", name, packName, ex);
                         ERROR_LIST.add(name);
-                    }
-
-                    if (json == null) {
-                        SilentGear.LOGGER.error(MARKER, "could not load trait {} as it's null or empty", name);
-                    } else {
-                        addTrait(tryDeserialize(name, packName, json));
                     }
                 }
             }
@@ -103,13 +103,15 @@ public final class TraitManager implements ResourceManagerReloadListener {
 
     public static Collection<ResourceLocation> getKeys() {
         synchronized (TRAITS) {
-            return TRAITS.keySet();
+            // A copy, so it can be iterated while traits are reloaded or synced (#926)
+            return new ArrayList<>(TRAITS.keySet());
         }
     }
 
     public static Collection<ITrait> getValues() {
         synchronized (TRAITS) {
-            return TRAITS.values();
+            // A copy, so it can be iterated while traits are reloaded or synced (#926)
+            return new ArrayList<>(TRAITS.values());
         }
     }
 

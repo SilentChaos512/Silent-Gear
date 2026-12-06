@@ -27,7 +27,7 @@ import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
-import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Supplier;
@@ -67,22 +67,22 @@ public class MaterialManager implements ResourceManagerReloadListener {
                 if (resourceOptional.isPresent()) {
                     Resource iresource = resourceOptional.get();
                     packName = iresource.sourcePackId();
-                    JsonObject json = null;
-                    try {
-                        json = GsonHelper.fromJson(GSON, IOUtils.toString(iresource.open(), StandardCharsets.UTF_8), JsonObject.class);
-                    } catch (IOException ex) {
-                        SilentGear.LOGGER.error(MARKER, "Could not read material {}", name, ex);
+                    // One bad file must not fail the whole reload, which would stop the world from loading (#978)
+                    try (InputStream stream = iresource.open()) {
+                        JsonObject json = GsonHelper.fromJson(GSON, IOUtils.toString(stream, StandardCharsets.UTF_8), JsonObject.class);
+                        if (json == null) {
+                            // Something is very wrong or the JSON is somehow empty
+                            SilentGear.LOGGER.error(MARKER, "Could not load material {} as it's null or empty", name);
+                            ERROR_LIST.add(String.format("%s (%s)", name, packName));
+                        } else {
+                            // Attempt to deserialize the material
+                            IMaterial material = tryDeserialize(name, packName, json);
+                            addIngredientChecks(ingredientConflicts, material, json);
+                            MATERIALS.put(material.getId(), material);
+                        }
+                    } catch (Exception ex) {
+                        SilentGear.LOGGER.error(MARKER, "Could not load material {} ({}), skipping it", name, packName, ex);
                         ERROR_LIST.add(String.format("%s (%s)", name, packName));
-                    }
-
-                    if (json == null) {
-                        // Something is very wrong or the JSON is somehow empty
-                        SilentGear.LOGGER.error(MARKER, "Could not load material {} as it's null or empty", name);
-                    } else {
-                        // Attempt to deserialize the material
-                        IMaterial material = tryDeserialize(name, packName, json);
-                        MATERIALS.put(material.getId(), material);
-                        addIngredientChecks(ingredientConflicts, material, json);
                     }
                 }
             }
