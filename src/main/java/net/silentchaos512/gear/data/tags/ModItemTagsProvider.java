@@ -253,7 +253,9 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.SWORD.gearItem())
                 .add(GearItemSets.KATANA.gearItem())
                 .add(GearItemSets.MACHETE.gearItem())
-                .add(GearItemSets.SPEAR.gearItem());
+                .add(GearItemSets.SPEAR.gearItem())
+                .add(GearItemSets.KNIFE.gearItem())
+                .add(GearItemSets.DAGGER.gearItem());
         tag(ItemTags.SWEEPING_ENCHANTABLE)
                 .add(GearItemSets.SWORD.gearItem())
                 .add(GearItemSets.KATANA.gearItem())

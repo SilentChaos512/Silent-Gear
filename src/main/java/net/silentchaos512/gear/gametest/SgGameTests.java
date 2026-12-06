@@ -163,6 +163,7 @@ public final class SgGameTests {
     private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
+    private static final String DAGGERS_TAKE_WEAPON_ENCHANTMENTS = "daggers_take_weapon_enchantments";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -194,6 +195,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
+        TEST_FUNCTIONS.register(DAGGERS_TAKE_WEAPON_ENCHANTMENTS, () -> SgGameTests::daggersTakeWeaponEnchantments);
     }
 
     private SgGameTests() {}
@@ -239,6 +241,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
+        registerFunctionTest(event, environment, DAGGERS_TAKE_WEAPON_ENCHANTMENTS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1624,6 +1627,29 @@ public final class SgGameTests {
         }
         if (!failures.isEmpty()) {
             throw helper.assertionException("Leaves broken with Silent Gear shears: " + String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #788: daggers and knives accept melee weapon enchantments, and get Sharpness from the enchanting table.
+     */
+    private static void daggersTakeWeaponEnchantments(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.DAGGER.gearItem(), GearItemSets.KNIFE.gearItem())) {
+            ItemStack weapon = createGear(helper, item);
+            for (var key : List.of(Enchantments.SHARPNESS, Enchantments.SMITE, Enchantments.LOOTING, Enchantments.FIRE_ASPECT, Enchantments.KNOCKBACK)) {
+                if (!enchantments.getOrThrow(key).value().canEnchant(weapon)) {
+                    failures.add(BuiltInRegistries.ITEM.getKey(weapon.getItem()) + " can't take " + key.identifier());
+                }
+            }
+            if (!enchantments.getOrThrow(Enchantments.SHARPNESS).value().isPrimaryItem(weapon)) {
+                failures.add(BuiltInRegistries.ITEM.getKey(weapon.getItem()) + " can't get Sharpness from an enchanting table");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
         }
         helper.succeed();
     }

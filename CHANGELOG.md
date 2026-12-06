@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The saw no longer uses recursion to break trees, so very large trees can't cause a stack overflow
 - Hammers and excavators now outline every block they will break, not only the targeted block
 - Wind Blast now goes off when a Silent Gear arrow or thrown trident with it hits something, and arrows can now have it [#840]
+- With Better Combat, the spear is now a one-handed weapon that attacks like the trident [#709, #654]
 ### Fixed
 - Hoppers, pipes, and other mods not being able to insert into or extract from Silent Gear machines [#976]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/sgear_parts dump` throwing an error after writing the file, and its first part being written on the header line [#979]
 - Sheep not dropping sinew [#981]
 - Dispensers spitting out Silent Gear shears instead of shearing with them. Broken shears stay in the dispenser [#938]
+- Daggers and knives only accepting Unbreaking and Mending. They now take melee weapon enchantments like Sharpness, Looting, and Fire Aspect [#788]
 
 ## [26.3-4.4.2] - 2026-12-05
 ### Changed
