@@ -155,6 +155,8 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.ATTACK_SPEED, 2.8f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 2.0f)
                     .numberProperty(GearProperties.ATTACK_DAMAGE, -0.5f, NumberProperty.Operation.MULTIPLY_BASE)
+                    // 1 - sword speed / dagger speed (1.6 / 2.8), so enchantment damage per second matches a sword's
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.43f, NumberProperty.Operation.ADD)
             )
             .put(GearTypes.ELYTRA.get(), b -> b
                     .numberProperty(GearProperties.ARMOR, -0.65f, NumberProperty.Operation.MULTIPLY_BASE)
@@ -203,6 +205,8 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.ATTACK_SPEED, 2.4f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 2.0f)
                     .numberProperty(GearProperties.ATTACK_DAMAGE, -0.5f, NumberProperty.Operation.MULTIPLY_BASE)
+                    // 1 - sword speed / knife speed (1.6 / 2.4)
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.33f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.DURABILITY, 0.25f, NumberProperty.Operation.MULTIPLY_BASE)
             )
             .put(GearTypes.LEGGINGS.get(), b -> b

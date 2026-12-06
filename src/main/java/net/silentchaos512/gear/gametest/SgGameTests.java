@@ -164,6 +164,7 @@ public final class SgGameTests {
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
     private static final String DAGGERS_TAKE_WEAPON_ENCHANTMENTS = "daggers_take_weapon_enchantments";
+    private static final String FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE = "fast_weapons_scale_enchantment_damage";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -196,6 +197,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
         TEST_FUNCTIONS.register(DAGGERS_TAKE_WEAPON_ENCHANTMENTS, () -> SgGameTests::daggersTakeWeaponEnchantments);
+        TEST_FUNCTIONS.register(FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE, () -> SgGameTests::fastWeaponsScaleEnchantmentDamage);
     }
 
     private SgGameTests() {}
@@ -242,6 +244,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
         registerFunctionTest(event, environment, DAGGERS_TAKE_WEAPON_ENCHANTMENTS);
+        registerFunctionTest(event, environment, FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1665,6 +1668,52 @@ public final class SgGameTests {
             }
             if (!enchantments.getOrThrow(Enchantments.SHARPNESS).value().isPrimaryItem(weapon)) {
                 failures.add(BuiltInRegistries.ITEM.getKey(weapon.getItem()) + " can't get Sharpness from an enchanting table");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void fastWeaponsScaleEnchantmentDamage(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 1));
+        var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        java.lang.reflect.Method getEnchantedDamage;
+        try {
+            getEnchantedDamage = ServerPlayer.class.getDeclaredMethod("getEnchantedDamage", net.minecraft.world.entity.Entity.class, float.class, net.minecraft.world.damagesource.DamageSource.class);
+            getEnchantedDamage.setAccessible(true);
+        } catch (NoSuchMethodException e) {
+            throw helper.assertionException("ServerPlayer#getEnchantedDamage not found: " + e);
+        }
+
+        // weapon, enchantment, target, expected bonus over 4 damage
+        record Case(ItemStack weapon, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> enchantment, net.minecraft.world.entity.LivingEntity target, float expectedBonus) {}
+        List<Case> cases = List.of(
+                new Case(new ItemStack(Items.IRON_SWORD), Enchantments.SHARPNESS, pig, 3f),
+                new Case(createGear(helper, GearItemSets.SWORD.gearItem()), Enchantments.SHARPNESS, pig, 3f),
+                new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.57f),
+                new Case(createGear(helper, GearItemSets.KNIFE.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.67f),
+                new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, zombie, 12.5f * 0.57f),
+                new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, pig, 0f)
+        );
+        List<String> failures = new ArrayList<>();
+        for (Case c : cases) {
+            c.weapon().enchant(enchantments.getOrThrow(c.enchantment()), 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, c.weapon());
+            float damage;
+            try {
+                damage = (float) getEnchantedDamage.invoke(player, c.target(), 4f, player.damageSources().playerAttack(player));
+            } catch (ReflectiveOperationException e) {
+                throw helper.assertionException("Couldn't call getEnchantedDamage: " + e);
+            }
+            float bonus = damage - 4f;
+            if (Math.abs(bonus - c.expectedBonus()) > 0.01f) {
+                failures.add(String.format("%s with %s V against %s: bonus %.2f, expected %.2f",
+                        BuiltInRegistries.ITEM.getKey(c.weapon().getItem()), c.enchantment().identifier().getPath(),
+                        c.target().getType().toShortString(), bonus, c.expectedBonus()));
             }
         }
         if (!failures.isEmpty()) {

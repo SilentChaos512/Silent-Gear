@@ -954,6 +954,7 @@
   "property.silentgear.draw_speed": "Draw Speed",
   "property.silentgear.durability": "Durability",
   "property.silentgear.durabilityFormat": "%1$s / %2$s",
+  "property.silentgear.enchantment_damage": "Enchantment Damage",
   "property.silentgear.enchantment_value": "Enchantment Value",
   "property.silentgear.harvest_speed": "Harvest Speed",
   "property.silentgear.harvest_tier": "Harvest Tier",
