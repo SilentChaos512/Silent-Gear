@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ignite not placing fire [#844]
 - Snow Walker not letting the player walk on powder snow. Silent Gear's mixins were not being loaded at all [#854]
 - Repair kit crafting recipes not showing in EMI when JEI is also installed [#714]
+- `/sgear_parts dump` writing its first part on the header line, and reporting success after failing to write the file [#979]
+- The order of effect cures in generated trait files changing between datagen runs [#914]
 
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed

@@ -40,6 +40,8 @@ import net.silentchaos512.gear.core.component.GearConstructionData;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.api.util.PropertyKey;
+import net.silentchaos512.gear.api.part.GearPart;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
@@ -1430,5 +1432,37 @@ public final class SgGameTests {
         GearData.recalculateGearData(gear, null);
         parts.forEach(part -> part.onAddToGear(gear));
         return gear;
+    }
+
+    /**
+     * A part with no crafting item, as /sgear_parts dump builds them, must still give its name, materials, and
+     * properties (#979).
+     */
+    @GameTest(template = EMPTY)
+    public static void partsWithoutItemDescribeSafely(GameTestHelper helper) {
+        String emptyItemName = ItemStack.EMPTY.getHoverName().getString();
+        int count = 0;
+        for (GearPart part : SgRegistries.PART) {
+            PartInstance instance = PartInstance.of(part);
+            var partId = SgRegistries.PART.getKey(part);
+            String name;
+            try {
+                name = part.getDisplayName(instance, part.getType()).getString();
+                part.getMaterials(instance);
+                for (var property : SgRegistries.GEAR_PROPERTY) {
+                    part.getPropertyModifiers(instance, part.getType(), PropertyKey.of(property, GearTypes.ALL.get()));
+                }
+            } catch (RuntimeException e) {
+                throw new GameTestAssertException("Part " + partId + " threw " + e);
+            }
+            if (name.isEmpty() || name.equals(emptyItemName)) {
+                throw new GameTestAssertException("Part " + partId + " has no proper name without an item: '" + name + "'");
+            }
+            ++count;
+        }
+        if (count == 0) {
+            throw new GameTestAssertException("No parts are registered");
+        }
+        helper.succeed();
     }
 }
