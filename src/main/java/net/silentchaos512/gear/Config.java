@@ -351,10 +351,8 @@ public final class Config {
             ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
             allowEnchantedEffect = builder
-                    .comment("Allow gear items to have the 'enchanted glow' effect. Set to 'false' to disable the effect.",
-                            "The way vanilla handles the effect is bugged, and it is recommended to disable this until it can be fixed",
-                            "The bug is not harmful and some like the way the overpowered effect looks")
-                    .define("gear.allow_enchanted_effect", false);
+                    .comment("Allow enchanted gear items to have the 'enchanted glint' effect. Set to 'false' to disable the effect.")
+                    .define("gear.allow_enchanted_effect", true);
 
             showMaterialTooltips = builder
                     .comment("Show SGear Material tooltips on items that can be used as materials.")

@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Changed
 - Broken tools, weapons, and armor now look broken, like broken elytra. Tridents and spears show it on their icon only
+- Enchanted gear now has the enchantment glint by default. The `allow_enchanted_effect` client config still turns it off. Existing client configs keep their current setting, so set it to `true` to see the glint [#89]
 
 ### Fixed
 - Refined Storage and other storage mods not giving back gear made from materials with a plain text name, like many data pack materials [#889]
