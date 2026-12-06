@@ -5,6 +5,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- Gear with a red card stopping at 1 durability and never counting as broken, so it kept working at full strength forever. It now breaks like a vanilla item [#966]
+- Salvaging gear giving back its red card. The red card is now used up [#966]
 - Gear repaired from a broken state by other mods (anvils, mending) staying without its traits until it was changed again. Shields and shears now also update when they break or are repaired
 - Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
 - One invalid material, part, or trait file failing the whole datapack, which stopped worlds from loading. Invalid files are now skipped, logged, and listed in chat on login [#978]

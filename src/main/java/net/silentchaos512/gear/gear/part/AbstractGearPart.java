@@ -45,6 +45,7 @@ public abstract class AbstractGearPart implements IGearPart {
     // Availability
     boolean visible = true;
     int tier = -1;
+    boolean canSalvage = true;
     List<String> blacklistedGearTypes = new ArrayList<>();
 
     // Stats and Traits
@@ -77,6 +78,11 @@ public abstract class AbstractGearPart implements IGearPart {
     @Override
     public String getPackName() {
         return packName;
+    }
+
+    @Override
+    public boolean canSalvage() {
+        return canSalvage;
     }
 
     public void updateCraftingItems(Ingredient ingredient) {
@@ -234,6 +240,8 @@ public abstract class AbstractGearPart implements IGearPart {
                 JsonObject obj = elementAvailability.getAsJsonObject();
                 part.tier = GsonHelper.getAsInt(obj, "tier", part.tier);
                 part.visible = GsonHelper.getAsBoolean(obj, "visible", part.visible);
+                // Only used by salvaging on the server, so it is not synced
+                part.canSalvage = GsonHelper.getAsBoolean(obj, "can_salvage", part.canSalvage);
 
                 JsonArray blacklist = getGearBlacklist(obj);
                 if (blacklist != null) {

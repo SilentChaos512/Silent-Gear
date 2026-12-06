@@ -363,7 +363,8 @@ public final class GearHelper {
 
     public static <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
         final boolean unbreakable = GearHelper.isUnbreakable(stack);
-        final boolean breaksPermanently = Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get();
+        // The config or the red card upgrade (#966)
+        final boolean breaksPermanently = canBreakPermanently(stack);
         final int preTraitValue = unbreakable ? 0 : breaksPermanently ? amount : Math.max(0, amount);
 
         int value = (int) TraitHelper.activateTraits(stack, preTraitValue, (trait, level, val) ->

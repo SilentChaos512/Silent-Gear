@@ -28,6 +28,10 @@ public class GearSalvagingRecipe extends SalvagingRecipe {
 
         PartDataList parts = GearData.getConstructionParts(input);
         for (PartData part : parts) {
+            if (!part.get().canSalvage()) {
+                // Used up, like the red card (#966)
+                continue;
+            }
             ret.addAll(salvage(part));
         }
 

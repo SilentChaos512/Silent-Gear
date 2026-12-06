@@ -2,6 +2,9 @@
   "type": "silentgear:misc_upgrade",
   "gear_type": "all",
   "part_type": "silentgear:misc_upgrade",
+  "availability": {
+    "can_salvage": false
+  },
   "gear_types": {
     "types": [
       "all"

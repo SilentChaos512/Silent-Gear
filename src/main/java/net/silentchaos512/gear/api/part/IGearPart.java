@@ -54,6 +54,16 @@ public interface IGearPart extends IGearComponent<IPartData> {
     }
 
     /**
+     * Whether salvaging gear gives this part back. Parts that can't be salvaged are used up, like the red card
+     * upgrade (#966).
+     *
+     * @return True if salvaging gear can return this part
+     */
+    default boolean canSalvage() {
+        return true;
+    }
+
+    /**
      * Get the chance the part will be lost when salvaging. Returning zero will ensure the part is
      * returned, regardless of how damaged the gear is.
      *

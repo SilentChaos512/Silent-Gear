@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,11 +25,15 @@ import net.silentchaos512.gear.api.material.IMaterial;
 import net.silentchaos512.gear.api.part.IPartData;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
+import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
 import net.silentchaos512.gear.gear.material.MaterialManager;
+import net.silentchaos512.gear.gear.part.PartData;
+import net.silentchaos512.gear.item.CraftingItems;
 import net.silentchaos512.gear.gear.part.PartManager;
 import net.silentchaos512.gear.gear.trait.TraitManager;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.util.Const;
+import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
 
@@ -109,6 +114,51 @@ public final class SgGameTests {
             throw new GameTestAssertException("A repaired pickaxe should have its traits back");
         }
         helper.succeed();
+    }
+
+    /**
+     * #966: gear with a red card breaks like a vanilla item, even when the config does not let gear break permanently.
+     */
+    @GameTest(template = EMPTY)
+    public static void redCardGearBreaksPermanently(GameTestHelper helper) {
+        ItemStack pickaxe = createGearWithRedCard(SgItems.PICKAXE.get());
+        pickaxe.setDamageValue(pickaxe.getMaxDamage() - 2);
+        pickaxe.hurtAndBreak(10, helper.makeMockSurvivalPlayer(), p -> {});
+        if (!pickaxe.isEmpty()) {
+            throw new GameTestAssertException("A red card pickaxe should be destroyed when it runs out of durability, but has damage "
+                    + pickaxe.getDamageValue() + " of " + pickaxe.getMaxDamage());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #966: salvaging gear uses up its red card instead of giving it back.
+     */
+    @GameTest(template = EMPTY)
+    public static void salvagingUsesUpTheRedCard(GameTestHelper helper) {
+        ItemStack pickaxe = createGearWithRedCard(SgItems.PICKAXE.get());
+        List<ItemStack> results = new GearSalvagingRecipe(SilentGear.getId("test_salvaging")).getPossibleResults(new SimpleContainer(pickaxe));
+        if (results.isEmpty()) {
+            throw new GameTestAssertException("Salvaging a pickaxe should give something back");
+        }
+        if (results.stream().anyMatch(stack -> stack.is(CraftingItems.RED_CARD_UPGRADE.asItem()))) {
+            throw new GameTestAssertException("Salvaging should not give back the red card, but got " + results);
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack createGearWithRedCard(ICoreItem item) {
+        List<IPartData> parts = new ArrayList<>(GearData.getConstructionParts(createGear(item)));
+        PartData redCard = PartData.from(new ItemStack(CraftingItems.RED_CARD_UPGRADE));
+        if (redCard == null) {
+            throw new GameTestAssertException("The red card is not a part");
+        }
+        parts.add(redCard);
+        ItemStack gear = item.construct(parts);
+        if (!TraitHelper.hasTrait(gear, Const.Traits.RED_CARD)) {
+            throw new GameTestAssertException("Gear with a red card should have the red card trait");
+        }
+        return gear;
     }
 
     /**

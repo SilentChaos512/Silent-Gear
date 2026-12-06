@@ -45,6 +45,7 @@ public class PartBuilder {
     @Nullable private GearTypeMatcher upgradeGearTypes;
     private final Map<PartGearKey, MaterialLayerList> display = new LinkedHashMap<>();
     private final List<GearType> gearBlacklist = new ArrayList<>();
+    private boolean canSalvage = true;
 
     private final StatModifierMap stats = new StatModifierMap();
     private final List<ITraitInstance> traits = new ArrayList<>();
@@ -78,6 +79,14 @@ public class PartBuilder {
     }
 
     public PartBuilder visible(boolean visible) {
+        return this;
+    }
+
+    /**
+     * Whether salvaging gear gives this part back. Parts that can't be salvaged are used up.
+     */
+    public PartBuilder canSalvage(boolean canSalvage) {
+        this.canSalvage = canSalvage;
         return this;
     }
 
@@ -143,6 +152,9 @@ public class PartBuilder {
             JsonArray array = new JsonArray();
             this.gearBlacklist.forEach(gt -> array.add(gt.getName()));
             availability.add("gear_blacklist", array);
+        }
+        if (!this.canSalvage) {
+            availability.addProperty("can_salvage", false);
         }
         if (!availability.entrySet().isEmpty()) {
             json.add("availability", availability);
