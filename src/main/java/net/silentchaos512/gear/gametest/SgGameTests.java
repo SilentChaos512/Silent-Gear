@@ -30,6 +30,7 @@ import net.silentchaos512.gear.gear.trait.TraitManager;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
+import net.silentchaos512.gear.util.TraitHelper;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -85,6 +86,27 @@ public final class SgGameTests {
         }
         if (!failures.isEmpty()) {
             throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Gear repaired from a broken state by other mods (anvils, mending) must be recalculated, or it keeps its broken
+     * state data, such as having no traits.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearIsRecalculatedWhenRepairedFromBroken(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(SgItems.PICKAXE.get());
+        if (TraitHelper.getCachedTraits(pickaxe).isEmpty()) {
+            throw new GameTestAssertException("An iron pickaxe should have traits");
+        }
+        pickaxe.setDamageValue(pickaxe.getMaxDamage() - 1);
+        if (!GearHelper.isBroken(pickaxe) || !TraitHelper.getCachedTraits(pickaxe).isEmpty()) {
+            throw new GameTestAssertException("A broken pickaxe should have no traits");
+        }
+        pickaxe.setDamageValue(0);
+        if (TraitHelper.getCachedTraits(pickaxe).isEmpty()) {
+            throw new GameTestAssertException("A repaired pickaxe should have its traits back");
         }
         helper.succeed();
     }

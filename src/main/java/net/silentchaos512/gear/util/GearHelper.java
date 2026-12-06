@@ -355,7 +355,8 @@ public final class GearHelper {
             GearHelper.damageParts(stack, diff);
         }
         superFunction.accept(stack, newDamage);
-        if (!alreadyBroken && GearHelper.isBroken(stack)) {
+        if (alreadyBroken != GearHelper.isBroken(stack)) {
+            // Breaking or being repaired (including by other mods, like anvils and mending) changes stats and traits
             GearData.recalculateStats(stack, null);
         }
     }

@@ -124,7 +124,7 @@ public class GearShearsItem extends ShearsItem implements ICoreTool {
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        super.setDamage(stack, GearHelper.calcDamageClamped(stack, damage));
+        GearHelper.setDamage(stack, damage, super::setDamage);
         if (GearHelper.isBroken(stack)) {
             GearData.recalculateStats(stack, null);
         }
