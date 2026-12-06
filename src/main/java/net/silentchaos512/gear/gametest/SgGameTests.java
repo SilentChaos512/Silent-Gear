@@ -60,7 +60,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.material.Material;
+import net.silentchaos512.gear.api.part.GearPart;
 import net.silentchaos512.gear.api.part.PartType;
+import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.core.DataResourceManager;
@@ -157,6 +159,7 @@ public final class SgGameTests {
     private static final String IGNITE_PLACES_FIRE = "ignite_places_fire";
     private static final String SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW = "snow_walker_boots_walk_on_powder_snow";
     private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
+    private static final String PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY = "parts_without_item_describe_safely";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -184,6 +187,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(IGNITE_PLACES_FIRE, () -> SgGameTests::ignitePlacesFire);
         TEST_FUNCTIONS.register(SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW, () -> SgGameTests::snowWalkerBootsWalkOnPowderSnow);
         TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
+        TEST_FUNCTIONS.register(PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY, () -> SgGameTests::partsWithoutItemDescribeSafely);
     }
 
     private SgGameTests() {}
@@ -225,6 +229,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, IGNITE_PLACES_FIRE);
         registerFunctionTest(event, environment, SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW);
         registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
+        registerFunctionTest(event, environment, PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1484,5 +1489,35 @@ public final class SgGameTests {
         GearData.recalculateGearData(gear, null);
         parts.forEach(part -> part.onAddToGear(gear));
         return gear;
+    }
+
+    /**
+     * A part with no crafting item, as /sgear_parts dump builds them, must still give its name, materials, and
+     * properties instead of crashing (#979).
+     */
+    public static void partsWithoutItemDescribeSafely(GameTestHelper helper) {
+        int count = 0;
+        for (GearPart part : SgRegistries.PART) {
+            PartInstance instance = PartInstance.of(part);
+            var partId = SgRegistries.PART.getKey(part);
+            String name;
+            try {
+                name = part.getDisplayName(instance, part.getType()).getString();
+                part.getMaterials(instance);
+                for (var property : SgRegistries.GEAR_PROPERTY) {
+                    part.getPropertyModifiers(instance, part.getType(), PropertyKey.of(property, GearTypes.ALL.get()));
+                }
+            } catch (RuntimeException e) {
+                throw helper.assertionException("Part %s threw %s", partId, e);
+            }
+            if (name.isEmpty()) {
+                throw helper.assertionException("Part %s has an empty name without an item", partId);
+            }
+            ++count;
+        }
+        if (count == 0) {
+            throw helper.assertionException("No parts are registered");
+        }
+        helper.succeed();
     }
 }

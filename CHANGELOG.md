@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ignite not placing fire [#844]
 - Snow Walker boots not letting the player walk on powder snow [#854]
 - Repair kit crafting recipes not showing in EMI when JEI is also installed [#714]
+- `/sgear_parts dump` throwing an error after writing the file, and its first part being written on the header line [#979]
 
 ## [26.3-4.4.2] - 2026-12-05
 ### Changed

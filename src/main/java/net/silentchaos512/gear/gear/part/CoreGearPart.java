@@ -70,7 +70,9 @@ public class CoreGearPart extends AbstractGearPart {
 
     @Override
     public List<MaterialInstance> getMaterials(PartInstance part) {
-        return part.getItem().getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
+        // Parts built without an item (such as by /sgear_parts dump) have no materials
+        var item = part.getItem();
+        return item != null ? item.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of()) : List.of();
     }
 
     @Nullable
@@ -87,7 +89,7 @@ public class CoreGearPart extends AbstractGearPart {
 
     @Override
     public Component getDisplayName(@Nullable PartInstance part) {
-        if (part != null) {
+        if (part != null && part.getItem() != null) {
             return ItemHelper.getHoverName(part.getItem());
         }
         return super.getDisplayName(null);

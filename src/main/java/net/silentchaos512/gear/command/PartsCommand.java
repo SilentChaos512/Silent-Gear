@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.part.GearPart;
 import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.property.GearPropertyMap;
@@ -208,17 +209,18 @@ public final class PartsCommand {
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(output), StandardCharsets.UTF_8)) {
             StringBuilder builder = new StringBuilder("Name\tID\tType\t");
             SgRegistries.GEAR_PROPERTY.forEach(prop -> builder.append(prop.getDisplayName().getString()).append("\t"));
-            writer.write(builder.toString());
+            writer.write(builder.append("\n").toString());
 
             for (GearPart part : SgRegistries.PART) {
                 writer.write(partToTsvLine(part) + "\n");
             }
         } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            context.getSource().sendSuccess(() -> Component.literal("Wrote to " + output.getAbsolutePath()), true);
+            SilentGear.LOGGER.error("Could not write {}", output.getAbsolutePath(), e);
+            context.getSource().sendFailure(Component.literal("Could not write to " + output.getAbsolutePath()));
+            return 0;
         }
 
+        context.getSource().sendSuccess(() -> Component.literal("Wrote to " + output.getAbsolutePath()), true);
         return 1;
     }
 
