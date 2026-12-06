@@ -6,6 +6,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.*;
@@ -27,6 +28,7 @@ import net.silentchaos512.gear.client.util.ModItemModelProperties;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.CoreGearPart;
 import net.silentchaos512.gear.gear.part.PartSerializers;
+import net.silentchaos512.gear.item.gear.GearShearsDispenseBehavior;
 import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.*;
 import net.silentchaos512.gear.world.SgWorldFeatures;
@@ -102,6 +104,9 @@ class SideProxy implements IProxy {
         NerfedGear.init();
 
         Greetings.addMessage(SideProxy::detectDataLoadingFailure);
+
+        // Dispensers only know how to use vanilla shears (#938)
+        event.enqueueWork(() -> DispenserBlock.registerBehavior(GearItemSets.SHEARS.gearItem(), new GearShearsDispenseBehavior()));
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

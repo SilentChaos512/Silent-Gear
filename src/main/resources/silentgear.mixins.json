@@ -4,7 +4,9 @@
   "package": "net.silentchaos512.gear.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MixinGrindstoneMenu",
     "MixinItemEntity",
-    "MixinPowderSnowBlock"
+    "MixinPowderSnowBlock",
+    "MixinRepairItemRecipe"
   ]
 }

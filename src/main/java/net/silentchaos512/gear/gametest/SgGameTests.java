@@ -1465,4 +1465,168 @@ public final class SgGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * #981: cows, pigs, and sheep killed by a player sometimes drop sinew (20% each), and other mobs never do.
+     */
+    @GameTest(template = EMPTY)
+    public static void animalsDropSinew(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var box = helper.getBounds().inflate(8);
+        List<String> failures = new ArrayList<>();
+        for (var type : List.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.ZOMBIE)) {
+            for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                old.discard();
+            }
+            for (int i = 0; i < 40; ++i) {
+                var animal = helper.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
+                animal.hurt(level.damageSources().playerAttack(player), 1000f);
+            }
+            int sinew = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                if (item.getItem().is(CraftingItems.SINEW.asItem())) sinew += item.getItem().getCount();
+            }
+            boolean shouldDrop = type != EntityType.ZOMBIE;
+            if (shouldDrop && sinew == 0) {
+                failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " killed by a player dropped no sinew");
+            } else if (!shouldDrop && sinew > 0) {
+                failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " dropped " + sinew + " sinew");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #938: a dispenser shears a sheep with Silent Gear shears and keeps them, like vanilla shears. Broken shears stay
+     * in the dispenser and do nothing.
+     */
+    @GameTest(template = EMPTY)
+    public static void dispensersUseGearShears(GameTestHelper helper) {
+        ItemStack shears = createGear(GearItemSets.SHEARS.gearItem());
+        ItemStack brokenShears = shears.copy();
+        brokenShears.setDamageValue(brokenShears.getMaxDamage() - 1);
+        if (!GearHelper.isBroken(brokenShears)) {
+            throw new GameTestAssertException("Could not make broken shears for the test");
+        }
+
+        var working = setUpShearingDispenser(helper, 0, shears);
+        var broken = setUpShearingDispenser(helper, 3, brokenShears);
+        helper.succeedWhen(() -> {
+            if (!working.sheep().isSheared()) {
+                throw new GameTestAssertException("The dispenser did not shear the sheep with Silent Gear shears");
+            }
+            if (!working.dispenser().getItem(0).is(GearItemSets.SHEARS.gearItem())) {
+                throw new GameTestAssertException("The dispenser lost its Silent Gear shears");
+            }
+            if (broken.sheep().isSheared()) {
+                throw new GameTestAssertException("Broken shears in a dispenser sheared a sheep");
+            }
+            if (!broken.dispenser().getItem(0).is(GearItemSets.SHEARS.gearItem())) {
+                throw new GameTestAssertException("The dispenser spat out its broken shears");
+            }
+        });
+    }
+
+    private record ShearingSetup(net.minecraft.world.level.block.entity.DispenserBlockEntity dispenser, net.minecraft.world.entity.animal.Sheep sheep) {}
+
+    private static ShearingSetup setUpShearingDispenser(GameTestHelper helper, int z, ItemStack shears) {
+        for (int x = 0; x < 3; ++x) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        }
+        BlockPos dispenserPos = new BlockPos(0, 1, z);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, helper.getTestRotation().rotate(Direction.EAST)));
+        var dispenser = (net.minecraft.world.level.block.entity.DispenserBlockEntity) helper.getBlockEntity(dispenserPos);
+        dispenser.setItem(0, shears);
+        var sheep = helper.spawnWithNoFreeWill(EntityType.SHEEP, new BlockPos(1, 1, z));
+        helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
+        return new ShearingSetup(dispenser, sheep);
+    }
+
+    /**
+     * #893: leaves broken with Silent Gear shears drop the leaf block, as with vanilla shears.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearShearsHarvestLeaves(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack shears = createGear(GearItemSets.SHEARS.gearItem());
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        List<String> failures = new ArrayList<>();
+        for (Block leaves : List.of(Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES)) {
+            var drops = Block.getDrops(leaves.defaultBlockState(), level, pos, null, player, shears);
+            if (drops.stream().noneMatch(stack -> stack.is(leaves.asItem()))) {
+                failures.add(BuiltInRegistries.BLOCK.getKey(leaves) + " dropped " + drops);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException("Leaves broken with Silent Gear shears: " + String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #788: daggers and knives accept melee weapon enchantments, and get Sharpness from the enchanting table.
+     */
+    @GameTest(template = EMPTY)
+    public static void daggersTakeWeaponEnchantments(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.DAGGER.gearItem(), GearItemSets.KNIFE.gearItem())) {
+            ItemStack weapon = createGear(item);
+            for (var key : List.of(Enchantments.SHARPNESS, Enchantments.SMITE, Enchantments.LOOTING, Enchantments.FIRE_ASPECT, Enchantments.KNOCKBACK)) {
+                if (!enchantments.getHolderOrThrow(key).value().canEnchant(weapon)) {
+                    failures.add(BuiltInRegistries.ITEM.getKey(weapon.getItem()) + " can't take " + key.location());
+                }
+            }
+            if (!enchantments.getHolderOrThrow(Enchantments.SHARPNESS).value().isPrimaryItem(weapon)) {
+                failures.add(BuiltInRegistries.ITEM.getKey(weapon.getItem()) + " can't get Sharpness from an enchanting table");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #870: gear counts as repairable, so other mods' repair items (like ProjectE's Talisman of Repair) work on it,
+     * but the crafting grid repair recipe and the grindstone still won't combine two gear items.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearIsRepairableButNotCombinable(GameTestHelper helper) {
+        ItemStack first = createGear(GearItemSets.PICKAXE.gearItem());
+        first.setDamageValue(first.getMaxDamage() / 2);
+        ItemStack second = first.copy();
+        List<String> failures = new ArrayList<>();
+        if (!first.isRepairable()) {
+            failures.add("Gear does not count as repairable, so other mods can't repair it");
+        }
+
+        var recipe = new net.minecraft.world.item.crafting.RepairItemRecipe(CraftingBookCategory.EQUIPMENT);
+        if (recipe.matches(CraftingInput.of(2, 1, List.of(first.copy(), second.copy())), helper.getLevel())) {
+            failures.add("The crafting grid repair recipe combines two pickaxes");
+        }
+        var vanillaPickaxe = new ItemStack(Items.IRON_PICKAXE);
+        vanillaPickaxe.setDamageValue(100);
+        if (!recipe.matches(CraftingInput.of(2, 1, List.of(vanillaPickaxe.copy(), vanillaPickaxe.copy())), helper.getLevel())) {
+            failures.add("The crafting grid repair recipe no longer combines vanilla pickaxes");
+        }
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var grindstone = new net.minecraft.world.inventory.GrindstoneMenu(0, player.getInventory());
+        grindstone.getSlot(0).set(first.copy());
+        grindstone.getSlot(1).set(second.copy());
+        if (!grindstone.getSlot(2).getItem().isEmpty()) {
+            failures.add("The grindstone combines two pickaxes into " + grindstone.getSlot(2).getItem());
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
 }

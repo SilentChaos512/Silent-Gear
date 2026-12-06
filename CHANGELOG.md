@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The saw no longer uses recursion to break trees, so very large trees can't cause a stack overflow
 - Hammers and excavators now outline every block they will break, not only the targeted block
 - Wind Blast now goes off when a Silent Gear arrow or thrown trident with it hits something, and arrows can now have it [#840]
+- With Better Combat, the spear is now a one-handed weapon that attacks like the trident [#709, #654]
 ### Fixed
 - Wearing more than one of the same ring or bracelet not stacking their attribute bonuses, and taking one off removing the bonus of the others [#786, #676]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
@@ -24,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Repair kit crafting recipes not showing in EMI when JEI is also installed [#714]
 - `/sgear_parts dump` writing its first part on the header line, and reporting success after failing to write the file [#979]
 - The order of effect cures in generated trait files changing between datagen runs [#914]
+- Dispensers spitting out Silent Gear shears instead of shearing with them. Broken shears stay in the dispenser [#938]
+- Daggers and knives only accepting Unbreaking and Mending. They now take sword enchantments like Sharpness, Looting, and Fire Aspect [#788]
+- Other mods' repair items, like ProjectE's Talisman of Repair, not repairing Silent Gear gear. The crafting grid and grindstone still can't combine two gear items [#870]
 
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed

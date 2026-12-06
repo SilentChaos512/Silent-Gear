@@ -235,13 +235,17 @@ public class ModItemTagsProvider extends ItemTagsProvider {
                 .add(GearItemSets.SWORD.gearItem())
                 .add(GearItemSets.KATANA.gearItem())
                 .add(GearItemSets.MACHETE.gearItem())
-                .add(GearItemSets.SPEAR.gearItem());
+                .add(GearItemSets.SPEAR.gearItem())
+                .add(GearItemSets.KNIFE.gearItem())
+                .add(GearItemSets.DAGGER.gearItem());
         tag(ItemTags.FIRE_ASPECT_ENCHANTABLE)
                 .add(GearItemSets.MACE.gearItem());
         tag(ItemTags.SHARP_WEAPON_ENCHANTABLE)
                 .add(GearItemSets.SPEAR.gearItem())
                 .add(GearItemSets.PAXEL.gearItem())
-                .add(GearItemSets.SICKLE.gearItem());
+                .add(GearItemSets.SICKLE.gearItem())
+                .add(GearItemSets.KNIFE.gearItem())
+                .add(GearItemSets.DAGGER.gearItem());
         tag(ItemTags.WEAPON_ENCHANTABLE)
                 .add(GearItemSets.MACE.gearItem())
                 .add(GearItemSets.HAMMER.gearItem());
