@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two traits adding the same enchantment could give the lower level, and trait enchantments could lower an enchantment the item already had [#923]
 - Ignite not placing fire [#844]
 - Snow Walker not letting the player walk on powder snow. Silent Gear's mixins were not being loaded at all [#854]
+- Repair kit crafting recipes not showing in EMI when JEI is also installed [#714]
 
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed
