@@ -18,13 +18,17 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.silentchaos512.gear.Config;
 import net.silentchaos512.lib.util.MathUtils;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public interface IAoeTool {
     default int getAoeRadius(ItemStack stack) {
@@ -42,17 +46,25 @@ public interface IAoeTool {
     HitResult rayTraceBlocks(Level world, Player player);
 
     default List<BlockPos> getExtraBlocks(Level world, @Nullable BlockHitResult rt, Player player, ItemStack stack) {
+        if (rt == null || rt.getBlockPos() == null || rt.getDirection() == null)
+            return new ArrayList<>();
+        return getExtraBlocks(world, rt.getBlockPos(), rt.getDirection(), player, stack);
+    }
+
+    /**
+     * Gets the other blocks to break around the block at {@code pos}, which is being mined from the given face.
+     */
+    default List<BlockPos> getExtraBlocks(Level world, BlockPos pos, Direction face, Player player, ItemStack stack) {
         List<BlockPos> positions = new ArrayList<>();
 
-        if (player.isCrouching() || rt == null || rt.getBlockPos() == null || rt.getDirection() == null)
+        if (player.isCrouching())
             return positions;
 
-        BlockPos pos = rt.getBlockPos();
         BlockState state = world.getBlockState(pos);
 
         if (isEffectiveOnBlock(stack, state, player)) {
             Direction dir1, dir2;
-            dir2 = switch (rt.getDirection().getAxis()) {
+            dir2 = switch (face.getAxis()) {
                 case Y -> {
                     dir1 = Direction.SOUTH;
                     yield Direction.EAST;
@@ -106,7 +118,43 @@ public interface IAoeTool {
      */
     @EventBusSubscriber
     final class BreakHandler {
+        /**
+         * The block each player last started or continued mining, and the face they mined it from. Mining happens on
+         * the block and face the client sends, which is not always the block the player's eyes are looking at (such as
+         * in VR, where players mine with their hands).
+         */
+        private static final Map<Player, MinedFace> MINED_FACES = Collections.synchronizedMap(new WeakHashMap<>());
+
+        private record MinedFace(BlockPos pos, Direction face) {}
+
         private BreakHandler() {
+        }
+
+        @SubscribeEvent
+        public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+            if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.ABORT && event.getFace() != null) {
+                MINED_FACES.put(event.getEntity(), new MinedFace(event.getPos().immutable(), event.getFace()));
+            }
+        }
+
+        /**
+         * Gets the face the player is mining the block at {@code pos} from, or null if the player is not mining that
+         * block (it is being broken by something else, like another mod's area mining).
+         */
+        @Nullable
+        static Direction getMinedFace(IAoeTool tool, Level level, Player player, BlockPos pos) {
+            MinedFace mined = MINED_FACES.get(player);
+            if (mined != null && mined.pos().equals(pos)) {
+                return mined.face();
+            }
+            // No mining info (should be rare). Fall back to the block the player is looking at.
+            HitResult hitResult = tool.rayTraceBlocks(level, player);
+            if (hitResult instanceof BlockHitResult blockHitResult
+                    && hitResult.getType() == HitResult.Type.BLOCK
+                    && blockHitResult.getBlockPos().equals(pos)) {
+                return blockHitResult.getDirection();
+            }
+            return null;
         }
 
         // This will make block breaking speed match that of the hardest block being mined, rather than the targeted one
@@ -124,11 +172,10 @@ public interface IAoeTool {
             Level level = player.level();
             BlockPos pos = event.getPosition().get();
 
-            HitResult hitResult = aoeToolItem.rayTraceBlocks(level, player);
-            if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) return;
+            Direction face = getMinedFace(aoeToolItem, level, player, pos);
+            if (face == null) return;
 
-            BlockHitResult blockHitResult = (BlockHitResult) hitResult;
-            List<BlockPos> extraBlocks = aoeToolItem.getExtraBlocks(level, blockHitResult, player, tool);
+            List<BlockPos> extraBlocks = aoeToolItem.getExtraBlocks(level, pos, face, player, tool);
             if (extraBlocks.isEmpty()) {
                 // Single block breaking, give it a speed boost
                 event.setNewSpeed(event.getNewSpeed() * 1.5f);
@@ -164,13 +211,13 @@ public interface IAoeTool {
 
             var pos = event.getPos();
 
-            HitResult hitResult = aoeToolItem.rayTraceBlocks(level, player);
+            // Only break extra blocks around the block the player is mining. Blocks broken by other mods (such as
+            // another mod's area mining) must not start a new area, or each break would start more.
+            Direction side = getMinedFace(aoeToolItem, level, player, pos);
             BlockState stateOriginal = level.getBlockState(pos);
 
-            if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK && aoeToolItem.isEffectiveOnBlock(tool, stateOriginal, player)) {
-                BlockHitResult brt = (BlockHitResult) hitResult;
-                Direction side = brt.getDirection();
-                List<BlockPos> extraBlocks = aoeToolItem.getExtraBlocks(level, brt, player, tool);
+            if (side != null && aoeToolItem.isEffectiveOnBlock(tool, stateOriginal, player)) {
+                List<BlockPos> extraBlocks = aoeToolItem.getExtraBlocks(level, pos, side, player, tool);
 
                 for (BlockPos extraPos : extraBlocks) {
                     BlockState extraState = level.getBlockState(extraPos);
@@ -194,7 +241,7 @@ public interface IAoeTool {
                         }
                     }
 
-                    ((ServerPlayer) player).connection.send(new ClientboundBlockUpdatePacket(level, pos));
+                    ((ServerPlayer) player).connection.send(new ClientboundBlockUpdatePacket(level, extraPos));
                 }
             }
         }

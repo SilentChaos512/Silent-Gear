@@ -3,7 +3,6 @@ package net.silentchaos512.gear.item.gear;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
@@ -24,9 +23,15 @@ import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 
 public class GearSawItem extends GearAxeItem implements BreakEventHandler {
+    private static final int MAX_TREE_LOGS = 2048;
+
     public GearSawItem(Supplier<GearType> gearType, Item.Properties properties) {
         super(gearType, properties);
     }
@@ -42,15 +47,15 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
     @Override
     public void onBlockBreakEvent(ItemStack stack, Player player, Level level, BlockPos pos, BlockState state) {
         if (!level.isClientSide()) {
-            if (isLog(state) && detectTree(level, pos.getX(), pos.getY(), pos.getZ(), state.getBlock())) {
+            if (isLog(state) && detectTree(level, pos, state.getBlock())) {
                 // Don't allow in creative mode.
                 if (player.getAbilities().instabuild) {
                     return;
                 }
 
                 TreeBreakResult result = new TreeBreakResult(stack, player);
-                breakTree(result, level, pos, pos, 0);
-                SilentGear.LOGGER.debug("{} chopped down a tree with {} blocks using {}. Max recursion depth: {}",
+                breakTree(result, level, pos);
+                SilentGear.LOGGER.debug("{} chopped down a tree with {} blocks using {}. Max distance: {}",
                         player.getScoreboardName(),
                         result.blocksBroken,
                         stack.getHoverName().getString(),
@@ -60,45 +65,43 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
         }
     }
 
-    private static boolean detectTree(BlockGetter world, int x, int y, int z, Block wood) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
-        int height = y;
-        boolean foundTop = false;
-        do {
-            ++height;
-            if (!checkForLogs(world, pos.relative(Direction.UP, height - y))) {
-                --height;
-                foundTop = true;
-            }
-        } while (!foundTop);
+    /**
+     * Checks whether the log is part of a tree, rather than something built by a player. Follows the logs connected to
+     * the starting log (including diagonally, for trees like acacia and cherry) and looks for natural leaves touching
+     * them.
+     */
+    private static boolean detectTree(BlockGetter world, BlockPos start, Block wood) {
+        Set<BlockPos> visited = new HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        visited.add(start.immutable());
+        queue.add(start.immutable());
+        Set<BlockPos> foliage = new HashSet<>();
 
-        int foliageCount = 0;
-        if (height - y < 50) {
-            for (int xPos = x - 1; xPos <= x + 1; xPos++) {
-                for (int yPos = height - 1; yPos <= height + 1; yPos++) {
-                    for (int zPos = z - 1; zPos <= z + 1; zPos++) {
-                        BlockState leaves = world.getBlockState(pos.set(xPos, yPos, zPos));
-                        if (isFoliage(leaves)) {
-                            ++foliageCount;
-                        }
+        while (!queue.isEmpty() && visited.size() < MAX_TREE_LOGS) {
+            BlockPos pos = queue.poll();
+            for (BlockPos neighbor : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+                if (!isWithinTreeRange(start, neighbor)) {
+                    continue;
+                }
+                BlockState neighborState = world.getBlockState(neighbor);
+                if (neighborState.getBlock() == wood) {
+                    BlockPos immutable = neighbor.immutable();
+                    if (visited.add(immutable)) {
+                        queue.add(immutable);
                     }
+                } else if (isFoliage(neighborState) && foliage.add(neighbor.immutable()) && foliage.size() > 3) {
+                    return true;
                 }
             }
         }
-
-        return foliageCount > 3;
+        return false;
     }
 
-    private static boolean checkForLogs(BlockGetter world, BlockPos pos) {
-        return isLog(world.getBlockState(pos))
-                || isLog(world.getBlockState(pos.relative(Direction.NORTH)))
-                || isLog(world.getBlockState(pos.relative(Direction.SOUTH)))
-                || isLog(world.getBlockState(pos.relative(Direction.EAST)))
-                || isLog(world.getBlockState(pos.relative(Direction.WEST)))
-                || isLog(world.getBlockState(pos.relative(Direction.NORTH).relative(Direction.EAST)))
-                || isLog(world.getBlockState(pos.relative(Direction.NORTH).relative(Direction.WEST)))
-                || isLog(world.getBlockState(pos.relative(Direction.SOUTH).relative(Direction.EAST)))
-                || isLog(world.getBlockState(pos.relative(Direction.SOUTH).relative(Direction.WEST)));
+    private static boolean isWithinTreeRange(BlockPos start, BlockPos pos) {
+        int xDist = pos.getX() - start.getX();
+        int yDist = pos.getY() - start.getY();
+        int zDist = pos.getZ() - start.getZ();
+        return 9 * xDist * xDist + yDist * yDist + 9 * zDist * zDist < 1000;
     }
 
     private static boolean isLog(BlockState state) {
@@ -109,7 +112,7 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
         if (result != null && result.firstLog != null) {
             return state.getBlock() == result.firstLog;
         }
-        return state.is(BlockTags.LOGS);
+        return state.is(BlockTags.LOGS) || state.is(Blocks.MUSHROOM_STEM);
     }
 
     private static boolean isFoliage(BlockState state) {
@@ -130,58 +133,68 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
         if (result != null && result.firstFoliage != null) {
             return state.getBlock() == result.firstFoliage;
         }
-        return state.is(BlockTags.LEAVES) || state.is(BlockTags.WART_BLOCKS);
+        return state.is(BlockTags.LEAVES) || state.is(BlockTags.WART_BLOCKS)
+                || state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
     }
 
-    private void breakTree(TreeBreakResult result, Level world, BlockPos pos, BlockPos startPos, int recursionDepth) {
-        result.maxDepth = recursionDepth;
+    /**
+     * Breaks the logs and foliage connected to the starting block. Works through the tree one layer at a time instead
+     * of recursively, so large trees can't overflow the stack.
+     */
+    private void breakTree(TreeBreakResult result, Level world, BlockPos startPos) {
+        int maxDepth = Config.Common.sawRecursionDepth.get();
+        Set<BlockPos> visited = new HashSet<>();
+        Deque<BlockPos> current = new ArrayDeque<>();
+        visited.add(startPos.immutable());
+        current.add(startPos.immutable());
 
-        if (recursionDepth > Config.Common.sawRecursionDepth.get()) {
-            return;
-        }
+        for (int depth = 0; depth <= maxDepth && !current.isEmpty(); ++depth) {
+            result.maxDepth = depth;
+            Deque<BlockPos> next = new ArrayDeque<>();
 
-        for (int xPos = pos.getX() - 1; xPos <= pos.getX() + 1; ++xPos) {
-            for (int yPos = pos.getY() - 1; yPos <= pos.getY() + 1; ++yPos) { // starts 1 down for hanging foliage
-                for (int zPos = pos.getZ() - 1; zPos <= pos.getZ() + 1; ++zPos) {
-                    BlockPos localPos = new BlockPos(xPos, yPos, zPos);
+            for (BlockPos pos : current) {
+                for (BlockPos neighbor : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+                    if (visited.contains(neighbor) && !neighbor.equals(startPos)) {
+                        continue;
+                    }
+                    BlockPos localPos = neighbor.immutable();
                     BlockState localState = world.getBlockState(localPos);
                     Block localBlock = localState.getBlock();
 
                     boolean isLog = isLog(localState, result);
-                    boolean isFoliage = isFoliage(localState, result);
-
-                    if (isLog || isFoliage) {
-                        // Remember what logs/leaves this tree has, so we don't chop down multiple trees
-                        if (isLog && result.firstLog == null) {
-                            result.firstLog = localBlock;
-                        }
-                        if (isFoliage && result.firstFoliage == null) {
-                            result.firstFoliage = localBlock;
-                        }
-
-                        float localHardness = localState.getDestroySpeed(world, localPos);
-
-                        if (isCorrectToolForDrops(result.tool, localState) && localHardness >= 0) {
-                            int xDist = xPos - startPos.getX();
-                            int yDist = yPos - startPos.getY();
-                            int zDist = zPos - startPos.getZ();
-
-                            if (9 * xDist * xDist + yDist * yDist + 9 * zDist * zDist < 1000) {
-                                if (!result.player.getAbilities().instabuild) {
-                                    if (world instanceof ServerLevel serverLevel && result.player instanceof ServerPlayer serverPlayer) {
-                                        localBlock.playerDestroy(serverLevel, serverPlayer, pos, localState, world.getBlockEntity(pos), result.tool);
-                                    }
-                                    mineBlock(result.tool, world, localState, localPos, result.player);
-                                    ++result.blocksBroken;
-                                }
-
-                                world.removeBlock(localPos, false);
-                                breakTree(result, world, localPos, startPos, recursionDepth + 1);
-                            }
-                        }
+                    boolean isFoliage = !isLog && isFoliage(localState, result);
+                    if (!isLog && !isFoliage) {
+                        continue;
                     }
+
+                    // Remember what logs/leaves this tree has, so we don't chop down multiple trees
+                    if (isLog && result.firstLog == null) {
+                        result.firstLog = localBlock;
+                    }
+                    if (isFoliage && result.firstFoliage == null) {
+                        result.firstFoliage = localBlock;
+                    }
+
+                    float localHardness = localState.getDestroySpeed(world, localPos);
+                    if (!isCorrectToolForDrops(result.tool, localState) || localHardness < 0 || !isWithinTreeRange(startPos, localPos)) {
+                        continue;
+                    }
+
+                    visited.add(localPos);
+                    if (!result.player.getAbilities().instabuild) {
+                        if (world instanceof ServerLevel serverLevel && result.player instanceof ServerPlayer serverPlayer) {
+                            localBlock.playerDestroy(serverLevel, serverPlayer, localPos, localState, world.getBlockEntity(localPos), result.tool);
+                        }
+                        mineBlock(result.tool, world, localState, localPos, result.player);
+                        ++result.blocksBroken;
+                    }
+
+                    world.removeBlock(localPos, false);
+                    next.add(localPos);
                 }
             }
+
+            current = next;
         }
     }
 
