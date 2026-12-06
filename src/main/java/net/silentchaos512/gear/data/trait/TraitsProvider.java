@@ -640,7 +640,7 @@ public class TraitsProvider extends TraitsProviderBase {
         );
 
         ret.add(TraitBuilder.of(Const.Traits.WIND_BLAST, 1)
-                .withGearTypeCondition(GearTypes.TOOL)
+                .withGearTypeCondition(GearTypes.TOOL, GearTypes.PROJECTILE)
                 .effects(
                         WindBlastTraitEffect.INSTANCE
                 )

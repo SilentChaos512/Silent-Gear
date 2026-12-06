@@ -47,8 +47,11 @@ public record TraitAddedEnchantments(
             this.enchantments = new HashMap<>(enchantments);
         }
 
+        /**
+         * Adds an enchantment, keeping the higher level if another trait already added it.
+         */
         public Mutable set(ResourceKey<Enchantment> enchantment, int level) {
-            this.enchantments.put(enchantment, level);
+            this.enchantments.merge(enchantment, level, Math::max);
             return this;
         }
 

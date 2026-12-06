@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -74,6 +75,21 @@ public final class GearEvents {
 
     private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
+    /**
+     * The gear item that dealt the damage: a Silent Gear arrow or trident that hit the target, otherwise the weapon in
+     * the attacker's main hand.
+     */
+    private static ItemStack getAttackingGear(Player attacker, DamageSource source) {
+        if (source.getDirectEntity() instanceof AbstractArrow projectile) {
+            ItemStack projectileStack = projectile.getPickupItemStackOrigin();
+            if (GearHelper.isGear(projectileStack)) {
+                return projectileStack;
+            }
+        }
+        ItemStack mainHand = attacker.getMainHandItem();
+        return mainHand.getItem() instanceof GearTool ? mainHand : ItemStack.EMPTY;
+    }
+
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
@@ -82,12 +98,12 @@ public final class GearEvents {
         DamageSource source = event.getSource();
         @Nullable Entity attacker = source.getEntity();
 
-        ItemStack weapon = attacker instanceof LivingEntity attackingLivingEntity
-                ? attackingLivingEntity.getItemBySlot(EquipmentSlot.MAINHAND)
+        ItemStack weapon = attacker instanceof Player attackingPlayer
+                ? getAttackingGear(attackingPlayer, source)
                 : ItemStack.EMPTY;
 
         // Traits that effect the entity being attacked
-        if (attacker instanceof Player attackingPlayer && weapon.getItem() instanceof GearTool) {
+        if (attacker instanceof Player attackingPlayer && !weapon.isEmpty() && target != attacker) {
             final float baseDamage = event.getAmount();
             final float newDamage = TraitHelper.activateTraits(weapon, baseDamage, (trait, value) -> {
                 return trait.getTrait().onAttackEntity(new TraitActionContext(attackingPlayer, trait, weapon), target, value);

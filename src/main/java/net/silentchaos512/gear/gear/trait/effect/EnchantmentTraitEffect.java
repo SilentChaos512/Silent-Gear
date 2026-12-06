@@ -92,7 +92,11 @@ public class EnchantmentTraitEffect extends TraitEffect {
             var traitEnchantments = stack.getOrDefault(SgDataComponents.TRAIT_ENCHANTMENTS, TraitAddedEnchantments.EMPTY);
             traitEnchantments.enchantments().forEach((key, level) -> {
                 if (event.isTargetting(key)) {
-                    event.getHolder(key).ifPresent(holder -> event.getEnchantments().set(holder, level));
+                    // Never lower an enchantment the item already has
+                    event.getHolder(key).ifPresent(holder -> {
+                        var enchantments = event.getEnchantments();
+                        enchantments.set(holder, Math.max(level, enchantments.getLevel(holder)));
+                    });
                 }
             });
         }

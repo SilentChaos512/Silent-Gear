@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The saw can now chop down huge red and brown mushrooms [#685]
 - The saw no longer uses recursion to break trees, so very large trees can't cause a stack overflow
 - Hammers and excavators now outline every block they will break, not only the targeted block
+- Wind Blast now goes off when a Silent Gear arrow or thrown trident with it hits something, and arrows can now have it [#840]
 ### Fixed
 - Wearing more than one of the same ring or bracelet not stacking their attribute bonuses, and taking one off removing the bonus of the others [#786, #676]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
@@ -17,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The saw only breaking one block of some trees, like cherry trees with wide branches. It now follows every log connected to the one you break, including diagonally [#835]
 - Hammers and excavators breaking blocks around whatever the player was looking at instead of the block being mined. This broke the wrong blocks in VR (Vivecraft), and blocks broken by other mods' area mining started new 3x3 areas, which could crash the game [#875, #650]
 - The material grader sometimes lowering a part's grades when grading parts was enabled. Grading changed the materials shared by every copy of the part, so a later grade could replace a MAX material instead of the lowest one [#830]
+- Two traits adding the same enchantment could give the lower level, and trait enchantments could lower an enchantment the item already had [#923]
+- Ignite not placing fire [#844]
+- Snow Walker not letting the player walk on powder snow. Silent Gear's mixins were not being loaded at all [#854]
 
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed
