@@ -243,8 +243,10 @@ public final class GearHelper {
 
         final int maxDamage = stack.getMaxDamage();
         final int preDamageFactor = getDamageFactor(stack, maxDamage);
-        if (!canBreakPermanently(stack))
-            amount = Math.min(maxDamage - stack.getDamageValue(), amount);
+        if (!canBreakPermanently(stack)) {
+            // Stop at the broken state (one durability left). Vanilla destroys items whose damage reaches max damage.
+            amount = Mth.clamp(amount, 0, Math.max(0, maxDamage - 1 - stack.getDamageValue()));
+        }
         stack.hurt(amount, SilentGear.RANDOM_SOURCE, player);
 
         // Recalculate stats occasionally
@@ -322,7 +324,8 @@ public final class GearHelper {
         if (isUnbreakable(stack)) return 0;
 
         if (!canBreakPermanently(stack)) {
-            if (damage > stack.getDamageValue()) damage = Math.min(stack.getMaxDamage(), damage);
+            // Stop at the broken state (one durability left). Vanilla destroys items whose damage reaches max damage.
+            if (damage > stack.getDamageValue()) damage = Math.min(stack.getMaxDamage() - 1, damage);
             else damage = Math.max(0, damage);
         }
         return damage;
@@ -358,20 +361,23 @@ public final class GearHelper {
     }
 
     public static <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
-        final int preTraitValue;
-        if (GearHelper.isUnbreakable(stack)) {
-            preTraitValue = 0;
-        } else if (!(Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get())) {
-            preTraitValue = Mth.clamp(amount, 0, stack.getMaxDamage() - stack.getDamageValue() - 1);
-            if (!isBroken(stack) && stack.getDamageValue() + preTraitValue >= stack.getMaxDamage() - 1) {
+        final boolean unbreakable = GearHelper.isUnbreakable(stack);
+        final boolean breaksPermanently = Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get();
+        final int preTraitValue = unbreakable ? 0 : breaksPermanently ? amount : Math.max(0, amount);
+
+        int value = (int) TraitHelper.activateTraits(stack, preTraitValue, (trait, level, val) ->
+                trait.onDurabilityDamage(new TraitActionContext(null, level, stack), (int) val));
+
+        if (!unbreakable && !breaksPermanently) {
+            // Clamped after traits, which can add damage, so that gear stops at the broken state (one durability left)
+            // instead of being destroyed (#962, #964, #666). The caller adds the returned amount to the current damage.
+            int damageUntilBroken = Math.max(0, stack.getMaxDamage() - 1 - stack.getDamageValue());
+            if (damageUntilBroken > 0 && value >= damageUntilBroken) {
                 onBroken.accept(entity);
             }
-        } else {
-            preTraitValue = amount;
+            value = Mth.clamp(value, 0, damageUntilBroken);
         }
 
-        final int value = (int) TraitHelper.activateTraits(stack, preTraitValue, (trait, level, val) ->
-                trait.onDurabilityDamage(new TraitActionContext(null, level, stack), (int) val));
         GearHelper.damageParts(stack, value);
         return value;
     }

@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Gear being destroyed instead of breaking when a trait such as brittle added damage, or when it was damaged while using it (such as sickles cutting plants), even with `breaks_permanently` turned off [#962, #964, #666]
+
 ## [1.20.1-3.6.7] - 2025-08-28
 ### Fixed
 - Items loses Apotheosis affixes when crafted into gear items (RogeVenham) [#825]

@@ -7,7 +7,6 @@ import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +28,6 @@ import net.silentchaos512.gear.api.stats.ItemStats;
 import net.silentchaos512.gear.client.util.GearClientHelper;
 import net.silentchaos512.gear.compat.caelus.CaelusCompat;
 import net.silentchaos512.gear.compat.curios.CuriosCompat;
-import net.silentchaos512.gear.config.Config;
 import net.silentchaos512.gear.gear.part.PartData;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
@@ -131,11 +129,7 @@ public class GearElytraItem extends ElytraItem implements ICoreArmor {
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        if (GearHelper.isUnbreakable(stack))
-            return;
-        if (!(Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get()))
-            damage = Mth.clamp(damage, 0, getMaxDamage(stack));
-        super.setDamage(stack, damage);
+        GearHelper.setDamage(stack, damage, super::setDamage);
     }
 
     @Override
