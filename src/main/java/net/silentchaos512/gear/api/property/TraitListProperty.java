@@ -98,7 +98,8 @@ public class TraitListProperty extends GearProperty<List<TraitInstance>, TraitLi
 
         for (Trait trait : keys) {
             final int matsWithTrait = count.get(trait);
-            final float divisor = Math.min(traits.size() / 2f, matsWithTrait);
+            // At least 1: a list with only one trait would otherwise divide by 0.5 and double its level (#738)
+            final float divisor = Math.max(1f, Math.min(traits.size() / 2f, matsWithTrait));
             final int value = Math.round(map.get(trait) / divisor);
             map.put(trait, Mth.clamp(value, 1, trait.getMaxLevel()));
         }

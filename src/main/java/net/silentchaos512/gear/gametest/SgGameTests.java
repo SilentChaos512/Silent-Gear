@@ -172,6 +172,7 @@ public final class SgGameTests {
     private static final String FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE = "fast_weapons_scale_enchantment_damage";
     private static final String GEAR_NAMES_SURVIVE_NETWORK_SYNC = "gear_names_survive_network_sync";
     private static final String ELYTRA_TAKES_DAMAGE_WHILE_GLIDING = "elytra_takes_damage_while_gliding";
+    private static final String SINGLE_TRAITS_KEEP_THEIR_LEVEL = "single_traits_keep_their_level";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -207,6 +208,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE, () -> SgGameTests::fastWeaponsScaleEnchantmentDamage);
         TEST_FUNCTIONS.register(GEAR_NAMES_SURVIVE_NETWORK_SYNC, () -> SgGameTests::gearNamesSurviveNetworkSync);
         TEST_FUNCTIONS.register(ELYTRA_TAKES_DAMAGE_WHILE_GLIDING, () -> SgGameTests::elytraTakesDamageWhileGliding);
+        TEST_FUNCTIONS.register(SINGLE_TRAITS_KEEP_THEIR_LEVEL, () -> SgGameTests::singleTraitsKeepTheirLevel);
     }
 
     private SgGameTests() {}
@@ -256,6 +258,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE);
         registerFunctionTest(event, environment, GEAR_NAMES_SURVIVE_NETWORK_SYNC);
         registerFunctionTest(event, environment, ELYTRA_TAKES_DAMAGE_WHILE_GLIDING);
+        registerFunctionTest(event, environment, SINGLE_TRAITS_KEEP_THEIR_LEVEL);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1770,7 +1773,8 @@ public final class SgGameTests {
     private static void elytraTakesDamageWhileGliding(GameTestHelper helper) {
         ItemStack elytra = buildGear(helper, GearItemSets.ELYTRA.gearItem(), Map.of(
                 PartTypes.MAIN.get(), DataResource.material("paper"),
-                PartTypes.BINDING.get(), Const.Materials.STRING));
+                // Vine has no traits; string's Flexible randomly cancels durability damage
+                PartTypes.BINDING.get(), DataResource.material("vine")));
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setItemSlot(EquipmentSlot.CHEST, elytra);
         // Mock players don't tick, so apply the worn item's attributes (including gliding flight) by hand
@@ -1801,5 +1805,35 @@ public final class SgGameTests {
                     worn.getDamageValue(), seconds, seconds, player.isFallFlying());
         }
         helper.succeed();
+    }
+    /**
+     * #738: the trait list on material and part tooltips showed a lone trait at double its level (wool's Flexible II
+     * as Flexible IV), because combining a list with a single trait divided its level by 0.5.
+     */
+    private static void singleTraitsKeepTheirLevel(GameTestHelper helper) {
+        var traits = net.silentchaos512.gear.setup.gear.GearProperties.TRAITS.get();
+        var all = net.silentchaos512.gear.setup.gear.GearTypes.ALL.get();
+        var context = net.silentchaos512.gear.api.property.ComputeContext.empty();
+        List<String> failures = new ArrayList<>();
+
+        var woolLining = MaterialInstance.of(Const.Materials.WOOL)
+                .getPropertyModifiers(PartTypes.LINING.get(), net.silentchaos512.gear.api.util.PropertyKey.of(traits, all));
+        checkTraitLevel(traits.compute(context, List.of(), false, all, woolLining), Const.Traits.FLEXIBLE, 2, "Wool lining", failures);
+
+        var single = List.of(net.silentchaos512.gear.api.property.TraitListPropertyValue.single(Const.Traits.FLEXIBLE, 3));
+        checkTraitLevel(traits.compute(context, List.of(), false, all, single), Const.Traits.FLEXIBLE, 3, "A single Flexible III", failures);
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkTraitLevel(List<net.silentchaos512.gear.api.traits.TraitInstance> result, DataResource<net.silentchaos512.gear.gear.trait.Trait> trait,
+                                        int expected, String what, List<String> failures) {
+        var level = result.stream().filter(t -> t.getTrait() == trait.get()).mapToInt(net.silentchaos512.gear.api.traits.TraitInstance::getLevel).findFirst().orElse(0);
+        if (level != expected) {
+            failures.add(String.format("%s gives %s level %d, expected %d", what, trait.getId(), level, expected));
+        }
     }
 }
