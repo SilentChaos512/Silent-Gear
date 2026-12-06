@@ -178,6 +178,7 @@ public final class SgGameTests {
     private static final String TRAIT_TAG_INGREDIENTS_RESOLVE = "trait_tag_ingredients_resolve";
     private static final String BLENDED_ARMOR_USES_COMPOUND_ASSET = "blended_armor_uses_compound_asset";
     private static final String ALLOY_GEAR_NAMES_INCLUDE_MATERIAL = "alloy_gear_names_include_material";
+    private static final String CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART = "charger_does_not_charge_the_original_part";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -217,6 +218,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(TRAIT_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::traitTagIngredientsResolve);
         TEST_FUNCTIONS.register(BLENDED_ARMOR_USES_COMPOUND_ASSET, () -> SgGameTests::blendedArmorUsesCompoundAsset);
         TEST_FUNCTIONS.register(ALLOY_GEAR_NAMES_INCLUDE_MATERIAL, () -> SgGameTests::alloyGearNamesIncludeMaterial);
+        TEST_FUNCTIONS.register(CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART, () -> SgGameTests::chargerDoesNotChargeTheOriginalPart);
     }
 
     private SgGameTests() {}
@@ -270,6 +272,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, TRAIT_TAG_INGREDIENTS_RESOLVE);
         registerFunctionTest(event, environment, BLENDED_ARMOR_USES_COMPOUND_ASSET);
         registerFunctionTest(event, environment, ALLOY_GEAR_NAMES_INCLUDE_MATERIAL);
+        registerFunctionTest(event, environment, CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -740,6 +743,48 @@ public final class SgGameTests {
             throw helper.assertionException("Alloy forge should have made 4 or more alloy items, but made %s", output);
         }
         helper.succeed();
+    }
+
+    /**
+     * Charging a part in the starlight charger must not charge the materials of the part it was copied from. On 1.21.1
+     * those were shared with the parts left in the input slot, which came back starcharged for free after a reload.
+     */
+    private static void chargerDoesNotChargeTheOriginalPart(GameTestHelper helper) {
+        var partItem = PartTypes.MAIN.get().getCompoundPartItem(GearTypes.PICKAXE.get())
+                .orElseThrow(() -> helper.assertionException("No pickaxe main part item"));
+        ItemStack part = partItem.create(List.of(
+                MaterialInstance.of(Const.Materials.IRON, new ItemStack(Items.IRON_INGOT)),
+                MaterialInstance.of(Const.Materials.IRON, new ItemStack(Items.IRON_INGOT))));
+        var charger = new net.silentchaos512.gear.block.charger.ChargerBlockEntity<net.silentchaos512.gear.gear.material.modifier.StarchargedMaterialModifier>(
+                net.silentchaos512.gear.setup.SgBlockEntities.STARLIGHT_CHARGER.get(),
+                net.silentchaos512.gear.setup.gear.MaterialModifiers.STARCHARGED.get(),
+                helper.absolutePos(BlockPos.ZERO),
+                SgBlocks.STARLIGHT_CHARGER.get().defaultBlockState()) {
+            void chargeForTest(ItemStack stack) {
+                chargeMaterial(stack, 3);
+            }
+        };
+
+        ItemStack charged = part.copy();
+        charger.chargeForTest(charged);
+        if (countStarchargedItems(charged) != 1) {
+            throw helper.assertionException("Charging a part should charge one of its materials, but " + countStarchargedItems(charged) + " are charged");
+        }
+        if (countStarchargedItems(part) != 0) {
+            throw helper.assertionException("Charging a copy of a part also charged " + countStarchargedItems(part) + " of the original part's materials");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Counts the part's materials whose items are starcharged, reading them again like a reload would.
+     */
+    private static long countStarchargedItems(ItemStack part) {
+        List<MaterialInstance> materials = part.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
+        return materials.stream()
+                .map(m -> MaterialInstance.of(m.get(), m.getItem()))
+                .filter(m -> m.getModifier(net.silentchaos512.gear.setup.gear.MaterialModifiers.STARCHARGED.get()) != null)
+                .count();
     }
 
     /**
