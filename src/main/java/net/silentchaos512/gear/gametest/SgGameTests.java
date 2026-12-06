@@ -100,6 +100,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.PowderSnowBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.silentchaos512.gear.core.component.TraitAddedEnchantments;
+import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
+import net.silentchaos512.gear.gear.trait.effect.EnchantmentTraitEffect;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -145,6 +153,10 @@ public final class SgGameTests {
     private static final String UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED = "unsalvageable_materials_are_not_returned";
     private static final String SAW_CHOPS_DOWN_WHOLE_TREES = "saw_chops_down_whole_trees";
     private static final String HAMMER_BREAKS_AROUND_THE_MINED_BLOCK = "hammer_breaks_around_the_mined_block";
+    private static final String TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL = "trait_enchantments_keep_the_highest_level";
+    private static final String IGNITE_PLACES_FIRE = "ignite_places_fire";
+    private static final String SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW = "snow_walker_boots_walk_on_powder_snow";
+    private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -168,6 +180,10 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED, () -> SgGameTests::unsalvageableMaterialsAreNotReturned);
         TEST_FUNCTIONS.register(SAW_CHOPS_DOWN_WHOLE_TREES, () -> SgGameTests::sawChopsDownWholeTrees);
         TEST_FUNCTIONS.register(HAMMER_BREAKS_AROUND_THE_MINED_BLOCK, () -> SgGameTests::hammerBreaksAroundTheMinedBlock);
+        TEST_FUNCTIONS.register(TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL, () -> SgGameTests::traitEnchantmentsKeepTheHighestLevel);
+        TEST_FUNCTIONS.register(IGNITE_PLACES_FIRE, () -> SgGameTests::ignitePlacesFire);
+        TEST_FUNCTIONS.register(SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW, () -> SgGameTests::snowWalkerBootsWalkOnPowderSnow);
+        TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
     }
 
     private SgGameTests() {}
@@ -205,6 +221,10 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED);
         registerFunctionTest(event, environment, SAW_CHOPS_DOWN_WHOLE_TREES);
         registerFunctionTest(event, environment, HAMMER_BREAKS_AROUND_THE_MINED_BLOCK);
+        registerFunctionTest(event, environment, TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL);
+        registerFunctionTest(event, environment, IGNITE_PLACES_FIRE);
+        registerFunctionTest(event, environment, SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW);
+        registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1099,8 +1119,153 @@ public final class SgGameTests {
 
 
     /**
-     * Builds gear from one material per part type.
+     * #923: when two traits add the same enchantment, the higher level wins, and a trait never lowers an enchantment
+     * the item already has.
      */
+    private static void traitEnchantmentsKeepTheHighestLevel(GameTestHelper helper) {
+        var looting = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING);
+        List<String> failures = new ArrayList<>();
+
+        for (int[] order : new int[][]{{2, 1}, {1, 2}}) {
+            ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+            sword.remove(SgDataComponents.TRAIT_ENCHANTMENTS);
+            for (int level : order) {
+                EnchantmentTraitEffect.single(Enchantments.LOOTING, level).onRecalculatePost(sword, 1);
+            }
+            int added = sword.getOrDefault(SgDataComponents.TRAIT_ENCHANTMENTS, TraitAddedEnchantments.EMPTY)
+                    .enchantments().getOrDefault(Enchantments.LOOTING, 0);
+            if (added != 2) {
+                failures.add("Looting " + order[0] + " then " + order[1] + " from traits gave Looting " + added + ", expected 2");
+            }
+        }
+
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        sword.enchant(looting, 3);
+        sword.set(SgDataComponents.TRAIT_ENCHANTMENTS, TraitAddedEnchantments.EMPTY.toMutable().set(Enchantments.LOOTING, 1).toImmutable());
+        int level = sword.getEnchantmentLevel(looting);
+        if (level != 3) {
+            failures.add("A sword enchanted with Looting 3 and a Looting 1 trait has Looting " + level + ", expected 3");
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #844: Ignite places fire on the clicked face.
+     */
+    private static void ignitePlacesFire(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, createGear(helper, GearItemSets.PICKAXE.gearItem()));
+        BlockPos stone = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(stone.above(), Blocks.AIR.defaultBlockState());
+
+        var hit = new BlockHitResult(Vec3.atCenterOf(stone).add(0, 0.5, 0), Direction.UP, stone, false);
+        var result = Const.Traits.IGNITE.get().onItemUse(new UseOnContext(player, InteractionHand.MAIN_HAND, hit), 1);
+
+        if (!level.getBlockState(stone.above()).is(Blocks.FIRE)) {
+            throw helper.assertionException("Ignite did not place fire (result " + result + ", found "
+                    + level.getBlockState(stone.above()) + ")");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #854: boots with the Snow Walker trait let players walk on powder snow.
+     */
+    private static void snowWalkerBootsWalkOnPowderSnow(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack woolBoots = buildGear(helper, GearItemSets.BOOTS.gearItem(), Map.of(PartTypes.MAIN.get(), Const.Materials.WOOL));
+        ItemStack ironBoots = buildGear(helper, GearItemSets.BOOTS.gearItem(), Map.of(PartTypes.MAIN.get(), Const.Materials.IRON));
+        if (!TraitHelper.hasTrait(woolBoots, Const.Traits.SNOW_WALKER)) {
+            throw helper.assertionException("Wool boots should have Snow Walker");
+        }
+
+        player.setItemSlot(EquipmentSlot.FEET, woolBoots);
+        if (!PowderSnowBlock.canEntityWalkOnPowderSnow(player)) {
+            throw helper.assertionException("A player wearing Snow Walker boots sinks in powder snow");
+        }
+        player.setItemSlot(EquipmentSlot.FEET, ironBoots);
+        if (PowderSnowBlock.canEntityWalkOnPowderSnow(player)) {
+            throw helper.assertionException("A player wearing iron boots can walk on powder snow");
+        }
+        helper.succeed();
+    }
+
+    private static int explosionCount = 0;
+    private static boolean explosionCounterRegistered = false;
+
+    /**
+     * #840: Wind Blast goes off when the holder hits something, with the weapon or with a Silent Gear arrow or trident
+     * that has it, but not when the holder is hit.
+     */
+    private static void windBlastTriggersOnHitsOnly(GameTestHelper helper) {
+        if (!explosionCounterRegistered) {
+            explosionCounterRegistered = true;
+            NeoForge.EVENT_BUS.addListener((ExplosionEvent.Start event) -> ++explosionCount);
+        }
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)), 0f, 0f);
+        DataResource<Material> breezeRod = DataResource.material("breeze_rod");
+        ItemStack sword = buildGear(helper, GearItemSets.SWORD.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), breezeRod));
+        ItemStack trident = buildGear(helper, GearItemSets.TRIDENT.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), breezeRod));
+        ItemStack arrow = buildGear(helper, GearItemSets.ARROW.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), breezeRod, PartTypes.FLETCHING.get(), Const.Materials.FEATHER));
+        List<String> failures = new ArrayList<>();
+        for (var gear : Map.of("sword", sword, "trident", trident, "arrow", arrow).entrySet()) {
+            if (!TraitHelper.hasTrait(gear.getValue(), Const.Traits.WIND_BLAST)) {
+                failures.add("The " + gear.getKey() + " with a breeze rod should have Wind Blast");
+            }
+        }
+
+        // The holder hits a zombie
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        int before = explosionCount;
+        zombie.hurtServer(level, level.damageSources().playerAttack(player), 2f);
+        if (explosionCount == before) failures.add("Hitting a zombie with the sword did not trigger Wind Blast");
+
+        // A zombie hits the holder
+        before = explosionCount;
+        player.hurtServer(level, level.damageSources().mobAttack(zombie), 2f);
+        if (explosionCount != before) failures.add("Being hit by a zombie triggered Wind Blast");
+        zombie.discard();
+
+        // A thrown trident hits
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var thrown = new GearThrownTrident(level, player, trident);
+        thrown.setDeltaMovement(new Vec3(1, 0, 0).scale(2.5));
+        before = explosionCount;
+        float dealt = hitWithArrow(helper, thrown);
+        if (dealt <= 0) failures.add("The thrown trident missed");
+        else if (explosionCount == before) failures.add("A thrown trident did not trigger Wind Blast");
+        thrown.discard();
+
+        // An arrow shot from a vanilla bow hits
+        var shot = shoot(helper, player, new ItemStack(Items.BOW), arrow.copyWithCount(1), fullChargeTicks(new ItemStack(Items.BOW), player));
+        if (shot == null) {
+            failures.add("The bow did not fire the arrow");
+        } else {
+            before = explosionCount;
+            dealt = hitWithArrow(helper, shot);
+            if (dealt <= 0) failures.add("The arrow missed");
+            else if (explosionCount == before) failures.add("An arrow did not trigger Wind Blast");
+            shot.discard();
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
     /**
      * #835, #685: a saw must chop down every kind of tree, including ones with wide diagonal branches (cherry) and
      * huge fungi and mushrooms, but not a pillar of logs a player built.

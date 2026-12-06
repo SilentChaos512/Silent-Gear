@@ -1,8 +1,17 @@
 {
   "conditions": [
     {
-      "type": "silentgear:gear_type",
-      "gear_type": "silentgear:tool"
+      "type": "silentgear:or",
+      "values": [
+        {
+          "type": "silentgear:gear_type",
+          "gear_type": "silentgear:tool"
+        },
+        {
+          "type": "silentgear:gear_type",
+          "gear_type": "silentgear:projectile"
+        }
+      ]
     }
   ],
   "description": {
