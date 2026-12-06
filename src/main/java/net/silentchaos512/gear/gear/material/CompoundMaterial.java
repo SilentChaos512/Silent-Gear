@@ -115,7 +115,7 @@ public class CompoundMaterial implements IMaterial { // TODO: Extend AbstractMat
 
     @Override
     public boolean canSalvage() {
-        return false;
+        return canSalvage;
     }
 
     @Override

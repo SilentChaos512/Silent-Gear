@@ -108,6 +108,10 @@ public class SalvagingRecipe implements Recipe<Container> {
             Map<IMaterialInstance, Integer> fragments = new LinkedHashMap<>();
 
             for (IMaterialInstance material : materials) {
+                if (material.get() != null && !material.get().canSalvage()) {
+                    // Material has can_salvage set to false (#931)
+                    continue;
+                }
                 int fragmentCount = 8 / craftedCount;
                 fragments.merge(material.onSalvage(), fragmentCount, Integer::sum);
             }

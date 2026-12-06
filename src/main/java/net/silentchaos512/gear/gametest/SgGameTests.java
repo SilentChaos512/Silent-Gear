@@ -10,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -27,6 +29,14 @@ import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
 import net.silentchaos512.gear.gear.material.MaterialManager;
+import net.silentchaos512.gear.api.material.IMaterialInstance;
+import net.silentchaos512.gear.api.material.MaterialList;
+import net.silentchaos512.gear.block.salvager.SalvagerTileEntity;
+import net.silentchaos512.gear.crafting.recipe.salvage.SalvagingRecipe;
+import net.silentchaos512.gear.gear.material.LazyMaterialInstance;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.item.FragmentItem;
+import net.silentchaos512.gear.setup.SgBlocks;
 import net.silentchaos512.gear.gear.part.PartData;
 import net.silentchaos512.gear.item.CraftingItems;
 import net.silentchaos512.gear.gear.part.PartManager;
@@ -159,6 +169,122 @@ public final class SgGameTests {
             throw new GameTestAssertException("Gear with a red card should have the red card trait");
         }
         return gear;
+    }
+
+    /**
+     * #612: salvaged items must stack with matching items in the output, and the salvager must not need every output
+     * slot to be empty. It must still wait for room instead of destroying results that don't fit.
+     */
+    @GameTest(template = EMPTY)
+    public static void salvagerStacksOutputWithoutLoss(GameTestHelper helper) {
+        SalvagerTileEntity salvager = placeSalvager(helper);
+        int outputSlots = salvager.getContainerSize() - 1;
+
+        for (int i = 0; i < 2; ++i) {
+            salvager.setItem(0, createGear(SgItems.PICKAXE.get()));
+            runSalvager(helper, salvager, 2000);
+            if (!salvager.getItem(0).isEmpty()) {
+                throw new GameTestAssertException("Salvager did not salvage pickaxe " + (i + 1) + " with output " + outputsOf(salvager));
+            }
+        }
+        List<ItemStack> outputs = outputsOf(salvager);
+        for (int i = 0; i < outputs.size(); ++i) {
+            for (int j = i + 1; j < outputs.size(); ++j) {
+                ItemStack a = outputs.get(i);
+                if (ItemStack.isSameItemSameTags(a, outputs.get(j)) && a.getCount() < a.getMaxStackSize()) {
+                    throw new GameTestAssertException("Salvaging two pickaxes put " + a.getItem() + " in separate slots instead of stacking them");
+                }
+            }
+        }
+        if (outputs.size() < 2) {
+            throw new GameTestAssertException("Expected a pickaxe to salvage into at least two kinds of items, got " + outputs);
+        }
+
+        // Leave a single free output slot, too few for a pickaxe's results
+        for (int slot = 1; slot <= outputSlots; ++slot) {
+            salvager.setItem(slot, slot < outputSlots ? new ItemStack(Items.DIRT) : ItemStack.EMPTY);
+        }
+        salvager.setItem(0, createGear(SgItems.PICKAXE.get()));
+        runSalvager(helper, salvager, 2000);
+        if (salvager.getItem(0).isEmpty()) {
+            throw new GameTestAssertException("Salvager salvaged a pickaxe without room for its results, destroying some of them");
+        }
+        for (int slot = 1; slot < outputSlots; ++slot) {
+            salvager.setItem(slot, ItemStack.EMPTY);
+        }
+        runSalvager(helper, salvager, 2000);
+        if (!salvager.getItem(0).isEmpty()) {
+            throw new GameTestAssertException("Salvager did not continue once its output had room");
+        }
+        helper.succeed();
+    }
+
+    private static SalvagerTileEntity placeSalvager(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 2, 1);
+        helper.setBlock(pos, SgBlocks.SALVAGER.get());
+        if (!(helper.getBlockEntity(pos) instanceof SalvagerTileEntity salvager)) {
+            throw new GameTestAssertException("No salvager block entity");
+        }
+        return salvager;
+    }
+
+    private static void runSalvager(GameTestHelper helper, SalvagerTileEntity salvager, int maxTicks) {
+        for (int tick = 0; tick < maxTicks && !salvager.getItem(0).isEmpty(); ++tick) {
+            SalvagerTileEntity.tick(helper.getLevel(), salvager.getBlockPos(), salvager.getBlockState(), salvager);
+        }
+    }
+
+    private static List<ItemStack> outputsOf(SalvagerTileEntity salvager) {
+        List<ItemStack> outputs = new ArrayList<>();
+        for (int slot = 1; slot < salvager.getContainerSize(); ++slot) {
+            if (!salvager.getItem(slot).isEmpty()) {
+                outputs.add(salvager.getItem(slot));
+            }
+        }
+        return outputs;
+    }
+
+    /**
+     * #931: materials with can_salvage set to false are not given back when salvaging parts. Compound materials (like
+     * alloys) still are, since their data allows it.
+     */
+    @GameTest(template = EMPTY)
+    public static void salvagingSkipsUnsalvageableMaterials(GameTestHelper helper) {
+        ItemStack ironAndBarrier = SgItems.PICKAXE_HEAD.get().create(List.of(
+                LazyMaterialInstance.of(Const.Materials.IRON), LazyMaterialInstance.of(SilentGear.getId("barrier"))));
+        List<ItemStack> results = salvagePart(ironAndBarrier);
+        if (results.stream().anyMatch(stack -> stack.is(Items.BARRIER) || barrierFragment(stack))) {
+            throw new GameTestAssertException("Barrier can't be salvaged, but salvaging gave " + results);
+        }
+        if (results.isEmpty()) {
+            throw new GameTestAssertException("The iron in the part should still be salvaged");
+        }
+
+        ItemStack alloy = SgItems.ALLOY_INGOT.get().create(MaterialList.of(
+                LazyMaterialInstance.of(Const.Materials.IRON), LazyMaterialInstance.of(Const.Materials.DIAMOND)));
+        MaterialInstance alloyMaterial = MaterialInstance.from(alloy);
+        if (alloyMaterial == null) {
+            throw new GameTestAssertException("The alloy ingot is not a material");
+        }
+        List<ItemStack> alloyResults = salvagePart(SgItems.PICKAXE_HEAD.get().create(alloyMaterial));
+        if (alloyResults.isEmpty()) {
+            throw new GameTestAssertException("Salvaging an alloy pickaxe head should give the alloy back");
+        }
+        helper.succeed();
+    }
+
+    private static boolean barrierFragment(ItemStack stack) {
+        if (!stack.is(SgItems.FRAGMENT.get())) return false;
+        IMaterialInstance material = FragmentItem.getMaterial(stack);
+        return material != null && material.getId().equals(SilentGear.getId("barrier"));
+    }
+
+    private static List<ItemStack> salvagePart(ItemStack partItem) {
+        PartData part = PartData.from(partItem);
+        if (part == null) {
+            throw new GameTestAssertException("Not a part: " + partItem);
+        }
+        return SalvagingRecipe.salvage(part);
     }
 
     /**
