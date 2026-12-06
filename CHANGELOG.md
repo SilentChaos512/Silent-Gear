@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two traits adding the same enchantment could give the lower level, and trait enchantments could lower an enchantment the item already had [#923]
 - Ignite not placing fire [#844]
 - Snow Walker boots not letting the player walk on powder snow [#854]
+- Repair kit crafting recipes not showing in EMI when JEI is also installed [#714]
 
 ## [26.3-4.4.2] - 2026-12-05
 ### Changed

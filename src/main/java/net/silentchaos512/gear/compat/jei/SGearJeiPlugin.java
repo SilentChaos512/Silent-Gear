@@ -88,11 +88,12 @@ public class SGearJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration reg) {
-        // Repair kit hints
+        // Repair kit hints. The ID must not match the kit's own crafting recipe, or viewers that deduplicate
+        // recipes by ID (EMI with JEI installed) hide the real recipe (#714).
         for (RepairKitItem item : SgItems.getItems(RepairKitItem.class)) {
             String itemName = NameUtils.fromItem(item).getPath();
             reg.addRecipes(RecipeTypes.CRAFTING, Collections.singletonList(new RecipeHolder<>(
-                    ResourceKey.create(Registries.RECIPE, SilentGear.getId(itemName)),
+                    ResourceKey.create(Registries.RECIPE, SilentGear.getId("jei/" + itemName + "_fill")),
                     new ShapelessRecipe(
                             new Recipe.CommonInfo(false),
                             new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
