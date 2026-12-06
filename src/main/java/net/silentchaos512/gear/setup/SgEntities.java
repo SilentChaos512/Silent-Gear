@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.client.renderer.GearShieldClientExtensions;
 import net.silentchaos512.gear.client.renderer.SgClientItemExtensions;
 import net.silentchaos512.gear.client.renderer.GearTridentSpecialRenderer;
 import net.silentchaos512.gear.client.renderer.entity.GearArrowRenderer;
@@ -80,6 +81,11 @@ public final class SgEntities {
             event.registerItem(
                     new SgClientItemExtensions(),
                     GearItemSets.TRIDENT.gearItem()
+            );
+            // First-person blocking without the sword-blocking rotation
+            event.registerItem(
+                    new GearShieldClientExtensions(),
+                    GearItemSets.SHIELD.gearItem()
             );
             // Equipped armor colors
             event.registerItem(

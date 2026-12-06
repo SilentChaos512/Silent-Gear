@@ -4,6 +4,7 @@ import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.model.*;
+import net.minecraft.client.renderer.item.properties.conditional.FishingRodCast;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
+import net.silentchaos512.gear.client.renderer.item.GearBrokenProperty;
 import net.silentchaos512.gear.client.setup.SgItemTintSources;
 import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.item.CraftingItems;
@@ -24,6 +26,7 @@ import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
@@ -291,6 +294,10 @@ public class ModItemModelProvider extends ItemModelGenerators {
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")
                 .tintedLayer(PartTypes.CORD, "bowstring_string")
+                // While cast, the line and hook are drawn by the fishing hook renderer instead (#970)
+                .withConditionalTextures(new FishingRodCast(), "_cast", Map.of(
+                        PartTypes.MAIN, "cast/main_generic_hc",
+                        PartTypes.CORD, "cast/bowstring_string"))
                 .generateModel(this.itemModelOutput, this.modelOutput);
     }
 
@@ -322,6 +329,11 @@ public class ModItemModelProvider extends ItemModelGenerators {
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")
                 .tintedLayer(PartTypes.BINDING, "binding_generic")
+                // Torn wings, like vanilla's broken elytra (#970)
+                .withConditionalTextures(GearBrokenProperty.INSTANCE, "_broken", Map.of(
+                        PartTypes.MAIN, "broken/main_generic_hc",
+                        PartTypes.NONE, "broken/_highlight",
+                        PartTypes.BINDING, "broken/binding_generic"))
                 .generateModel(this.itemModelOutput, this.modelOutput);
     }
 

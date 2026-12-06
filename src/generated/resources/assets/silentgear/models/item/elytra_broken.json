@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "silentgear:item/elytra/broken/main_generic_hc",
+    "layer1": "silentgear:item/elytra/broken/_highlight",
+    "layer2": "silentgear:item/elytra/broken/binding_generic"
+  }
+}

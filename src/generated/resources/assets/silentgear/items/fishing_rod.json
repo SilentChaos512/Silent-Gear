@@ -1,24 +1,50 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "silentgear:item/fishing_rod",
-    "tints": [
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:rod"
-      },
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:main"
-      },
-      {
-        "type": "minecraft:constant",
-        "value": -1
-      },
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:cord"
-      }
-    ]
+    "type": "minecraft:condition",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/fishing_rod",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:rod"
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:cord"
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/fishing_rod_cast",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:rod"
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:cord"
+        }
+      ]
+    },
+    "property": "minecraft:fishing_rod/cast"
   }
 }

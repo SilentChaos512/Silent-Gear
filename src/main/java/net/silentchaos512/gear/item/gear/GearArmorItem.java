@@ -20,6 +20,8 @@ import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.setup.SgAttributes;
 import net.silentchaos512.gear.setup.gear.GearProperties;
+import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
@@ -53,20 +55,31 @@ public class GearArmorItem extends BasicGearItem implements GearArmor {
         var primaryMaterial = construction.getMainTextureMaterialOrPlaceholder();
         if (primaryMaterial.isValid()) {
             var equippableInfo = primaryMaterial.get().getEquippableInfo();
+            // A material's own asset may have its colors baked in (like crimson steel). Parts blended from several
+            // materials use its compound asset instead, which is tinted with the blended color (#933).
+            boolean blended = isBlended(construction.getCoatingOrMainPart());
             gear.set(
                     DataComponents.EQUIPPABLE,
                     Equippable.builder(this.armorType.getSlot())
                             .setEquipSound(equippableInfo.equipSound())
-                            .setAsset(equippableInfo.assetId())
+                            .setAsset(blended ? equippableInfo.compoundAssetId() : equippableInfo.assetId())
                             .build()
             );
 
-            int color = GearArmorItem.getArmorColor(gear);
-            gear.set(
-                    DataComponents.DYED_COLOR,
-                    new DyedItemColor(color)
-            );
+            if (blended || equippableInfo.alwaysUseTint()) {
+                int color = GearArmorItem.getArmorColor(gear);
+                gear.set(
+                        DataComponents.DYED_COLOR,
+                        new DyedItemColor(color)
+                );
+            } else {
+                gear.remove(DataComponents.DYED_COLOR);
+            }
         }
+    }
+
+    private static boolean isBlended(@Nullable PartInstance part) {
+        return part != null && part.getMaterials().stream().map(MaterialInstance::getId).distinct().count() > 1;
     }
 
     @Override

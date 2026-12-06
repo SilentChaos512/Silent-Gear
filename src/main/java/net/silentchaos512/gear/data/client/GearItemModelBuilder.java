@@ -4,6 +4,8 @@ import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.model.*;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.silentchaos512.gear.api.item.GearItem;
@@ -48,6 +50,9 @@ public class GearItemModelBuilder {
     private final Map<PartType, Identifier> layers = new LinkedHashMap<>();
     private final Map<PartType, ItemTintSource> tints = new HashMap<>();
     private final Function<Integer, ModelTemplate> modelTemplateGetter;
+    private @org.jspecify.annotations.Nullable ConditionalItemModelProperty condition;
+    private String conditionSuffix = "";
+    private final Map<PartType, Identifier> conditionLayers = new HashMap<>();
 
     public GearItemModelBuilder(GearItemSet<? extends GearItem> itemSet, Function<Integer, ModelTemplate> modelTemplateGetter) {
         this.itemSet = itemSet;
@@ -80,30 +85,54 @@ public class GearItemModelBuilder {
         return this;
     }
 
+    /**
+     * Adds a second model, used while the condition is true (like a fishing rod being cast or gear being broken). It has
+     * the same layers and tints, but the given layers use other textures, relative to this gear type's texture folder.
+     */
+    public GearItemModelBuilder withConditionalTextures(ConditionalItemModelProperty condition, String modelSuffix, Map<? extends Supplier<PartType>, String> texturePaths) {
+        this.condition = condition;
+        this.conditionSuffix = modelSuffix;
+        texturePaths.forEach((partType, path) -> {
+            if (!this.layers.containsKey(partType.get())) {
+                throw new IllegalStateException("No " + partType.get() + " layer to replace in " + this.typeKey);
+            }
+            this.conditionLayers.put(partType.get(), texture(path));
+        });
+        return this;
+    }
+
+    private Identifier texture(String texturePath) {
+        return Identifier.fromNamespaceAndPath(this.typeKey.getNamespace(), "item/" + this.typeKey.getPath() + "/" + texturePath);
+    }
+
     public void generateModel(ItemModelOutput itemModelOutput, BiConsumer<Identifier, ModelInstance> modelOutput) {
-        var textureMapping = new TextureMapping();
+        if (this.layers.size() > TEXTURE_SLOTS.size()) {
+            throw new IllegalStateException("Too many layers for gear model");
+        }
         List<ItemTintSource> tintSourceList = new ArrayList<>();
+        for (PartType partType : this.layers.keySet()) {
+            tintSourceList.add(this.tints.getOrDefault(partType, ItemModelGenerators.BLANK_LAYER));
+        }
+        var tints = tintSourceList.toArray(new ItemTintSource[0]);
+        var modelTemplate = this.modelTemplateGetter.apply(this.layers.size() - 1);
+
+        Identifier modelKey = modelTemplate.create(this.itemSet.gearItem(), textureMapping(Map.of()), modelOutput);
+        ItemModel.Unbaked itemModel = ItemModelUtils.tintedModel(modelKey, tints);
+
+        if (this.condition != null) {
+            Identifier conditionModelKey = modelTemplate.create(ModelLocationUtils.getModelLocation(this.itemSet.gearItem(), this.conditionSuffix), textureMapping(this.conditionLayers), modelOutput);
+            itemModel = ItemModelUtils.conditional(this.condition, ItemModelUtils.tintedModel(conditionModelKey, tints), itemModel);
+        }
+        itemModelOutput.accept(this.itemSet.gearItem(), itemModel);
+    }
+
+    private TextureMapping textureMapping(Map<PartType, Identifier> replacements) {
+        var textureMapping = new TextureMapping();
         int i = 0;
         for (PartType partType : this.layers.keySet()) {
-            textureMapping.put(TEXTURE_SLOTS.get(i), new Material(this.layers.get(partType)));
-            tintSourceList.add(this.tints.getOrDefault(partType, ItemModelGenerators.BLANK_LAYER));
+            textureMapping.put(TEXTURE_SLOTS.get(i), new Material(replacements.getOrDefault(partType, this.layers.get(partType))));
             i += 1;
-            if (i >= TEXTURE_SLOTS.size()) {
-                throw new IllegalStateException("Too many layers for gear model");
-            }
         }
-        var modelTemplate = this.modelTemplateGetter.apply(this.layers.size() - 1);
-        Identifier modelKey = modelTemplate.create(
-                this.itemSet.gearItem(),
-                textureMapping,
-                modelOutput
-        );
-        itemModelOutput.accept(
-                this.itemSet.gearItem(),
-                ItemModelUtils.tintedModel(
-                        modelKey,
-                        tintSourceList.toArray(new ItemTintSource[0])
-                )
-        );
+        return textureMapping;
     }
 }

@@ -83,6 +83,20 @@ public class AbstractMaterialBookScreen extends Screen {
         return false;
     }
 
+    /**
+     * Height of the book texture, which is drawn 20 pixels below the top of the layout.
+     */
+    private static final int BOOK_HEIGHT = 179;
+    private static final int BOOK_TOP = 20;
+
+    /**
+     * The top of the book's layout, placed so the book itself is centered vertically like it already was horizontally
+     * (#896). Never above the screen.
+     */
+    protected int top() {
+        return Math.max(0, (this.height - BOOK_HEIGHT) / 2 - BOOK_TOP);
+    }
+
     @Override
     protected void init() {
         this.initTitleLabel();
@@ -94,7 +108,7 @@ public class AbstractMaterialBookScreen extends Screen {
         int width = this.font.width(this.title.getString());
         int height = this.font.lineHeight + PageElement.VERTICAL_PADDING;
         int x = this.width / 2 - width / 2;
-        int y = 10;
+        int y = top() + 10;
         this.addRenderableOnly(new StringWidget(x, y, width, height, this.title, this.font));
     }
 
@@ -104,7 +118,7 @@ public class AbstractMaterialBookScreen extends Screen {
         var leftPage = this.getLeftPage();
         if (leftPage != null) {
             int pageX = this.width / 2 - 130;
-            int pageY = 30;
+            int pageY = top() + 30;
             leftPage.init(componentAccess, font, pageX, pageY, this.leftPageIndex);
             addPageNumberLabel(pageX, pageY, this.leftPageIndex + 1);
         }
@@ -112,7 +126,7 @@ public class AbstractMaterialBookScreen extends Screen {
         var rightPage = this.getRightPage();
         if (rightPage != null) {
             int pageX = this.width / 2 + 10;
-            int pageY = 30;
+            int pageY = top() + 30;
             rightPage.init(componentAccess, font, pageX, pageY, this.leftPageIndex + 1);
             addPageNumberLabel(pageX, pageY, this.leftPageIndex + 2);
         }
@@ -131,23 +145,23 @@ public class AbstractMaterialBookScreen extends Screen {
         // Page Back
         if (this.leftPageIndex > 0) {
             var pageBackwardSprites = new WidgetSprites(PAGE_BACKWARD, PAGE_BACKWARD, PAGE_BACKWARD_HIGHLIGHTED);
-            this.addRenderableWidget(new TexturedButton(true, this.width / 2 - 140, 199, 23, 13, pageBackwardSprites, button -> this.onPageBackward()));
+            this.addRenderableWidget(new TexturedButton(true, this.width / 2 - 140, top() + 199, 23, 13, pageBackwardSprites, button -> this.onPageBackward()));
         }
         // Page Forward
         if (this.leftPageIndex < this.pages.size() - 2) {
             var pageForwardSprites = new WidgetSprites(PAGE_FORWARD, PAGE_FORWARD, PAGE_FORWARD_HIGHLIGHTED);
-            this.addRenderableWidget(new TexturedButton(true, this.width / 2 + 117, 199, 23, 13, pageForwardSprites, button -> this.onPageForward()));
+            this.addRenderableWidget(new TexturedButton(true, this.width / 2 + 117, top() + 199, 23, 13, pageForwardSprites, button -> this.onPageForward()));
         }
         // Page Return
         var pageReturnSprites = new WidgetSprites(PAGE_RETURN, PAGE_RETURN, PAGE_RETURN_HIGHLIGHTED);
-        this.addRenderableWidget(new TexturedButton(false, this.width / 2 - 140, 7, 23, 13, pageReturnSprites, button -> this.onPageReturn()));
+        this.addRenderableWidget(new TexturedButton(false, this.width / 2 - 140, top() + 7, 23, 13, pageReturnSprites, button -> this.onPageReturn()));
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         super.extractBackground(graphics, mouseX, mouseY, a);
         graphics.pose().pushMatrix();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, this.width / 2 - 140, 20, 0f, 0f, 280, 179, 512, 512);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, this.width / 2 - 140, top() + 20, 0f, 0f, 280, 179, 512, 512);
         graphics.pose().popMatrix();
     }
 

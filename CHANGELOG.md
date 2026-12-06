@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Refined Storage and other storage mods not giving back gear made from materials with a plain text name, like many data pack materials [#889]
 - A material or part with only one trait showing it at double its level in tooltips (like wool's Flexible II as Flexible IV), and gear with just one trait getting double its level [#738]
+- Fishing rods not changing when cast, broken elytra not showing torn wings, and shields not raising when blocking [#970]
+- Shields turning sideways in first person while blocking
+- Thrown Silent Gear tridents being invisible [#970, #1002]
+- The material book sticking to the top of the screen instead of being centered [#896]
+- Armor blended from crimson steel and other materials looking like pure crimson steel instead of showing the blended color [#933]
+
 
 ## [26.3-4.4.3] - 2026-12-06
 ### Changed

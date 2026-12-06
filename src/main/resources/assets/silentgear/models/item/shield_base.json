@@ -2,7 +2,8 @@
   "credit": "Made with Blockbench, with love from UnmovingJaveline",
   "texture_size": [64, 64],
   "textures": {
-    "0": "silentgear:item/shield_base"
+    "0": "silentgear:item/shield_base",
+    "particle": "silentgear:item/shield_base"
   },
   "elements": [
     {

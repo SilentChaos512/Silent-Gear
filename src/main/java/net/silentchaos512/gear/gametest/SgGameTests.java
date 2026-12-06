@@ -174,6 +174,7 @@ public final class SgGameTests {
     private static final String ELYTRA_TAKES_DAMAGE_WHILE_GLIDING = "elytra_takes_damage_while_gliding";
     private static final String SINGLE_TRAITS_KEEP_THEIR_LEVEL = "single_traits_keep_their_level";
     private static final String TRAIT_TAG_INGREDIENTS_RESOLVE = "trait_tag_ingredients_resolve";
+    private static final String BLENDED_ARMOR_USES_COMPOUND_ASSET = "blended_armor_uses_compound_asset";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -211,6 +212,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ELYTRA_TAKES_DAMAGE_WHILE_GLIDING, () -> SgGameTests::elytraTakesDamageWhileGliding);
         TEST_FUNCTIONS.register(SINGLE_TRAITS_KEEP_THEIR_LEVEL, () -> SgGameTests::singleTraitsKeepTheirLevel);
         TEST_FUNCTIONS.register(TRAIT_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::traitTagIngredientsResolve);
+        TEST_FUNCTIONS.register(BLENDED_ARMOR_USES_COMPOUND_ASSET, () -> SgGameTests::blendedArmorUsesCompoundAsset);
     }
 
     private SgGameTests() {}
@@ -262,6 +264,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ELYTRA_TAKES_DAMAGE_WHILE_GLIDING);
         registerFunctionTest(event, environment, SINGLE_TRAITS_KEEP_THEIR_LEVEL);
         registerFunctionTest(event, environment, TRAIT_TAG_INGREDIENTS_RESOLVE);
+        registerFunctionTest(event, environment, BLENDED_ARMOR_USES_COMPOUND_ASSET);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1867,5 +1870,41 @@ public final class SgGameTests {
             throw helper.assertionException("Greedy's item filter can't be read: %s", ex.getMessage());
         }
         helper.succeed();
+    }
+    /**
+     * #933: crimson steel armor has its own untinted look. Armor blended from crimson steel and other materials uses
+     * the material's tinted compound asset instead, so it shows the blended color.
+     */
+    private static void blendedArmorUsesCompoundAsset(GameTestHelper helper) {
+        var crimsonSteel = MaterialInstance.of(Const.Materials.CRIMSON_STEEL);
+        var iron = MaterialInstance.of(Const.Materials.IRON);
+        List<String> failures = new ArrayList<>();
+        checkArmorAsset(helper, List.of(crimsonSteel), net.silentchaos512.gear.item.equipment.SgEquipmentAssets.CRIMSON_STEEL, "Crimson steel helmet", failures);
+        checkArmorAsset(helper, List.of(crimsonSteel, iron), net.silentchaos512.gear.item.equipment.SgEquipmentAssets.GENERIC_NETHERITE, "Crimson steel and iron helmet", failures);
+        checkArmorAsset(helper, List.of(iron), net.silentchaos512.gear.item.equipment.SgEquipmentAssets.GENERIC_SHINY, "Iron helmet", failures);
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkArmorAsset(GameTestHelper helper, List<MaterialInstance> mainMaterials,
+                                        net.minecraft.resources.ResourceKey<net.minecraft.world.item.equipment.EquipmentAsset> expected,
+                                        String what, List<String> failures) {
+        var item = GearItemSets.HELMET.gearItem();
+        var partItem = PartTypes.MAIN.get().getCompoundPartItem(item.getGearType())
+                .orElseThrow(() -> helper.assertionException("No main part item for helmets"));
+        PartInstance main = PartInstance.from(partItem.create(mainMaterials));
+        if (main == null) {
+            throw helper.assertionException("Could not create a helmet main part from %s", mainMaterials);
+        }
+        ItemStack helmet = new ItemStack(item);
+        GearData.writeConstructionParts(helmet, List.of(main));
+        GearData.recalculateGearData(helmet, null);
+        var equippable = helmet.get(DataComponents.EQUIPPABLE);
+        var asset = equippable != null ? equippable.assetId().orElse(null) : null;
+        if (!expected.equals(asset)) {
+            failures.add(String.format("%s uses %s, expected %s", what, asset, expected.identifier()));
+        }
     }
 }
