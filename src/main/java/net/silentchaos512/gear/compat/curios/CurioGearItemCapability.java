@@ -25,6 +25,7 @@ import top.theillusivec4.curios.api.type.capability.ICurio;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -96,7 +97,14 @@ public class CurioGearItemCapability {
 
         @Override
         public Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext slotContext, UUID uuid) {
-            Multimap<Attribute, AttributeModifier> multimap = GearHelper.getAttributeModifiers(slotContext.identifier(), stack, HashMultimap.create(), false);
+            Multimap<Attribute, AttributeModifier> gearModifiers = GearHelper.getAttributeModifiers(slotContext.identifier(), stack, HashMultimap.create(), false);
+            // Curios gives each slot its own UUID. Mix it into every modifier UUID, so identical curios in different
+            // slots do not replace each other's modifiers (#786, #676).
+            Multimap<Attribute, AttributeModifier> multimap = HashMultimap.create();
+            gearModifiers.forEach((attribute, modifier) -> {
+                UUID id = UUID.nameUUIDFromBytes((modifier.getId() + "/" + uuid).getBytes(StandardCharsets.UTF_8));
+                multimap.put(attribute, new AttributeModifier(id, modifier.getName(), modifier.getAmount(), modifier.getOperation()));
+            });
             extraAttributes.accept(multimap);
             return multimap;
         }
@@ -116,12 +124,6 @@ public class CurioGearItemCapability {
         public int getLootingLevel(SlotContext slotContext, DamageSource source, LivingEntity target, int baseLooting) {
             // TODO: Add trait
             return 0;
-        }
-
-        @Nonnull
-        @Override
-        public DropRule getDropRule(SlotContext slotContext, DamageSource source, int lootingLevel, boolean recentlyHit) {
-            return DropRule.ALWAYS_KEEP;
         }
 
         @Override

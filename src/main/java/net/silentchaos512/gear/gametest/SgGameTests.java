@@ -569,7 +569,7 @@ public final class SgGameTests {
     /**
      * Replaces the gear's traits. Takes pairs of trait ID and level.
      */
-    private static void setTraits(ItemStack gear, Object... traitsAndLevels) {
+    static void setTraits(ItemStack gear, Object... traitsAndLevels) {
         ListTag traits = new ListTag();
         for (int i = 0; i < traitsAndLevels.length; i += 2) {
             CompoundTag trait = new CompoundTag();
@@ -606,7 +606,7 @@ public final class SgGameTests {
      * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
      * don't depend on random materials.
      */
-    private static ItemStack createGear(ICoreItem item) {
+    static ItemStack createGear(ICoreItem item) {
         return createGear(item, Const.Materials.IRON);
     }
 
