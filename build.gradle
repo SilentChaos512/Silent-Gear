@@ -91,6 +91,20 @@ minecraft {
             }
         }
 
+        gameTestServer {
+            workingDirectory project.file('run')
+            arg "-mixin.config=${mod_id}.mixins.json".toString()
+
+            property 'forge.logging.console.level', 'info'
+            property 'forge.enabledGameTestNamespaces', mod_id
+
+            mods {
+                silentgear {
+                    source sourceSets.main
+                }
+            }
+        }
+
         data {
             workingDirectory project.file('run')
 
