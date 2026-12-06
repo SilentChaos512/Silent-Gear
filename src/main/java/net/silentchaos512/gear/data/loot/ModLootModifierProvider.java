@@ -1,11 +1,8 @@
 package net.silentchaos512.gear.data.loot;
 
-import com.google.common.collect.ImmutableList;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.Util;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -55,13 +52,12 @@ public class ModLootModifierProvider extends GlobalLootModifierProvider {
                 new AddTableLootModifier(
                         Optional.of(Holder.direct(
                                 anyOfLootTables(
-                                        Util.make(() -> {
-                                            var builder = ImmutableList.<ResourceKey<LootTable>>builder()
-                                                    .add(entityLootTable("cow"))
-                                                    .add(entityLootTable("pig"));
-                                            BuiltInLootTables.SHEEP.asList().forEach(builder::add);
-                                            return builder.build();
-                                        })
+                                        // Sheep use one death loot table; the per-color tables are only wool sub-tables
+                                        List.of(
+                                                entityLootTable("cow"),
+                                                entityLootTable("pig"),
+                                                entityLootTable("sheep")
+                                        )
                                 )
                         )),
                         IGlobalLootModifier.DEFAULT_PRIORITY,

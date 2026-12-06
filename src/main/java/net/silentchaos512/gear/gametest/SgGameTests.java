@@ -160,6 +160,9 @@ public final class SgGameTests {
     private static final String SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW = "snow_walker_boots_walk_on_powder_snow";
     private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
     private static final String PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY = "parts_without_item_describe_safely";
+    private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
+    private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
+    private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -188,6 +191,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW, () -> SgGameTests::snowWalkerBootsWalkOnPowderSnow);
         TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
         TEST_FUNCTIONS.register(PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY, () -> SgGameTests::partsWithoutItemDescribeSafely);
+        TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
+        TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
+        TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
     }
 
     private SgGameTests() {}
@@ -230,6 +236,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW);
         registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
         registerFunctionTest(event, environment, PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY);
+        registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
+        registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
+        registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1517,6 +1526,104 @@ public final class SgGameTests {
         }
         if (count == 0) {
             throw helper.assertionException("No parts are registered");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #981: cows, pigs, and sheep killed by a player sometimes drop sinew (20% each), and other mobs never do.
+     */
+    private static void animalsDropSinew(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        List<String> failures = new ArrayList<>();
+        for (var type : List.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.ZOMBIE)) {
+            for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8))) {
+                old.discard();
+            }
+            int sinew = 0;
+            for (int i = 0; i < 40; ++i) {
+                var animal = helper.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
+                animal.hurtServer(level, level.damageSources().playerAttack(player), 1000f);
+            }
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8))) {
+                if (item.getItem().is(CraftingItems.SINEW.asItem())) sinew += item.getItem().getCount();
+            }
+            boolean shouldDrop = type != EntityTypes.ZOMBIE;
+            if (shouldDrop && sinew == 0) {
+                failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " killed by a player dropped no sinew");
+            } else if (!shouldDrop && sinew > 0) {
+                failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " dropped " + sinew + " sinew");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #938: a dispenser shears a sheep with Silent Gear shears and keeps them, like vanilla shears. Broken shears stay
+     * in the dispenser and do nothing.
+     */
+    private static void dispensersUseGearShears(GameTestHelper helper) {
+        ItemStack shears = createGear(helper, GearItemSets.SHEARS.gearItem());
+        ItemStack brokenShears = shears.copy();
+        brokenShears.setDamageValue(brokenShears.getMaxDamage() - 1);
+        if (!GearHelper.isBroken(brokenShears)) {
+            throw helper.assertionException("Could not make broken shears for the test");
+        }
+
+        var working = setUpShearingDispenser(helper, 0, shears);
+        var broken = setUpShearingDispenser(helper, 3, brokenShears);
+        helper.succeedWhen(() -> {
+            if (!working.sheep().isSheared()) {
+                throw helper.assertionException("The dispenser did not shear the sheep with Silent Gear shears");
+            }
+            if (!working.dispenser().getItem(0).is(GearItemSets.SHEARS.gearItem())) {
+                throw helper.assertionException("The dispenser lost its Silent Gear shears");
+            }
+            if (broken.sheep().isSheared()) {
+                throw helper.assertionException("Broken shears in a dispenser sheared a sheep");
+            }
+            if (!broken.dispenser().getItem(0).is(GearItemSets.SHEARS.gearItem())) {
+                throw helper.assertionException("The dispenser spat out its broken shears");
+            }
+        });
+    }
+
+    private record ShearingSetup(net.minecraft.world.level.block.entity.DispenserBlockEntity dispenser, net.minecraft.world.entity.animal.sheep.Sheep sheep) {}
+
+    private static ShearingSetup setUpShearingDispenser(GameTestHelper helper, int z, ItemStack shears) {
+        for (int x = 0; x < 3; ++x) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        }
+        BlockPos dispenserPos = new BlockPos(0, 1, z);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER, helper.getTestRotation().rotate(Direction.EAST));
+        var dispenser = helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class);
+        dispenser.setItem(0, shears);
+        var sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(1, 1, z));
+        helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
+        return new ShearingSetup(dispenser, sheep);
+    }
+
+    /**
+     * #893: leaves broken with Silent Gear shears drop the leaf block, as with vanilla shears.
+     */
+    private static void gearShearsHarvestLeaves(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack shears = createGear(helper, GearItemSets.SHEARS.gearItem());
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        List<String> failures = new ArrayList<>();
+        for (Block leaves : List.of(Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES)) {
+            var drops = Block.getDrops(leaves.defaultBlockState(), level, pos, null, player, shears);
+            if (drops.stream().noneMatch(stack -> stack.is(leaves.asItem()))) {
+                failures.add(BuiltInRegistries.BLOCK.getKey(leaves) + " dropped " + drops);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException("Leaves broken with Silent Gear shears: " + String.join("; ", failures));
         }
         helper.succeed();
     }

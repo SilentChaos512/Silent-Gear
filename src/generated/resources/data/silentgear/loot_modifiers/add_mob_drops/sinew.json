@@ -13,67 +13,7 @@
       },
       {
         "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/white"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/orange"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/magenta"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/light_blue"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/yellow"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/lime"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/pink"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/gray"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/light_gray"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/cyan"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/purple"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/blue"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/brown"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/green"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/red"
-      },
-      {
-        "type": "neoforge:loot_table_id",
-        "loot_table_id": "minecraft:entities/sheep/black"
+        "loot_table_id": "minecraft:entities/sheep"
       }
     ]
   },
