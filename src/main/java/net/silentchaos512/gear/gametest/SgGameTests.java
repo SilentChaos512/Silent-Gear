@@ -489,6 +489,7 @@ public final class SgGameTests {
                     .map(grade -> MaterialInstance.of(Const.Materials.IRON, grade.copyWithGrade(new ItemStack(Items.IRON_INGOT))))
                     .toList());
             List<MaterialGrade> before = sortedGrades(part);
+            List<MaterialGrade> beforeItems = itemGrades(part);
 
             for (int attempt = 0; attempt < 20; ++attempt) {
                 grader.setItem(0, part.copy());
@@ -506,8 +507,10 @@ public final class SgGameTests {
                         graded = grader.getItem(slot);
                     }
                 }
-                if (!sortedGrades(part).equals(before)) {
-                    throw new GameTestAssertException("Grading a copy of a part changed the grades of the original to " + sortedGrades(part));
+                if (!sortedGrades(part).equals(before) || !itemGrades(part).equals(beforeItems)) {
+                    // #830: grading wrote the new grade into the material shared by every copy of the part. Once that
+                    // material looked like a MAX one, grading removed a real MAX material instead.
+                    throw new GameTestAssertException("Grading a copy of a part changed the grades of the original to " + sortedGrades(part) + ", items " + itemGrades(part));
                 }
                 if (graded.isEmpty()) {
                     // Rolled a grade no higher than the current one, so nothing changed
@@ -525,6 +528,13 @@ public final class SgGameTests {
             Config.Common.graderCanGradeParts.set(oldConfig);
         }
         helper.succeed();
+    }
+
+    private static List<MaterialGrade> itemGrades(ItemStack part) {
+        List<MaterialInstance> materials = part.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
+        return materials.stream()
+                .map(m -> m.getItem().getOrDefault(SgDataComponents.MATERIAL_GRADE, MaterialGrade.NONE))
+                .toList();
     }
 
     private static List<MaterialGrade> sortedGrades(ItemStack part) {

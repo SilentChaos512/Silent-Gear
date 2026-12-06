@@ -160,8 +160,10 @@ public class GraderBlockEntity extends SgContainerBlockEntity {
                 // Assign grade, replace part and move to output slot
                 ItemStack stack = input.split(1);
 
-                data.remove(lowestMaterial);
-                var materialStack = lowestMaterial.getItem();
+                // Remove this exact material, not the first one equal to it. And grade a copy of its item: the
+                // material is shared by every copy of the part, so changing its item would change the original too.
+                data.remove(indexOfInstance(data, lowestMaterial));
+                var materialStack = lowestMaterial.getItem().copy();
                 targetGrade.setGradeOnStack(materialStack);
                 data.add(MaterialInstance.of(lowestMaterial.get(), materialStack));
                 // Make sure the highest graded material is first
@@ -180,6 +182,15 @@ public class GraderBlockEntity extends SgContainerBlockEntity {
             return true;
         }
         return false;
+    }
+
+    private static int indexOfInstance(List<MaterialInstance> list, MaterialInstance material) {
+        for (int i = 0; i < list.size(); ++i) {
+            if (list.get(i) == material) {
+                return i;
+            }
+        }
+        throw new IllegalStateException("Material is not in the list");
     }
 
     public static boolean canGrade(ItemStack stack) {

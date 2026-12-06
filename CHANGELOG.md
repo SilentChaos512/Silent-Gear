@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Materials with `can_salvage` set to false (such as barrier) still being returned by the salvager [#931]
 - The saw only breaking one block of some trees, like cherry trees with wide branches. It now follows every log connected to the one you break, including diagonally [#835]
 - Hammers and excavators breaking blocks around whatever the player was looking at instead of the block being mined. This broke the wrong blocks in VR (Vivecraft), and blocks broken by other mods' area mining started new 3x3 areas, which could crash the game [#875, #650]
+- The material grader sometimes lowering a part's grades when grading parts was enabled. Grading changed the materials shared by every copy of the part, so a later grade could replace a MAX material instead of the lowest one [#830]
 
 ## [1.21.1-4.2.4] - 2026-12-05
 ### Changed
