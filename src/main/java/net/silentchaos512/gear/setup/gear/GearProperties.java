@@ -202,6 +202,27 @@ public class GearProperties {
                             .affectedBySynergy(false)
             )
     );
+    /**
+     * Changes the extra damage from enchantments like Sharpness and Smite by a fraction (-0.25 is 25% less). Fast
+     * weapons like daggers use this to keep flat enchantment bonuses from scaling with their attack speed.
+     */
+    public static final Supplier<NumberProperty> ENCHANTMENT_DAMAGE = REGISTRAR.register(
+            "enchantment_damage",
+            () -> new NumberProperty(
+                    NumberProperty.Operation.AVERAGE,
+                    NumberProperty.DisplayFormat.PERCENTAGE,
+                    false,
+                    new GearProperty.Builder<>(0f, 0f, -1f, 10f)
+                            .group(GearPropertyGroups.ATTACK)
+                            .affectedByGrades(false)
+                            .affectedBySynergy(false)
+            ) {
+                @Override
+                public boolean isHidden(NumberPropertyValue value, GearTooltipFlag flag) {
+                    return super.isHidden(value, flag) || value.value() == 0f;
+                }
+            }
+    );
     public static final Supplier<NumberProperty> MAGIC_DAMAGE = REGISTRAR.register(
             "magic_damage",
             () -> new NumberProperty(

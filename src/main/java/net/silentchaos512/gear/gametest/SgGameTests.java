@@ -1651,4 +1651,59 @@ public final class SgGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * Daggers and knives get less extra damage from enchantments, set by the enchantment_damage property.
+     */
+    @GameTest(template = EMPTY)
+    public static void fastWeaponsScaleEnchantmentDamage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var enchantments = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player"), false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie);
+        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 1, 1));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        java.lang.reflect.Method getEnchantedDamage;
+        try {
+            getEnchantedDamage = ServerPlayer.class.getDeclaredMethod("getEnchantedDamage", net.minecraft.world.entity.Entity.class, float.class, net.minecraft.world.damagesource.DamageSource.class);
+            getEnchantedDamage.setAccessible(true);
+        } catch (NoSuchMethodException e) {
+            throw new GameTestAssertException("ServerPlayer#getEnchantedDamage not found: " + e);
+        }
+
+        // weapon, enchantment, target, expected bonus over 4 damage
+        record Case(ItemStack weapon, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> enchantment, net.minecraft.world.entity.LivingEntity target, float expectedBonus) {}
+        List<Case> cases = List.of(
+                new Case(new ItemStack(Items.IRON_SWORD), Enchantments.SHARPNESS, pig, 3f),
+                new Case(createGear(GearItemSets.SWORD.gearItem()), Enchantments.SHARPNESS, pig, 3f),
+                new Case(createGear(GearItemSets.DAGGER.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.57f),
+                new Case(createGear(GearItemSets.KNIFE.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.67f),
+                new Case(createGear(GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, zombie, 12.5f * 0.57f),
+                new Case(createGear(GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, pig, 0f)
+        );
+        List<String> failures = new ArrayList<>();
+        for (Case c : cases) {
+            c.weapon().enchant(enchantments.getHolderOrThrow(c.enchantment()), 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, c.weapon());
+            float damage;
+            try {
+                damage = (float) getEnchantedDamage.invoke(player, c.target(), 4f, player.damageSources().playerAttack(player));
+            } catch (ReflectiveOperationException e) {
+                throw new GameTestAssertException("Couldn't call getEnchantedDamage: " + e);
+            }
+            float bonus = damage - 4f;
+            if (Math.abs(bonus - c.expectedBonus()) > 0.01f) {
+                failures.add(String.format("%s with %s V against %s: bonus %.2f, expected %.2f",
+                        BuiltInRegistries.ITEM.getKey(c.weapon().getItem()), c.enchantment().location().getPath(),
+                        c.target().getType().toShortString(), bonus, c.expectedBonus()));
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
 }

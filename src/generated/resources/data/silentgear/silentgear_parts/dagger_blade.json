@@ -30,6 +30,10 @@
       "operation": "ADD",
       "value": 2.8
     },
+    "enchantment_damage": {
+      "operation": "ADD",
+      "value": -0.43
+    },
     "repair_efficiency": 2.0
   }
 }

@@ -120,6 +120,23 @@ public final class GearHelper {
         return true;
     }
 
+    /**
+     * Scales the part of an attack's damage that comes from enchantments, using the weapon's
+     * {@link GearProperties#ENCHANTMENT_DAMAGE} property.
+     *
+     * @param weapon          The attacking item
+     * @param baseDamage      Damage before enchantments
+     * @param enchantedDamage Damage after enchantments
+     * @return The new enchanted damage
+     */
+    public static float scaleEnchantedDamage(ItemStack weapon, float baseDamage, float enchantedDamage) {
+        if (!(weapon.getItem() instanceof GearItem) || enchantedDamage <= baseDamage) {
+            return enchantedDamage;
+        }
+        float scale = 1f + GearData.getProperties(weapon).getNumber(GearProperties.ENCHANTMENT_DAMAGE);
+        return baseDamage + (enchantedDamage - baseDamage) * Math.max(scale, 0f);
+    }
+
     //region Attribute modifiers
 
     public static float getAttackDamageModifier(ItemStack stack) {

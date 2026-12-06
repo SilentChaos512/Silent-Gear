@@ -7,6 +7,7 @@
     "MixinGrindstoneMenu",
     "MixinItemEntity",
     "MixinPowderSnowBlock",
-    "MixinRepairItemRecipe"
+    "MixinRepairItemRecipe",
+    "MixinServerPlayer"
   ]
 }

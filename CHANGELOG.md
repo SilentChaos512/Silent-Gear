@@ -5,6 +5,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- Daggers and knives get less extra damage from enchantments like Sharpness and Smite (43% less for daggers, 33% for knives), so their faster attacks don't multiply the flat bonus. This is the new `enchantment_damage` gear property, which parts can set
 - Rings, bracelets, and necklaces in Curios slots now drop on death like other curios, instead of always staying on the player [#1015]
 - The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #976]
 - The saw can now chop down huge red and brown mushrooms [#685]
