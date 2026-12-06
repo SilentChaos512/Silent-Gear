@@ -173,6 +173,7 @@ public final class SgGameTests {
     private static final String GEAR_NAMES_SURVIVE_NETWORK_SYNC = "gear_names_survive_network_sync";
     private static final String ELYTRA_TAKES_DAMAGE_WHILE_GLIDING = "elytra_takes_damage_while_gliding";
     private static final String SINGLE_TRAITS_KEEP_THEIR_LEVEL = "single_traits_keep_their_level";
+    private static final String TRAIT_TAG_INGREDIENTS_RESOLVE = "trait_tag_ingredients_resolve";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -209,6 +210,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(GEAR_NAMES_SURVIVE_NETWORK_SYNC, () -> SgGameTests::gearNamesSurviveNetworkSync);
         TEST_FUNCTIONS.register(ELYTRA_TAKES_DAMAGE_WHILE_GLIDING, () -> SgGameTests::elytraTakesDamageWhileGliding);
         TEST_FUNCTIONS.register(SINGLE_TRAITS_KEEP_THEIR_LEVEL, () -> SgGameTests::singleTraitsKeepTheirLevel);
+        TEST_FUNCTIONS.register(TRAIT_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::traitTagIngredientsResolve);
     }
 
     private SgGameTests() {}
@@ -259,6 +261,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, GEAR_NAMES_SURVIVE_NETWORK_SYNC);
         registerFunctionTest(event, environment, ELYTRA_TAKES_DAMAGE_WHILE_GLIDING);
         registerFunctionTest(event, environment, SINGLE_TRAITS_KEEP_THEIR_LEVEL);
+        registerFunctionTest(event, environment, TRAIT_TAG_INGREDIENTS_RESOLVE);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1835,5 +1838,34 @@ public final class SgGameTests {
         if (level != expected) {
             failures.add(String.format("%s gives %s level %d, expected %d", what, trait.getId(), level, expected));
         }
+    }
+    /**
+     * #932: the Greedy trait's item tag couldn't be read on dedicated servers ("can't be dereferenced during
+     * construction"), crashing the player tick. Traits are loaded by the same manager as materials (#957, #980).
+     */
+    private static void traitTagIngredientsResolve(GameTestHelper helper) {
+        var magnet = Const.Traits.GREEDY.get().getEffects().stream()
+                .filter(e -> e instanceof net.silentchaos512.gear.gear.trait.effect.ItemMagnetTraitEffect)
+                .findFirst()
+                .orElseThrow(() -> helper.assertionException("Greedy has no item magnet effect"));
+        Optional<?> affectedItems;
+        try {
+            Field field = magnet.getClass().getDeclaredField("affectedItems");
+            field.setAccessible(true);
+            affectedItems = (Optional<?>) field.get(magnet);
+        } catch (ReflectiveOperationException ex) {
+            throw helper.assertionException("Could not read Greedy's item filter: %s", ex);
+        }
+        if (affectedItems.isEmpty() || !(affectedItems.get() instanceof Ingredient ingredient)) {
+            throw helper.assertionException("Greedy has no item filter");
+        }
+        try {
+            // Reading the tag's contents is what crashed (HolderSet.size)
+            ingredient.items().count();
+            ingredient.test(new ItemStack(Items.IRON_INGOT));
+        } catch (RuntimeException ex) {
+            throw helper.assertionException("Greedy's item filter can't be read: %s", ex.getMessage());
+        }
+        helper.succeed();
     }
 }
