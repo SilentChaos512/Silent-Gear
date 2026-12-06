@@ -961,7 +961,7 @@
   "property.silentgear.swing_animation": "Animação de Balanço",
   "property.silentgear.traits": "Traços",
   "property.silentgear.traits.displayWithDescription": "%1$s§r§7: %2$s",
-  "silentgear.configuration.allow_enchanted_effect": "Permitir Efeito Encantado",
+  "silentgear.configuration.enchanted_glint": "Permitir Efeito Encantado",
   "silentgear.configuration.allow_enchanting": "Permitir Encantamento",
   "silentgear.configuration.anvil_effectiveness": "Eficácia da Bigorna",
   "silentgear.configuration.aoe_tool": "Ferramenta de AOE",

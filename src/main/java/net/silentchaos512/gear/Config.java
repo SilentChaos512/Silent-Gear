@@ -352,7 +352,7 @@ public final class Config {
 
             allowEnchantedEffect = builder
                     .comment("Allow enchanted gear items to have the 'enchanted glint' effect. Set to 'false' to disable the effect.")
-                    .define("gear.allow_enchanted_effect", true);
+                    .define("gear.enchanted_glint", true);
 
             showMaterialTooltips = builder
                     .comment("Show SGear Material tooltips on items that can be used as materials.")

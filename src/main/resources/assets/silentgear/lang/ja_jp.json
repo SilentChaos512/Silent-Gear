@@ -249,7 +249,7 @@
   "command.silentgear.traits.list.total": "合計: %s トレイト",
   "command.silentgear.help.random.title": "Silent Gear ランダムコマンド:",
   "command.silentgear.help.random.give": "プレイヤーにランダムなギアを付与",
-  "silentgear.configuration.allow_enchanted_effect": "エンチャント効果の許可",
+  "silentgear.configuration.enchanted_glint": "エンチャント効果の許可",
   "silentgear.configuration.break_down_parts_with_gear": "ギアで部品を分解する",
   "silentgear.configuration.allow_enchanting": "エンチャントの許可",
   "silentgear.configuration.anvil_effectiveness": "金床効率",

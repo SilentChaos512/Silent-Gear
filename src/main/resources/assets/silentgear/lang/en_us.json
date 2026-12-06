@@ -973,7 +973,7 @@
   "property.silentgear.traits": "Traits",
   "property.silentgear.traits.displayWithDescription": "%1$s§r§7: %2$s",
   "silentgear.configuration.allow_conversion_recipes": "Allow Conversion Recipes",
-  "silentgear.configuration.allow_enchanted_effect": "Allow Enchanted Effect",
+  "silentgear.configuration.enchanted_glint": "Allow Enchanted Effect",
   "silentgear.configuration.allow_enchanting": "Allow Enchanting",
   "silentgear.configuration.anvil_effectiveness": "Anvil Effectiveness",
   "silentgear.configuration.aoe_tool": "AOE Tool",
