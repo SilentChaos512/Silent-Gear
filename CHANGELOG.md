@@ -4,6 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Broken tools, weapons, and armor now look broken, like broken elytra. Tridents and spears show it on their icon only
+
 ### Fixed
 - Refined Storage and other storage mods not giving back gear made from materials with a plain text name, like many data pack materials [#889]
 - A material or part with only one trait showing it at double its level in tooltips (like wool's Flexible II as Flexible IV), and gear with just one trait getting double its level [#738]

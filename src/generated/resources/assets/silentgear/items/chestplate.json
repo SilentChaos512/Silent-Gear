@@ -1,16 +1,34 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "silentgear:item/chestplate",
-    "tints": [
-      {
-        "type": "silentgear:gear_part",
-        "part_type": "silentgear:main"
-      },
-      {
-        "type": "minecraft:constant",
-        "value": -1
-      }
-    ]
+    "type": "minecraft:condition",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/chestplate",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/chestplate_broken",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        }
+      ]
+    },
+    "property": "silentgear:broken"
   }
 }

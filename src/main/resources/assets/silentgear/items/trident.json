@@ -4,22 +4,44 @@
     "cases": [
       {
         "model": {
-          "type": "minecraft:model",
-          "model": "silentgear:item/trident_icon",
-          "tints": [
-            {
-              "type": "silentgear:gear_part",
-              "part_type": "silentgear:rod"
-            },
-            {
-              "type": "silentgear:gear_part",
-              "part_type": "silentgear:main"
-            },
-            {
-              "type": "minecraft:constant",
-              "value": -1
-            }
-          ]
+          "type": "minecraft:condition",
+          "property": "silentgear:broken",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/trident_icon_broken",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/trident_icon",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          }
         },
         "when": [
           "gui",
@@ -47,10 +69,28 @@
       },
       "property": "minecraft:using_item",
       "transformation": {
-        "left_rotation": [0.0, 0.0, 0.0, 1.0],
-        "right_rotation": [0.0, 0.0, 0.0, 1.0],
-        "scale": [1.0, -1.0, -1.0],
-        "translation": [0.0, 0.0, 0.0]
+        "left_rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "right_rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          -1.0,
+          -1.0
+        ],
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
       }
     },
     "property": "minecraft:display_context"

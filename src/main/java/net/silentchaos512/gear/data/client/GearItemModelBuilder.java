@@ -10,6 +10,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.part.PartType;
+import net.silentchaos512.gear.client.renderer.item.GearBrokenProperty;
 import net.silentchaos512.gear.client.setup.SgItemTintSources;
 import net.silentchaos512.gear.item.GearItemSet;
 import net.silentchaos512.gear.setup.SgRegistries;
@@ -50,9 +51,9 @@ public class GearItemModelBuilder {
     private final Map<PartType, Identifier> layers = new LinkedHashMap<>();
     private final Map<PartType, ItemTintSource> tints = new HashMap<>();
     private final Function<Integer, ModelTemplate> modelTemplateGetter;
-    private @org.jspecify.annotations.Nullable ConditionalItemModelProperty condition;
-    private String conditionSuffix = "";
-    private final Map<PartType, Identifier> conditionLayers = new HashMap<>();
+    private final List<ConditionalTextures> conditions = new ArrayList<>();
+
+    private record ConditionalTextures(ConditionalItemModelProperty condition, String modelSuffix, Map<PartType, Identifier> layers) {}
 
     public GearItemModelBuilder(GearItemSet<? extends GearItem> itemSet, Function<Integer, ModelTemplate> modelTemplateGetter) {
         this.itemSet = itemSet;
@@ -86,19 +87,27 @@ public class GearItemModelBuilder {
     }
 
     /**
-     * Adds a second model, used while the condition is true (like a fishing rod being cast or gear being broken). It has
+     * Adds another model, used while the condition is true (like a fishing rod being cast or gear being broken). It has
      * the same layers and tints, but the given layers use other textures, relative to this gear type's texture folder.
+     * Conditions added later take priority over earlier ones.
      */
     public GearItemModelBuilder withConditionalTextures(ConditionalItemModelProperty condition, String modelSuffix, Map<? extends Supplier<PartType>, String> texturePaths) {
-        this.condition = condition;
-        this.conditionSuffix = modelSuffix;
+        Map<PartType, Identifier> conditionLayers = new HashMap<>();
         texturePaths.forEach((partType, path) -> {
             if (!this.layers.containsKey(partType.get())) {
                 throw new IllegalStateException("No " + partType.get() + " layer to replace in " + this.typeKey);
             }
-            this.conditionLayers.put(partType.get(), texture(path));
+            conditionLayers.put(partType.get(), texture(path));
         });
+        this.conditions.add(new ConditionalTextures(condition, modelSuffix, conditionLayers));
         return this;
+    }
+
+    /**
+     * Shows the textures in this gear type's "broken" folder while the gear is broken.
+     */
+    public GearItemModelBuilder withBrokenTextures(Map<? extends Supplier<PartType>, String> texturePaths) {
+        return withConditionalTextures(GearBrokenProperty.INSTANCE, "_broken", texturePaths);
     }
 
     private Identifier texture(String texturePath) {
@@ -119,9 +128,9 @@ public class GearItemModelBuilder {
         Identifier modelKey = modelTemplate.create(this.itemSet.gearItem(), textureMapping(Map.of()), modelOutput);
         ItemModel.Unbaked itemModel = ItemModelUtils.tintedModel(modelKey, tints);
 
-        if (this.condition != null) {
-            Identifier conditionModelKey = modelTemplate.create(ModelLocationUtils.getModelLocation(this.itemSet.gearItem(), this.conditionSuffix), textureMapping(this.conditionLayers), modelOutput);
-            itemModel = ItemModelUtils.conditional(this.condition, ItemModelUtils.tintedModel(conditionModelKey, tints), itemModel);
+        for (ConditionalTextures conditional : this.conditions) {
+            Identifier conditionModelKey = modelTemplate.create(ModelLocationUtils.getModelLocation(this.itemSet.gearItem(), conditional.modelSuffix()), textureMapping(conditional.layers()), modelOutput);
+            itemModel = ItemModelUtils.conditional(conditional.condition(), ItemModelUtils.tintedModel(conditionModelKey, tints), itemModel);
         }
         itemModelOutput.accept(this.itemSet.gearItem(), itemModel);
     }

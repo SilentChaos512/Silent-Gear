@@ -4,22 +4,44 @@
     "cases": [
       {
         "model": {
-          "type": "minecraft:model",
-          "model": "silentgear:item/spear",
-          "tints": [
-            {
-              "type": "silentgear:gear_part",
-              "part_type": "silentgear:rod"
-            },
-            {
-              "type": "silentgear:gear_part",
-              "part_type": "silentgear:main"
-            },
-            {
-              "type": "minecraft:constant",
-              "value": -1
-            }
-          ]
+          "type": "minecraft:condition",
+          "property": "silentgear:broken",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/spear_broken",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "silentgear:item/spear",
+            "tints": [
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:rod"
+              },
+              {
+                "type": "silentgear:gear_part",
+                "part_type": "silentgear:main"
+              },
+              {
+                "type": "minecraft:constant",
+                "value": -1
+              }
+            ]
+          }
         },
         "when": [
           "gui",

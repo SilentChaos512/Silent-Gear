@@ -1,0 +1,8 @@
+{
+  "parent": "silentgear:item/trident_icon",
+  "textures": {
+    "layer0": "silentgear:item/trident/rod_generic_lc",
+    "layer1": "silentgear:item/trident/broken/main_generic_lc",
+    "layer2": "silentgear:item/trident/broken/_highlight"
+  }
+}

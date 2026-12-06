@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "silentgear:item/mace/rod_generic_lc",
+    "layer1": "silentgear:item/mace/broken/main_generic_hc",
+    "layer2": "silentgear:item/mace/broken/_highlight"
+  }
+}

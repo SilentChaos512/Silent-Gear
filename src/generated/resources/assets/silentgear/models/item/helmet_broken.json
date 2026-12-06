@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "silentgear:item/helmet/broken/main_generic_hc",
+    "layer1": "silentgear:item/helmet/broken/_highlight"
+  }
+}
