@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.3-4.4.4] - 2026-12-06
 ### Changed
 - Broken tools, weapons, and armor now look broken, like broken elytra. Tridents and spears show it on their icon only
 - Enchanted gear now has the enchantment glint by default, for everyone. The client config option is now `enchanted_glint` (it replaces `allow_enchanted_effect`) and can still turn the glint off [#89]
