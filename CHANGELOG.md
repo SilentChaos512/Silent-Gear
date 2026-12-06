@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rings, bracelets, and necklaces in Curios slots now drop on death like other curios, instead of always staying on the player [#1015]
 - The saw can now chop down huge red and brown mushrooms [#685]
 - The saw no longer uses recursion to break trees, so very large trees can't cause a stack overflow
+- Hammers and excavators now outline every block they will break, not only the targeted block
 ### Fixed
 - Hoppers, pipes, and other mods not being able to insert into or extract from Silent Gear machines [#976]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
