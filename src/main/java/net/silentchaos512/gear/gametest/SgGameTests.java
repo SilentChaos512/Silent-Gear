@@ -10,7 +10,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -285,6 +299,83 @@ public final class SgGameTests {
             throw new GameTestAssertException("Not a part: " + partItem);
         }
         return SalvagingRecipe.salvage(part);
+    }
+
+    /**
+     * #650, #875: a hammer must break the 3x3 area around the block being mined, on the face the player mined it from.
+     * It used to center the area on whatever block the player's eyes were looking at, so blocks broken by other mods
+     * (like Excavation, which recursed until the game crashed) or by players in VR (where you mine with your hand, not
+     * your eyes) broke the wrong blocks.
+     */
+    @GameTest(template = EMPTY)
+    public static void hammerBreaksAroundTheMinedBlock(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Not added to the player list, but able to receive packets
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "test-mock-player"));
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        new ServerGamePacketListenerImpl(level.getServer(), connection, player);
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack hammer = createGear(SgItems.HAMMER.get(), Const.Materials.DIAMOND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+
+        // Two 3x3 stone walls facing north, high above the test area and away from other tests' blocks. The player looks at the center of wall A.
+        BlockPos base = helper.absolutePos(new BlockPos(1, 2, 1)).above(100);
+        BlockPos centerA = base.offset(1, 1, 4);
+        BlockPos centerB = base.offset(7, 1, 4);
+        player.moveTo(centerA.getX() + 0.5, centerA.getY() + 0.5 - player.getEyeHeight(), base.getZ() + 0.5, 0f, 0f);
+
+        List<String> failures = new ArrayList<>();
+        try {
+            // Mined normally: the area around the block being looked at
+            buildWalls(level, centerA, centerB);
+            ForgeHooks.onLeftClickBlock(player, centerA, Direction.NORTH, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+            player.gameMode.destroyBlock(centerA);
+            checkWall(level, centerA, 0, "wall A after mining its center", failures);
+            checkWall(level, centerB, 9, "wall B after mining the center of wall A", failures);
+
+            // Broken by another mod, without the player mining it: only that block
+            buildWalls(level, centerA, centerB);
+            player.gameMode.destroyBlock(centerB);
+            checkWall(level, centerA, 9, "wall A after another mod broke the center of wall B", failures);
+            checkWall(level, centerB, 8, "wall B after another mod broke its center", failures);
+
+            // Mined while looking somewhere else (VR): the area around the block being mined
+            buildWalls(level, centerA, centerB);
+            ForgeHooks.onLeftClickBlock(player, centerB, Direction.NORTH, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+            player.gameMode.destroyBlock(centerB);
+            checkWall(level, centerA, 9, "wall A after mining the center of wall B", failures);
+            checkWall(level, centerB, 0, "wall B after mining its center", failures);
+        } finally {
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-1, -1, 0), base.offset(10, 4, 6))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException("Hammer broke the wrong blocks: " + String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void buildWalls(ServerLevel level, BlockPos... centers) {
+        for (BlockPos center : centers) {
+            for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, 0), center.offset(1, 1, 0))) {
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    private static void checkWall(ServerLevel level, BlockPos center, int expectedStone, String what, List<String> failures) {
+        int stone = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, 0), center.offset(1, 1, 0))) {
+            if (level.getBlockState(pos).is(Blocks.STONE)) {
+                ++stone;
+            }
+        }
+        if (stone != expectedStone) {
+            failures.add(what + " has " + stone + " stone, expected " + expectedStone);
+        }
     }
 
     /**

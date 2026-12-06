@@ -5,6 +5,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- Hammers and excavators mining around the block the player's eyes were looking at instead of the block being mined. This broke the wrong blocks in VR, and blocks broken by other mods' area mining (like Ensorcellation's Excavation) started new areas, which recursed until the game crashed [#650]
 - Salvager needing every output slot to be empty before salvaging the next item. Results now stack with matching items, and it waits for room instead of destroying results that don't fit [#612]
 - Salvaging parts giving back materials that can't be salvaged (`can_salvage` set to false) [#931]
 - Gear with a red card stopping at 1 durability and never counting as broken, so it kept working at full strength forever. It now breaks like a vanilla item [#966]

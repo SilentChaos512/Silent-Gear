@@ -40,6 +40,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.Tags;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.GearApi;
@@ -47,8 +49,7 @@ import net.silentchaos512.gear.config.Config;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public interface IAoeTool {
     default int getAoeRadius(ItemStack stack) {
@@ -66,17 +67,25 @@ public interface IAoeTool {
     HitResult rayTraceBlocks(Level world, Player player);
 
     default List<BlockPos> getExtraBlocks(Level world, @Nullable BlockHitResult rt, Player player, ItemStack stack) {
+        if (rt == null || rt.getBlockPos() == null || rt.getDirection() == null)
+            return new ArrayList<>();
+        return getExtraBlocks(world, rt.getBlockPos(), rt.getDirection(), player, stack);
+    }
+
+    /**
+     * Gets the other blocks to break around the block at {@code pos}, which is being mined from the given face.
+     */
+    default List<BlockPos> getExtraBlocks(Level world, BlockPos pos, Direction face, Player player, ItemStack stack) {
         List<BlockPos> positions = new ArrayList<>();
 
-        if (player.isCrouching() || rt == null || rt.getBlockPos() == null || rt.getDirection() == null)
+        if (player.isCrouching())
             return positions;
 
-        BlockPos pos = rt.getBlockPos();
         BlockState state = world.getBlockState(pos);
 
         if (isEffectiveOnBlock(stack, state, player)) {
             Direction dir1, dir2;
-            switch (rt.getDirection().getAxis()) {
+            switch (face.getAxis()) {
                 case Y:
                     dir1 = Direction.SOUTH;
                     dir2 = Direction.EAST;
@@ -129,8 +138,45 @@ public interface IAoeTool {
      * Handles actual AOE block breaking. Call {@link #onBlockStartBreak(ItemStack, BlockPos,
      * Player)} inside the {@code onBlockStartBreak} method of the tool's item.
      */
+    @Mod.EventBusSubscriber(modid = SilentGear.MOD_ID)
     final class BreakHandler {
+        /**
+         * The block each player last started or continued mining, and the face they mined it from. Mining happens on
+         * the block and face the client sends, which is not always the block the player's eyes are looking at (such as
+         * in VR, where players mine with their hands).
+         */
+        private static final Map<Player, MinedFace> MINED_FACES = Collections.synchronizedMap(new WeakHashMap<>());
+
+        private record MinedFace(BlockPos pos, Direction face) {}
+
         private BreakHandler() {}
+
+        @SubscribeEvent
+        public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+            if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.ABORT && event.getFace() != null) {
+                MINED_FACES.put(event.getEntity(), new MinedFace(event.getPos().immutable(), event.getFace()));
+            }
+        }
+
+        /**
+         * Gets the face the player is mining the block at {@code pos} from, or null if the player is not mining that
+         * block (it is being broken by something else, like another mod's area mining).
+         */
+        @Nullable
+        static Direction getMinedFace(IAoeTool tool, Level level, Player player, BlockPos pos) {
+            MinedFace mined = MINED_FACES.get(player);
+            if (mined != null && mined.pos().equals(pos)) {
+                return mined.face();
+            }
+            // No mining info (should be rare). Fall back to the block the player is looking at.
+            HitResult hitResult = tool.rayTraceBlocks(level, player);
+            if (hitResult instanceof BlockHitResult blockHitResult
+                    && hitResult.getType() == HitResult.Type.BLOCK
+                    && blockHitResult.getBlockPos().equals(pos)) {
+                return blockHitResult.getDirection();
+            }
+            return null;
+        }
 
         public static boolean onBlockStartBreak(ItemStack tool, BlockPos pos, Player player) {
             Level world = player.getCommandSenderWorld();
@@ -138,13 +184,13 @@ public interface IAoeTool {
                 return false;
 
             IAoeTool item = (IAoeTool) tool.getItem();
-            HitResult rt = item.rayTraceBlocks(world, player);
+            // Only break extra blocks around the block the player is mining. Blocks broken by other mods (such as
+            // another mod's area mining) must not start a new area, or each break would start more (#650).
+            Direction side = getMinedFace(item, world, player, pos);
             BlockState stateOriginal = world.getBlockState(pos);
 
-            if (rt != null && rt.getType() == HitResult.Type.BLOCK && item.isEffectiveOnBlock(tool, stateOriginal, player)) {
-                BlockHitResult brt = (BlockHitResult) rt;
-                Direction side = brt.getDirection();
-                List<BlockPos> extraBlocks = item.getExtraBlocks(world, brt, player, tool);
+            if (side != null && item.isEffectiveOnBlock(tool, stateOriginal, player)) {
+                List<BlockPos> extraBlocks = item.getExtraBlocks(world, pos, side, player, tool);
 
                 for (BlockPos pos2 : extraBlocks) {
                     BlockState state = world.getBlockState(pos2);
@@ -170,7 +216,7 @@ public interface IAoeTool {
                     // TODO: Maybe add a config? Unfortunately, this code is called only on the server...
                     //world.playEvent(2001, pos, Block.getStateId(state)); // Playing for each block gets very loud
 
-                    ((ServerPlayer) player).connection.send(new ClientboundBlockUpdatePacket(world, pos));
+                    ((ServerPlayer) player).connection.send(new ClientboundBlockUpdatePacket(world, pos2));
                 }
             }
             return false;
