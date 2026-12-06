@@ -25,7 +25,17 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Items;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -43,6 +53,11 @@ import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
 import net.silentchaos512.gear.gear.material.MaterialManager;
+import net.silentchaos512.gear.api.traits.ITrait;
+import net.silentchaos512.gear.api.traits.TraitActionContext;
+import net.silentchaos512.gear.gear.trait.BlockPlacerTrait;
+import net.silentchaos512.gear.gear.trait.EnchantmentTrait;
+import net.silentchaos512.gear.gear.trait.TraitSerializers;
 import net.silentchaos512.gear.api.material.IMaterialInstance;
 import net.silentchaos512.gear.api.material.MaterialList;
 import net.silentchaos512.gear.block.salvager.SalvagerTileEntity;
@@ -376,6 +391,95 @@ public final class SgGameTests {
         if (stone != expectedStone) {
             failures.add(what + " has " + stone + " stone, expected " + expectedStone);
         }
+    }
+
+    /**
+     * #923: when two traits add the same enchantment, the higher level must win, whichever trait is applied first.
+     * Enchantments the player added are never changed.
+     */
+    @GameTest(template = EMPTY)
+    public static void traitEnchantmentsKeepTheHighestLevel(GameTestHelper helper) {
+        ITrait fireAspectI = enchantmentTrait("test_fire_aspect_1", 1);
+        ITrait fireAspectII = enchantmentTrait("test_fire_aspect_2", 2);
+        List<String> failures = new ArrayList<>();
+
+        for (List<ITrait> order : List.of(List.of(fireAspectI, fireAspectII), List.of(fireAspectII, fireAspectI))) {
+            ItemStack sword = createGear(SgItems.SWORD.get());
+            EnchantmentHelper.setEnchantments(Map.of(), sword);
+            order.forEach(trait -> trait.onRecalculatePost(new TraitActionContext(null, 1, sword)));
+            int level = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, sword);
+            if (level != 2) {
+                failures.add("Fire Aspect I and II traits applied in the order " + order.stream().map(t -> t.getId().getPath()).toList() + " gave level " + level);
+            }
+        }
+
+        ItemStack enchanted = createGear(SgItems.SWORD.get());
+        EnchantmentHelper.setEnchantments(Map.of(Enchantments.FIRE_ASPECT, 1), enchanted);
+        fireAspectII.onRecalculatePost(new TraitActionContext(null, 1, enchanted));
+        EnchantmentTrait.removeTraitEnchantments(enchanted);
+        if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, enchanted) != 1) {
+            failures.add("A trait replaced the player's own Fire Aspect I, which was then lost when trait enchantments were removed");
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static ITrait enchantmentTrait(String name, int fireAspectLevel) {
+        String json = "{\"type\": \"silentgear:enchantment\", \"max_level\": 1,"
+                + " \"name\": {\"text\": \"" + name + "\"}, \"description\": {\"text\": \"\"},"
+                + " \"enchantments\": {\"melee_weapon\": [{\"enchantment\": \"minecraft:fire_aspect\", \"level\": [" + fireAspectLevel + "]}]}}";
+        return TraitSerializers.deserialize(SilentGear.getId(name), GsonHelper.parse(json));
+    }
+
+    /**
+     * #844: Ignite places fire. Fire has no item, so placing it by using a fake block item did nothing.
+     */
+    @GameTest(template = EMPTY)
+    public static void ignitePlacesFire(GameTestHelper helper) {
+        if (!(TraitManager.get(Const.Traits.IGNITE.getId()) instanceof BlockPlacerTrait ignite)) {
+            throw new GameTestAssertException("Ignite should be a block placer trait");
+        }
+        BlockPos stone = new BlockPos(1, 2, 1);
+        helper.setBlock(stone, Blocks.STONE);
+        Player player = helper.makeMockSurvivalPlayer();
+        ItemStack pickaxe = createGear(SgItems.PICKAXE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+        BlockPos absolute = helper.absolutePos(stone);
+        UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false));
+        ignite.onItemUse(context, 1);
+        if (!helper.getBlockState(stone.above()).is(Blocks.FIRE)) {
+            throw new GameTestAssertException("Ignite should place fire on top of the stone, but placed " + helper.getBlockState(stone.above()));
+        }
+        helper.setBlock(stone.above(), Blocks.AIR);
+        helper.succeed();
+    }
+
+    /**
+     * #938: a dispenser with Silent Gear shears shears a sheep in front of it, like vanilla shears, instead of
+     * spitting the shears out.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void dispenserUsesSilentGearShears(GameTestHelper helper) {
+        BlockPos dispenserPos = new BlockPos(1, 2, 1);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        if (!(helper.getBlockEntity(dispenserPos) instanceof DispenserBlockEntity dispenser)) {
+            throw new GameTestAssertException("No dispenser block entity");
+        }
+        dispenser.setItem(0, createGear(SgItems.SHEARS.get()));
+        Sheep sheep = helper.spawnWithNoFreeWill(EntityType.SHEEP, dispenserPos.east());
+        helper.setBlock(dispenserPos.west(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            if (!sheep.isSheared()) {
+                throw new GameTestAssertException("The sheep was not sheared");
+            }
+            if (!dispenser.getItem(0).is(SgItems.SHEARS.get())) {
+                throw new GameTestAssertException("The shears should stay in the dispenser");
+            }
+        });
     }
 
     /**

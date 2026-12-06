@@ -16,7 +16,9 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraftforge.fml.event.lifecycle.*;
+import net.silentchaos512.gear.item.gear.GearShearsDispenseBehavior;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.silentchaos512.gear.client.ColorHandlers;
 import net.silentchaos512.gear.client.DebugOverlay;
@@ -103,6 +105,9 @@ class SideProxy implements IProxy {
 //        event.enqueueWork(GearVillages::init);
 
         Greetings.addMessage(SideProxy::detectDataLoadingFailure);
+
+        // Dispensers only know how to use vanilla shears (#938)
+        event.enqueueWork(() -> DispenserBlock.registerBehavior(SgItems.SHEARS.get(), new GearShearsDispenseBehavior()));
     }
 
     private static void registerCompostables() {

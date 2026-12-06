@@ -5,6 +5,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- Two traits adding the same enchantment applying whichever came first instead of the higher level [#923]
+- Ignite not placing fire [#844]
+- Dispensers spitting out Silent Gear shears instead of using them [#938]
 - Identical rings or bracelets not stacking their bonuses, with removing one removing both [#786, #676]
 - Curios always staying on the player on death. They now follow Curios' normal drop rules, so they drop or go to corpse mods [#1015]
 - Hammers and excavators mining around the block the player's eyes were looking at instead of the block being mined. This broke the wrong blocks in VR, and blocks broken by other mods' area mining (like Ensorcellation's Excavation) started new areas, which recursed until the game crashed [#650]

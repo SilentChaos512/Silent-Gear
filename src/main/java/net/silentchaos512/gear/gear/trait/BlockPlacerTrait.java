@@ -13,7 +13,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.ApiConst;
@@ -55,7 +58,10 @@ public class BlockPlacerTrait extends SimpleTrait {
         if (!world.isClientSide && (damageOnUse < 1 || stack.getDamageValue() < stack.getMaxDamage() - damageOnUse - 1)) {
             // Try place block, damage tool if successful
             ItemStack fakeBlockStack = new ItemStack(block);
-            InteractionResult result = fakeBlockStack.useOn(new FakeItemUseContext(context, fakeBlockStack));
+            // Blocks without an item (fire) cannot be placed by using an item (#844)
+            InteractionResult result = fakeBlockStack.isEmpty()
+                    ? placeWithoutItem(context)
+                    : fakeBlockStack.useOn(new FakeItemUseContext(context, fakeBlockStack));
             if (result.consumesAction()) {
                 if (damageOnUse > 0) {
                     GearHelper.attemptDamage(stack, damageOnUse, context.getPlayer(), context.getHand());
@@ -75,6 +81,27 @@ public class BlockPlacerTrait extends SimpleTrait {
             PhantomLight.spawnParticle(world, pos.relative(context.getClickedFace()), SilentGear.RANDOM_SOURCE);
         }
 
+        return InteractionResult.SUCCESS;
+    }
+
+    private InteractionResult placeWithoutItem(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
+        BlockState state;
+        if (block instanceof BaseFireBlock) {
+            // Same checks as flint and steel
+            if (!BaseFireBlock.canBePlacedAt(level, pos, context.getHorizontalDirection())) {
+                return InteractionResult.FAIL;
+            }
+            state = BaseFireBlock.getState(level, pos);
+        } else {
+            state = block.defaultBlockState();
+            if (!level.getBlockState(pos).canBeReplaced() || !state.canSurvive(level, pos)) {
+                return InteractionResult.FAIL;
+            }
+        }
+        level.setBlock(pos, state, Block.UPDATE_ALL_IMMEDIATE);
+        level.gameEvent(context.getPlayer(), GameEvent.BLOCK_PLACE, pos);
         return InteractionResult.SUCCESS;
     }
 

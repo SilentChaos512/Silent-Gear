@@ -81,7 +81,17 @@ public final class EnchantmentTrait extends SimpleTrait {
 
         for (EnchantmentData data : list) {
             Enchantment enchantment = data.getEnchantment();
-            if (enchantment != null && !enchants.containsKey(enchantment)) {
+            if (enchantment == null) continue;
+
+            Triple<Integer, ResourceLocation, Integer> existing = enchants.get(enchantment);
+            if (existing != null) {
+                // Another trait added the same enchantment: keep the higher level, whichever trait came first (#923).
+                // Enchantments the player added (trait level 0) are never changed.
+                int enchantmentLevel = data.getLevel(traitLevel);
+                if (existing.getRight() > 0 && enchantmentLevel > existing.getLeft()) {
+                    enchants.put(enchantment, Triple.of(enchantmentLevel, this.getId(), traitLevel));
+                }
+            } else {
                 boolean compatible = true;
                 for (Enchantment current : enchants.keySet()) {
                     if (!current.isCompatibleWith(enchantment)) {
