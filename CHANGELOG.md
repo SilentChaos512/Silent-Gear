@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #976]
 - The saw can now chop down huge red and brown mushrooms [#685]
 - The saw no longer uses recursion to break trees, so very large trees can't cause a stack overflow
+- Hammers and excavators now outline every block they will break, not only the targeted block
 ### Fixed
 - Wearing more than one of the same ring or bracelet not stacking their attribute bonuses, and taking one off removing the bonus of the others [#786, #676]
 - Machines (alloy forge, salvager, grader, starlight charger, and others) restarting their work whenever items were moved in or out of them, such as by hoppers or by adding more input [#969]
