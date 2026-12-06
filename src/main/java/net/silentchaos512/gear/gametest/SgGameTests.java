@@ -67,6 +67,14 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import javax.annotation.Nullable;
 import net.minecraft.world.level.GameType;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.resources.ResourceKey;
+import java.util.LinkedHashMap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -948,6 +956,174 @@ public final class SgGameTests {
     /**
      * Builds gear from one material per part type.
      */
+    /**
+     * #835, #685: a saw must chop down every kind of tree, including ones with wide diagonal branches (cherry) and
+     * huge fungi and mushrooms, but not a pillar of logs a player built.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void sawChopsDownWholeTrees(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var features = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
+        var generator = level.getChunkSource().getGenerator();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        // Grow trees well above the test area, so they don't reach into other tests
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1)).above(48);
+
+        Map<String, Block> trees = new LinkedHashMap<>();
+        for (String name : List.of("oak", "fancy_oak", "birch", "super_birch_bees", "spruce", "pine", "mega_spruce",
+                "jungle_tree", "mega_jungle_tree", "acacia", "dark_oak", "cherry", "mangrove",
+                "tall_mangrove", "azalea_tree", "swamp_oak")) {
+            trees.put(name, Blocks.DIRT);
+        }
+        trees.put("crimson_fungus", Blocks.CRIMSON_NYLIUM);
+        trees.put("warped_fungus", Blocks.WARPED_NYLIUM);
+        trees.put("huge_red_mushroom", Blocks.DIRT);
+        trees.put("huge_brown_mushroom", Blocks.DIRT);
+
+        List<String> failures = new ArrayList<>();
+        for (var entry : trees.entrySet()) {
+            for (int seed = 0; seed < 4; ++seed) {
+                clearTreeArea(level, origin);
+                for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-8, -1, -8), origin.offset(8, -1, 8))) {
+                    level.setBlock(pos, entry.getValue().defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                var feature = features.getHolderOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(entry.getKey())));
+                if (!feature.value().place(level, generator, net.minecraft.util.RandomSource.create(seed), origin)) {
+                    failures.add(entry.getKey() + "#" + seed + " (did not grow)");
+                    continue;
+                }
+                int before = countTrunkBlocks(level, origin);
+                BlockPos start = origin;
+                while (!isTrunk(level.getBlockState(start)) && start.getY() < origin.getY() + 8) start = start.above();
+                ItemStack saw = createGear(GearItemSets.SAW.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
+                player.setItemInHand(InteractionHand.MAIN_HAND, saw);
+                var state = level.getBlockState(start);
+                GearItemSets.SAW.gearItem().onBlockBreakEvent(saw, player, level, start, state);
+                level.removeBlock(start, false);
+                int after = countTrunkBlocks(level, origin);
+                SilentGear.LOGGER.info("Saw test: {}#{} trunk blocks {} -> {}", entry.getKey(), seed, before, after);
+                if (after > 0) {
+                    failures.add(entry.getKey() + "#" + seed + " (" + after + "/" + before + " left)");
+                }
+            }
+        }
+        // A player-built pillar of logs (no leaves) is not a tree, so only the broken log should go
+        clearTreeArea(level, origin);
+        for (int y = 0; y < 5; ++y) {
+            level.setBlock(origin.above(y), Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        ItemStack saw = createGear(GearItemSets.SAW.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
+        player.setItemInHand(InteractionHand.MAIN_HAND, saw);
+        GearItemSets.SAW.gearItem().onBlockBreakEvent(saw, player, level, origin, level.getBlockState(origin));
+        level.removeBlock(origin, false);
+        int pillarLeft = countTrunkBlocks(level, origin);
+        if (pillarLeft != 4) {
+            failures.add("log pillar without leaves (" + pillarLeft + "/5 left, should be 4)");
+        }
+        clearTreeArea(level, origin);
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException("Saw did not chop down: " + String.join(", ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #650, #875: a hammer must break the 3x3 area around the block being mined, on the face the player mined it from.
+     * It used to center the area on whatever block the player's eyes were looking at, so blocks broken by other mods
+     * (like Excavation, which recursed until the game crashed) or by players in VR (where you mine with your hand, not
+     * your eyes) broke the wrong blocks.
+     */
+    @GameTest(template = EMPTY)
+    public static void hammerBreaksAroundTheMinedBlock(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // Not added to the player list (Curios would try to sync to the fake connection), but able to receive packets
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player"), false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack hammer = createGear(GearItemSets.HAMMER.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+
+        // Two 3x3 stone walls facing north, high above the test area. The player looks at the center of wall A.
+        BlockPos base = helper.absolutePos(new BlockPos(1, 2, 1)).above(48);
+        BlockPos centerA = base.offset(1, 1, 4);
+        BlockPos centerB = base.offset(7, 1, 4);
+        player.moveTo(centerA.getX() + 0.5, centerA.getY() + 0.5 - player.getEyeHeight(), base.getZ() + 0.5, 0f, 0f);
+
+        List<String> failures = new ArrayList<>();
+        try {
+            // Mined normally: the area around the block being looked at
+            buildWalls(level, centerA, centerB);
+            CommonHooks.onLeftClickBlock(player, centerA, Direction.NORTH, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+            player.gameMode.destroyBlock(centerA);
+            checkWall(level, centerA, 0, "wall A after mining its center", failures);
+            checkWall(level, centerB, 9, "wall B after mining the center of wall A", failures);
+
+            // Broken by another mod, without the player mining it: only that block
+            buildWalls(level, centerA, centerB);
+            player.gameMode.destroyBlock(centerB);
+            checkWall(level, centerA, 9, "wall A after another mod broke the center of wall B", failures);
+            checkWall(level, centerB, 8, "wall B after another mod broke its center", failures);
+
+            // Mined while looking somewhere else (VR): the area around the block being mined
+            buildWalls(level, centerA, centerB);
+            CommonHooks.onLeftClickBlock(player, centerB, Direction.NORTH, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+            player.gameMode.destroyBlock(centerB);
+            checkWall(level, centerA, 9, "wall A after mining the center of wall B", failures);
+            checkWall(level, centerB, 0, "wall B after mining its center", failures);
+        } finally {
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-1, -1, 0), base.offset(10, 4, 6))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException("Hammer broke the wrong blocks: " + String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void buildWalls(ServerLevel level, BlockPos... centers) {
+        for (BlockPos center : centers) {
+            for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, 0), center.offset(1, 1, 0))) {
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    private static void checkWall(ServerLevel level, BlockPos center, int expectedStone, String what, List<String> failures) {
+        int stone = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, 0), center.offset(1, 1, 0))) {
+            if (level.getBlockState(pos).is(Blocks.STONE)) ++stone;
+        }
+        if (stone != expectedStone) {
+            failures.add(what + ": " + stone + " stone left, expected " + expectedStone);
+        }
+    }
+
+    private static boolean isTrunk(BlockState state) {
+        return state.is(BlockTags.LOGS) || state.is(Blocks.MUSHROOM_STEM);
+    }
+
+    private static int countTrunkBlocks(ServerLevel level, BlockPos origin) {
+        int count = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, 0, -12), origin.offset(12, 40, 12))) {
+            if (isTrunk(level.getBlockState(pos))) ++count;
+        }
+        return count;
+    }
+
+    private static void clearTreeArea(ServerLevel level, BlockPos origin) {
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-12, -1, -12), origin.offset(12, 40, 12))) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+    }
+
     private static ItemStack buildGear(GearItem item, Map<PartType, DataResource<Material>> materials) {
         List<PartInstance> parts = new ArrayList<>();
         materials.forEach((partType, material) -> {
