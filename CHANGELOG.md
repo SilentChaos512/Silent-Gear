@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.21.1-4.2.5] - 2026-12-06
 ### Changed
 - Daggers and knives get less extra damage from enchantments like Sharpness and Smite (43% less for daggers, 33% for knives), so their faster attacks don't multiply the flat bonus. This is the new `enchantment_damage` gear property, which parts can set
 - Rings, bracelets, and necklaces in Curios slots now drop on death like other curios, instead of always staying on the player [#1015]
