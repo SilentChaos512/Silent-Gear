@@ -207,7 +207,9 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
                 if (materialChargeMod == null) {
                     // charge material
                     data.remove(i);
-                    var materialStack = materialInstance.getItem();
+                    // Charge a copy: the material's item is shared by every copy of the part, including the parts
+                    // left in the input slot, which would come back charged for free after a reload
+                    var materialStack = materialInstance.getItem().copy();
                     modifierType.addModifier(mod, materialStack);
                     data.add(MaterialInstance.of(materialInstance.get(), materialStack));
                     break;

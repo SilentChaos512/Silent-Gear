@@ -535,6 +535,49 @@ public final class SgGameTests {
         helper.succeed();
     }
 
+    /**
+     * Charging a part in the starlight charger must not charge the materials of the part it was copied from. Those are
+     * shared with the parts left in the input slot, which came back starcharged for free after a reload.
+     */
+    @GameTest(template = EMPTY)
+    public static void chargerDoesNotChargeTheOriginalPart(GameTestHelper helper) {
+        var partItem = PartTypes.MAIN.get().getCompoundPartItem(GearTypes.PICKAXE.get())
+                .orElseThrow(() -> new GameTestAssertException("No pickaxe main part item"));
+        ItemStack part = partItem.create(List.of(
+                MaterialInstance.of(Const.Materials.IRON, new ItemStack(Items.IRON_INGOT)),
+                MaterialInstance.of(Const.Materials.IRON, new ItemStack(Items.IRON_INGOT))));
+        var charger = new net.silentchaos512.gear.block.charger.ChargerBlockEntity<net.silentchaos512.gear.gear.material.modifier.StarchargedMaterialModifier>(
+                net.silentchaos512.gear.setup.SgBlockEntities.STARLIGHT_CHARGER.get(),
+                net.silentchaos512.gear.setup.gear.MaterialModifiers.STARCHARGED.get(),
+                helper.absolutePos(BlockPos.ZERO),
+                SgBlocks.STARLIGHT_CHARGER.get().defaultBlockState()) {
+            void chargeForTest(ItemStack stack) {
+                chargeMaterial(stack, 3);
+            }
+        };
+
+        ItemStack charged = part.copy();
+        charger.chargeForTest(charged);
+        if (countStarchargedItems(charged) != 1) {
+            throw new GameTestAssertException("Charging a part should charge one of its materials, but " + countStarchargedItems(charged) + " are charged");
+        }
+        if (countStarchargedItems(part) != 0) {
+            throw new GameTestAssertException("Charging a copy of a part also charged " + countStarchargedItems(part) + " of the original part's materials");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Counts the part's materials whose items are starcharged, reading them again like a reload would.
+     */
+    private static long countStarchargedItems(ItemStack part) {
+        List<MaterialInstance> materials = part.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
+        return materials.stream()
+                .map(m -> MaterialInstance.of(m.get(), m.getItem()))
+                .filter(m -> m.getModifier(net.silentchaos512.gear.setup.gear.MaterialModifiers.STARCHARGED.get()) != null)
+                .count();
+    }
+
     private static List<MaterialGrade> itemGrades(ItemStack part) {
         List<MaterialInstance> materials = part.getOrDefault(SgDataComponents.MATERIAL_LIST, List.of());
         return materials.stream()
