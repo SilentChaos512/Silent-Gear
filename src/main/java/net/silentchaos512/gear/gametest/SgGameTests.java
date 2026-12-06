@@ -1562,6 +1562,28 @@ public final class SgGameTests {
                 failures.add(BuiltInRegistries.BLOCK.getKey(leaves) + " dropped " + drops);
             }
         }
+
+        // Mined by a player, the way the game breaks blocks
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player"), false);
+        ServerPlayer miner = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, miner, cookie);
+        miner.setGameMode(GameType.SURVIVAL);
+        miner.setItemInHand(InteractionHand.MAIN_HAND, shears.copy());
+        var box = new net.minecraft.world.phys.AABB(pos).inflate(3);
+        for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            old.discard();
+        }
+        level.setBlockAndUpdate(pos, Blocks.OAK_LEAVES.defaultBlockState());
+        miner.gameMode.destroyBlock(pos);
+        var mined = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream()
+                .map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                .toList();
+        if (mined.stream().noneMatch(stack -> stack.is(Items.OAK_LEAVES))) {
+            failures.add("oak leaves mined by a player dropped " + mined + " (block is now " + level.getBlockState(pos) + ")");
+        }
+
         if (!failures.isEmpty()) {
             throw new GameTestAssertException("Leaves broken with Silent Gear shears: " + String.join("; ", failures));
         }
