@@ -32,6 +32,8 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -175,6 +177,7 @@ public final class SgGameTests {
     private static final String SINGLE_TRAITS_KEEP_THEIR_LEVEL = "single_traits_keep_their_level";
     private static final String TRAIT_TAG_INGREDIENTS_RESOLVE = "trait_tag_ingredients_resolve";
     private static final String BLENDED_ARMOR_USES_COMPOUND_ASSET = "blended_armor_uses_compound_asset";
+    private static final String ALLOY_GEAR_NAMES_INCLUDE_MATERIAL = "alloy_gear_names_include_material";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -213,6 +216,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SINGLE_TRAITS_KEEP_THEIR_LEVEL, () -> SgGameTests::singleTraitsKeepTheirLevel);
         TEST_FUNCTIONS.register(TRAIT_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::traitTagIngredientsResolve);
         TEST_FUNCTIONS.register(BLENDED_ARMOR_USES_COMPOUND_ASSET, () -> SgGameTests::blendedArmorUsesCompoundAsset);
+        TEST_FUNCTIONS.register(ALLOY_GEAR_NAMES_INCLUDE_MATERIAL, () -> SgGameTests::alloyGearNamesIncludeMaterial);
     }
 
     private SgGameTests() {}
@@ -265,6 +269,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SINGLE_TRAITS_KEEP_THEIR_LEVEL);
         registerFunctionTest(event, environment, TRAIT_TAG_INGREDIENTS_RESOLVE);
         registerFunctionTest(event, environment, BLENDED_ARMOR_USES_COMPOUND_ASSET);
+        registerFunctionTest(event, environment, ALLOY_GEAR_NAMES_INCLUDE_MATERIAL);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1875,6 +1880,46 @@ public final class SgGameTests {
      * #933: crimson steel armor has its own untinted look. Armor blended from crimson steel and other materials uses
      * the material's tinted compound asset instead, so it shows the blended color.
      */
+    /**
+     * Gear made from an alloy is named after the alloy item's full name, like "Crude Crimson Steel Alloy Helmet",
+     * not its bare translation key with no argument ("%s Alloy Helmet").
+     */
+    private static void alloyGearNamesIncludeMaterial(GameTestHelper helper) {
+        MaterialInstance alloy = crudeAlloy(helper, Const.Materials.CRIMSON_STEEL, Const.Materials.IRON);
+        ItemStack helmet = createGear(helper, GearItemSets.HELMET.gearItem(), alloy);
+        var name = helmet.get(DataComponents.ITEM_NAME);
+        if (name == null) {
+            throw helper.assertionException("Alloy helmet has no name");
+        }
+        var alloyName = findTranslation(name, SgItems.CRUDE_ALLOY.get().getDescriptionId());
+        if (alloyName == null) {
+            throw helper.assertionException("Alloy helmet name does not mention the alloy: " + name);
+        }
+        if (alloyName.getArgs().length == 0) {
+            throw helper.assertionException("Alloy helmet name is missing the alloy's material: " + name);
+        }
+        helper.succeed();
+    }
+
+    private static @Nullable TranslatableContents findTranslation(Object text, String key) {
+        if (text instanceof Component component) {
+            if (component.getContents() instanceof TranslatableContents translatable) {
+                if (translatable.getKey().equals(key)) {
+                    return translatable;
+                }
+                for (Object arg : translatable.getArgs()) {
+                    var found = findTranslation(arg, key);
+                    if (found != null) return found;
+                }
+            }
+            for (Component sibling : component.getSiblings()) {
+                var found = findTranslation(sibling, key);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private static void blendedArmorUsesCompoundAsset(GameTestHelper helper) {
         var crimsonSteel = MaterialInstance.of(Const.Materials.CRIMSON_STEEL);
         var iron = MaterialInstance.of(Const.Materials.IRON);

@@ -55,6 +55,9 @@ public class ItemHelper {
      */
     public static Component getHoverName(@Nullable ItemInstance instance) {
         if (instance == null) return Component.empty();
+        // Items like alloys build their name from their components in Item#getName, which ITEM_NAME alone misses
+        if (instance instanceof ItemStack stack) return stack.getHoverName();
+        if (instance instanceof ItemStackTemplate template) return template.create().getHoverName();
         Component customName = getCustomName(instance);
         return customName != null ? customName : instance.getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
     }

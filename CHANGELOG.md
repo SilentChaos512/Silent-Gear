@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Thrown Silent Gear tridents being invisible [#970, #1002]
 - The material book sticking to the top of the screen instead of being centered [#896]
 - Armor blended from crimson steel and other materials looking like pure crimson steel instead of showing the blended color [#933]
+- Gear made from alloys being named like "%s Alloy Helmet" instead of using the alloy's full name
 
 
 ## [26.3-4.4.3] - 2026-12-06
