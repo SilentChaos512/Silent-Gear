@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Silent Gear elytra not taking damage while gliding, in the chest slot or a Curios back slot [#1007]
+- Refined Storage and other storage mods not giving back gear made from materials with a plain text name, like many data pack materials [#889]
+- A material or part with only one trait showing it at double its level in tooltips (like wool's Flexible II as Flexible IV), and gear with just one trait getting double its level [#738]
+
 ## [1.21.1-4.2.5] - 2026-12-06
 ### Changed
 - Daggers and knives get less extra damage from enchantments like Sharpness and Smite (43% less for daggers, 33% for knives), so their faster attacks don't multiply the flat bonus. This is the new `enchantment_damage` gear property, which parts can set

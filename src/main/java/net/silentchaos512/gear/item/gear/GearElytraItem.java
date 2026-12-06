@@ -41,7 +41,8 @@ public class GearElytraItem extends ElytraItem implements GearArmor {
     private final Supplier<GearType> gearType;
 
     public GearElytraItem(Supplier<GearType> gearType) {
-        super(new Properties().stacksTo(1));
+        // The base properties give it durability components, without which elytra never take damage (#1007)
+        super(GearHelper.getBaseItemProperties());
         this.gearType = gearType;
     }
 

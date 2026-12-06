@@ -1706,4 +1706,105 @@ public final class SgGameTests {
         }
         helper.succeed();
     }
+    /**
+     * Storage mods like Refined Storage find an item by comparing the stack the client sends back with the stored one
+     * (#889). A material with a plain text name (like a data pack's {"text": "Realmite"}) gave gear a name with a text
+     * component argument, which the network turns into a plain string, so the copies no longer matched.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearNamesSurviveNetworkSync(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        // A missing material is named with literal text, like data pack materials with a "text" name
+        var literalNamed = MaterialInstance.of(DataResource.material("literal_name_for_testing"));
+        for (var material : List.of(MaterialInstance.of(Const.Materials.IRON), literalNamed)) {
+            ItemStack gear = createGear(GearItemSets.SWORD.gearItem(), material);
+            ItemStack synced = syncedCopy(helper, gear);
+            if (!ItemStack.isSameItemSameComponents(gear, synced)) {
+                failures.add(String.format("%s sword changed after sync: name %s became %s", material.getId(),
+                        gear.get(DataComponents.ITEM_NAME), synced.get(DataComponents.ITEM_NAME)));
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack syncedCopy(GameTestHelper helper, ItemStack stack) {
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),
+                helper.getLevel().registryAccess(), net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        try {
+            ItemStack.STREAM_CODEC.encode(buf, stack);
+            return ItemStack.STREAM_CODEC.decode(buf);
+        } finally {
+            buf.release();
+        }
+    }
+
+    /**
+     * #1007: Silent Gear elytra lose durability while gliding, like vanilla elytra (1 durability per second).
+     */
+    @GameTest(template = EMPTY)
+    public static void elytraTakesDamageWhileGliding(GameTestHelper helper) {
+        ItemStack elytra = buildGear(GearItemSets.ELYTRA.gearItem(), Map.of(
+                PartTypes.MAIN.get(), DataResource.material("paper"),
+                // Vine has no traits; string's Flexible randomly cancels durability damage
+                PartTypes.BINDING.get(), DataResource.material("vine")));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, elytra);
+        player.setOnGround(false);
+        player.startFallFlying();
+
+        int seconds = 3;
+        try {
+            java.lang.reflect.Field fallFlyTicks = LivingEntity.class.getDeclaredField("fallFlyTicks");
+            fallFlyTicks.setAccessible(true);
+            java.lang.reflect.Method updateFallFlying = LivingEntity.class.getDeclaredMethod("updateFallFlying");
+            updateFallFlying.setAccessible(true);
+            for (int tick = 0; tick < seconds * 20; tick++) {
+                fallFlyTicks.setInt(player, tick);
+                updateFallFlying.invoke(player);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new GameTestAssertException("Could not simulate gliding: " + ex);
+        }
+
+        ItemStack worn = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+        if (worn.getDamageValue() != seconds) {
+            throw new GameTestAssertException(String.format("Elytra took %d damage after gliding for %d seconds, expected %d (still gliding: %s)",
+                    worn.getDamageValue(), seconds, seconds, player.isFallFlying()));
+        }
+        helper.succeed();
+    }
+    /**
+     * #738: the trait list on material and part tooltips showed a lone trait at double its level (wool's Flexible II
+     * as Flexible IV), because combining a list with a single trait divided its level by 0.5.
+     */
+    @GameTest(template = EMPTY)
+    public static void singleTraitsKeepTheirLevel(GameTestHelper helper) {
+        var traits = net.silentchaos512.gear.setup.gear.GearProperties.TRAITS.get();
+        var all = net.silentchaos512.gear.setup.gear.GearTypes.ALL.get();
+        var context = net.silentchaos512.gear.api.property.ComputeContext.empty();
+        List<String> failures = new ArrayList<>();
+
+        var woolLining = MaterialInstance.of(Const.Materials.WOOL)
+                .getPropertyModifiers(PartTypes.LINING.get(), net.silentchaos512.gear.api.util.PropertyKey.of(traits, all));
+        checkTraitLevel(traits.compute(context, List.of(), false, all, woolLining), Const.Traits.FLEXIBLE, 2, "Wool lining", failures);
+
+        var single = List.of(net.silentchaos512.gear.api.property.TraitListPropertyValue.single(Const.Traits.FLEXIBLE, 3));
+        checkTraitLevel(traits.compute(context, List.of(), false, all, single), Const.Traits.FLEXIBLE, 3, "A single Flexible III", failures);
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static void checkTraitLevel(List<net.silentchaos512.gear.api.traits.TraitInstance> result, DataResource<net.silentchaos512.gear.gear.trait.Trait> trait,
+                                        int expected, String what, List<String> failures) {
+        var level = result.stream().filter(t -> t.getTrait() == trait.get()).mapToInt(net.silentchaos512.gear.api.traits.TraitInstance::getLevel).findFirst().orElse(0);
+        if (level != expected) {
+            failures.add(String.format("%s gives %s level %d, expected %d", what, trait.getId(), level, expected));
+        }
+    }
 }
