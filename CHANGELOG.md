@@ -5,6 +5,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- Attribute modifiers from different traits on the same attribute replacing each other instead of stacking [#876]
 - Gear being destroyed instead of breaking when a trait such as brittle added damage, or when it was damaged while using it (such as sickles cutting plants), even with `breaks_permanently` turned off [#962, #964, #666]
 
 ## [1.20.1-3.6.7] - 2025-08-28

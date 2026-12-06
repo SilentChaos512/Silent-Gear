@@ -6,6 +6,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -89,12 +91,7 @@ public final class SgGameTests {
         for (ICoreItem item : List.of(SgItems.SICKLE.get(), SgItems.HELMET.get(), SgItems.SHIELD.get())) {
             ItemStack gear = createGear(item);
             // Brittle at level 10 always activates (10% per level), adding one damage
-            ListTag traits = new ListTag();
-            CompoundTag brittle = new CompoundTag();
-            brittle.putString("Name", "silentgear:brittle");
-            brittle.putByte("Level", (byte) 10);
-            traits.add(brittle);
-            gear.getOrCreateTagElement("SGear_Data").getCompound("Properties").put("Traits", traits);
+            setTraits(gear, "silentgear:brittle", 10);
             int maxDamage = gear.getMaxDamage();
             gear.setDamageValue(maxDamage - 2);
             gear.hurtAndBreak(1, player, p -> {});
@@ -111,10 +108,49 @@ public final class SgGameTests {
         helper.succeed();
     }
 
+    /**
+     * #876: two different traits adding a modifier to the same attribute must both apply. They used to share a
+     * modifier UUID (made from the attribute and slot only), so one replaced the other.
+     */
+    @GameTest(template = EMPTY)
+    public static void attributeModifiersFromDifferentTraitsStack(GameTestHelper helper) {
+        ItemStack chestplate = createGear(SgItems.CHESTPLATE.get());
+        // Heavy I: -1% movement speed, light III: +3% movement speed
+        setTraits(chestplate, "silentgear:heavy", 1, "silentgear:light", 3);
+
+        AttributeInstance speed = new AttributeInstance(Attributes.MOVEMENT_SPEED, instance -> {});
+        speed.setBaseValue(0.1);
+        // Applied the way LivingEntity applies equipment modifiers
+        chestplate.getAttributeModifiers(EquipmentSlot.CHEST).get(Attributes.MOVEMENT_SPEED).forEach(mod -> {
+            speed.removeModifier(mod.getId());
+            speed.addTransientModifier(mod);
+        });
+        double expected = 0.1 * (1 - 0.01 + 0.03);
+        if (Math.abs(speed.getValue() - expected) > 1e-6) {
+            throw new GameTestAssertException("Movement speed should be " + expected
+                    + " (both traits' modifiers applied), but got " + speed.getValue());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Replaces the gear's traits. Takes pairs of trait ID and level.
+     */
+    private static void setTraits(ItemStack gear, Object... traitsAndLevels) {
+        ListTag traits = new ListTag();
+        for (int i = 0; i < traitsAndLevels.length; i += 2) {
+            CompoundTag trait = new CompoundTag();
+            trait.putString("Name", (String) traitsAndLevels[i]);
+            trait.putByte("Level", ((Integer) traitsAndLevels[i + 1]).byteValue());
+            traits.add(trait);
+        }
+        gear.getOrCreateTagElement("SGear_Data").getCompound("Properties").put("Traits", traits);
+    }
+
     private static void checkBreaksWithoutBeingDestroyed(Player player, ICoreItem item, List<String> failures, boolean silentGearDamage, int durabilityLeft, int... hits) {
         ItemStack gear = createGear(item);
         // Remove traits, since some (malleable, brittle, ...) change damage amounts at random
-        gear.getOrCreateTagElement("SGear_Data").getCompound("Properties").remove("Traits");
+        setTraits(gear);
         int maxDamage = gear.getMaxDamage();
         gear.setDamageValue(maxDamage - durabilityLeft);
         for (int amount : hits) {

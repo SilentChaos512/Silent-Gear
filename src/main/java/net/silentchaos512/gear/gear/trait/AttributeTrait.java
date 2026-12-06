@@ -20,6 +20,7 @@ import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class AttributeTrait extends SimpleTrait {
@@ -45,12 +46,13 @@ public class AttributeTrait extends SimpleTrait {
             List<ModifierData> mods = entry.getValue();
 
             if (gearMatchesKey(context.getGear(), key, slot)) {
-                for (ModifierData mod : mods) {
+                for (int i = 0; i < mods.size(); ++i) {
+                    ModifierData mod = mods.get(i);
                     Attribute attribute = mod.getAttribute();
                     if (attribute != null) {
                         String modName = String.format("%s_%s_%d_%s_%s", this.getId().getNamespace(), this.getId().getPath(), traitLevel, mod.name, key);
                         float modValue = mod.values[Mth.clamp(traitLevel - 1, 0, mod.values.length - 1)];
-                        map.put(attribute, new AttributeModifier(mod.getUuid(slot), modName, modValue, mod.operation));
+                        map.put(attribute, new AttributeModifier(mod.getUuid(this.getId(), key, slot, i), modName, modValue, mod.operation));
                     }
                 }
             }
@@ -144,7 +146,6 @@ public class AttributeTrait extends SimpleTrait {
         private ResourceLocation name;
         private float[] values;
         private AttributeModifier.Operation operation = AttributeModifier.Operation.ADDITION;
-        private final Map<String, UUID> uuidMap = new HashMap<>();
 
         @SuppressWarnings("TypeMayBeWeakened")
         public static ModifierData of(Attribute attribute, AttributeModifier.Operation operation, float... values) {
@@ -155,8 +156,21 @@ public class AttributeTrait extends SimpleTrait {
             return ret;
         }
 
-        public UUID getUuid(String slot) {
-            return uuidMap.computeIfAbsent(slot, slot1 -> new UUID(this.name.hashCode(), slot1.hashCode()));
+        /**
+         * Modifier UUIDs must be unique per trait, attribute, and modifier, otherwise modifiers with the same UUID on
+         * the same attribute replace each other instead of stacking (#876). The UUID is deterministic, so if the same
+         * trait modifiers are collected more than once for an item, the copies still collapse into one.
+         *
+         * @param traitId The trait the modifier belongs to
+         * @param key     The key the modifier is listed under
+         * @param slot    The equipment slot
+         * @param index   The modifier's index in the list for {@code key}, in case a trait has more than one modifier
+         *                for the same attribute and operation
+         * @return The modifier UUID
+         */
+        public UUID getUuid(ResourceLocation traitId, String key, String slot, int index) {
+            String name = traitId + "/" + key + "/" + slot + "/" + this.name + "/" + this.operation.toValue() + "/" + index;
+            return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
         }
 
         public JsonObject serialize() {
