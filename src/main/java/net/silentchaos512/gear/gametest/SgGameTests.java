@@ -26,6 +26,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -165,6 +170,8 @@ public final class SgGameTests {
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
     private static final String DAGGERS_TAKE_WEAPON_ENCHANTMENTS = "daggers_take_weapon_enchantments";
     private static final String FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE = "fast_weapons_scale_enchantment_damage";
+    private static final String GEAR_NAMES_SURVIVE_NETWORK_SYNC = "gear_names_survive_network_sync";
+    private static final String ELYTRA_TAKES_DAMAGE_WHILE_GLIDING = "elytra_takes_damage_while_gliding";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -198,6 +205,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
         TEST_FUNCTIONS.register(DAGGERS_TAKE_WEAPON_ENCHANTMENTS, () -> SgGameTests::daggersTakeWeaponEnchantments);
         TEST_FUNCTIONS.register(FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE, () -> SgGameTests::fastWeaponsScaleEnchantmentDamage);
+        TEST_FUNCTIONS.register(GEAR_NAMES_SURVIVE_NETWORK_SYNC, () -> SgGameTests::gearNamesSurviveNetworkSync);
+        TEST_FUNCTIONS.register(ELYTRA_TAKES_DAMAGE_WHILE_GLIDING, () -> SgGameTests::elytraTakesDamageWhileGliding);
     }
 
     private SgGameTests() {}
@@ -245,6 +254,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
         registerFunctionTest(event, environment, DAGGERS_TAKE_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, FAST_WEAPONS_SCALE_ENCHANTMENT_DAMAGE);
+        registerFunctionTest(event, environment, GEAR_NAMES_SURVIVE_NETWORK_SYNC);
+        registerFunctionTest(event, environment, ELYTRA_TAKES_DAMAGE_WHILE_GLIDING);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1718,6 +1729,76 @@ public final class SgGameTests {
         }
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+    /**
+     * Storage mods like Refined Storage find an item by comparing the stack the client sends back with the stored one
+     * (#889). A material with a plain text name (like a data pack's {"text": "Realmite"}) gave gear a name with a text
+     * component argument, which the network turns into a plain string, so the copies no longer matched.
+     */
+    private static void gearNamesSurviveNetworkSync(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        // A missing material is named with literal text, like data pack materials with a "text" name
+        var literalNamed = MaterialInstance.of(DataResource.material("literal_name_for_testing"));
+        for (var material : List.of(MaterialInstance.of(Const.Materials.IRON), literalNamed)) {
+            ItemStack gear = createGear(helper, GearItemSets.SWORD.gearItem(), material);
+            ItemStack synced = syncedCopy(helper, gear);
+            if (!ItemStack.isSameItemSameComponents(gear, synced)) {
+                failures.add(String.format("%s sword changed after sync: name %s became %s", material.getId(),
+                        gear.get(DataComponents.ITEM_NAME), synced.get(DataComponents.ITEM_NAME)));
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack syncedCopy(GameTestHelper helper, ItemStack stack) {
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            ItemStack.STREAM_CODEC.encode(buf, stack);
+            return ItemStack.STREAM_CODEC.decode(buf);
+        } finally {
+            buf.release();
+        }
+    }
+    /**
+     * #1007: Silent Gear elytra lose durability while gliding, like vanilla elytra (1 durability per second).
+     */
+    private static void elytraTakesDamageWhileGliding(GameTestHelper helper) {
+        ItemStack elytra = buildGear(helper, GearItemSets.ELYTRA.gearItem(), Map.of(
+                PartTypes.MAIN.get(), DataResource.material("paper"),
+                PartTypes.BINDING.get(), Const.Materials.STRING));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.CHEST, elytra);
+        // Mock players don't tick, so apply the worn item's attributes (including gliding flight) by hand
+        elytra.forEachModifier(EquipmentSlot.CHEST, (attribute, modifier) -> {
+            var instance = player.getAttribute(attribute);
+            if (instance != null) instance.addOrUpdateTransientModifier(modifier);
+        });
+        player.setOnGround(false);
+        player.startFallFlying();
+
+        int seconds = 3;
+        try {
+            Field fallFlyTicks = LivingEntity.class.getDeclaredField("fallFlyTicks");
+            fallFlyTicks.setAccessible(true);
+            Method updateFallFlying = LivingEntity.class.getDeclaredMethod("updateFallFlying");
+            updateFallFlying.setAccessible(true);
+            for (int tick = 0; tick < seconds * 20; tick++) {
+                fallFlyTicks.setInt(player, tick);
+                updateFallFlying.invoke(player);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw helper.assertionException("Could not simulate gliding: %s", ex);
+        }
+
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (worn.getDamageValue() != seconds) {
+            throw helper.assertionException("Elytra took %d damage after gliding for %d seconds, expected %d (still gliding: %s)",
+                    worn.getDamageValue(), seconds, seconds, player.isFallFlying());
         }
         helper.succeed();
     }

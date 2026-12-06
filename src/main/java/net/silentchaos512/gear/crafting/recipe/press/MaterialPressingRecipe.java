@@ -25,7 +25,7 @@ public class MaterialPressingRecipe extends PressingRecipe {
         if (material != null) {
             ret.set(SgDataComponents.MATERIAL_SINGLE, material);
             var materialName = material.getDisplayName(PartTypes.MAIN.get());
-            ret.set(DataComponents.ITEM_NAME, Component.translatable(ret.getItem().getDescriptionId(), materialName));
+            ret.set(DataComponents.ITEM_NAME, TextUtil.networkStable(Component.translatable(ret.getItem().getDescriptionId(), materialName)));
         } else {
             ret.set(DataComponents.ITEM_NAME, Component.translatable(ret.getItem().getDescriptionId(), TextUtil.misc("unknown")));
         }

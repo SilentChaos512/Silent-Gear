@@ -1,6 +1,8 @@
 package net.silentchaos512.gear.util;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
@@ -19,6 +21,18 @@ public final class TextUtil {
 
     public static MutableComponent translate(String prefix, String suffix, Object... args) {
         return Component.translatable(prefix + ".silentgear." + suffix, args);
+    }
+
+    /**
+     * Returns the text the way a client (or a stack sent back by one) will see it after it goes over the network.
+     * The network codec turns plain text arguments of translations into strings, so an item component holding the
+     * original text would no longer equal its synced copy, and storage mods could not find the item again (#889).
+     */
+    public static Component networkStable(Component text) {
+        return ComponentSerialization.CODEC.encodeStart(NbtOps.INSTANCE, text)
+                .flatMap(tag -> ComponentSerialization.CODEC.parse(NbtOps.INSTANCE, tag))
+                .result()
+                .orElse(text);
     }
 
     public static MutableComponent misc(String key, Object... args) {

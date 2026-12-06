@@ -136,7 +136,7 @@ public final class GearData {
         // Set item name
         Component itemName = GearHelper.getItemName(gear, gearConstructionData);
         if (itemName != null) {
-            gear.set(DataComponents.ITEM_NAME, itemName);
+            gear.set(DataComponents.ITEM_NAME, TextUtil.networkStable(itemName));
         }
 
         if (oldProperties == null) return;
