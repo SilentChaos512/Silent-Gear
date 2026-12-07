@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.command.PartsCommand;
 import net.silentchaos512.gear.command.MaterialsCommand;
 import net.silentchaos512.gear.command.TraitsCommand;
 import net.silentchaos512.gear.network.payload.client.AckPayload;
@@ -49,6 +50,9 @@ public class SgClientPayloadHandler {
         switch (data.commandType()) {
             case MATERIALS:
                 MaterialsCommand.runDumpClient(data.includeChildren());
+                break;
+            case PARTS:
+                PartsCommand.runDumpClient();
                 break;
             case TRAITS:
                 TraitsCommand.runDumpMdClient();

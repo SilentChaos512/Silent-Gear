@@ -1,6 +1,8 @@
 package net.silentchaos512.gear;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
@@ -12,6 +14,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
@@ -23,6 +26,7 @@ import net.silentchaos512.gear.client.ColorHandlers;
 import net.silentchaos512.gear.client.event.ExtraBlockBreakHandler;
 import net.silentchaos512.gear.client.event.GearHudOverlay;
 import net.silentchaos512.gear.client.event.TooltipHandler;
+import net.silentchaos512.gear.client.renderer.entity.GearElytraLayer;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
 import net.silentchaos512.gear.client.util.ModItemModelProperties;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
@@ -193,6 +197,7 @@ class SideProxy implements IProxy {
             modEventBus.addListener(Client::clientSetup);
             modEventBus.addListener(Client::postSetup);
             modEventBus.addListener(ColorHandlers::onItemColors);
+            modEventBus.addListener(Client::addElytraLayers);
 
             NeoForge.EVENT_BUS.register(ExtraBlockBreakHandler.INSTANCE);
             NeoForge.EVENT_BUS.register(new GearHudOverlay());
@@ -208,6 +213,16 @@ class SideProxy implements IProxy {
 
         private static void clientSetup(FMLClientSetupEvent event) {
             ModItemModelProperties.register(event);
+        }
+
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        private static void addElytraLayers(EntityRenderersEvent.AddLayers event) {
+            // Vanilla's elytra layer only renders vanilla elytra (#675)
+            for (PlayerSkin.Model skin : event.getSkins()) {
+                if (event.getSkin(skin) instanceof LivingEntityRenderer renderer) {
+                    renderer.addLayer(new GearElytraLayer(renderer, event.getEntityModels()));
+                }
+            }
         }
 
         private static void postSetup(FMLLoadCompleteEvent event) {

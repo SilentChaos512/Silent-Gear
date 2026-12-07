@@ -1,5 +1,8 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.lib.util.NameUtils;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.Item;
 import net.minecraft.server.level.ServerLevel;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.silentchaos512.gear.item.gear.GearCrossbowItem;
@@ -227,6 +230,40 @@ public final class SgGameTests {
             throw new GameTestAssertException("The original sword's rod lost its item after swapping the rod on a copy");
         }
         helper.succeed();
+    }
+
+    /**
+     * #643: vanilla gear converted to Silent Gear gear must have as many materials as crafting it with blueprints.
+     */
+    @GameTest(template = EMPTY)
+    public static void convertedVanillaGearHasFullMaterialCounts(GameTestHelper helper) {
+        assertConvertedMaterialCounts(helper, Items.IRON_PICKAXE, 3, 2);
+        assertConvertedMaterialCounts(helper, Items.IRON_SWORD, 2, 2);
+        assertConvertedMaterialCounts(helper, Items.DIAMOND_CHESTPLATE, 8, 0);
+        helper.succeed();
+    }
+
+    private static void assertConvertedMaterialCounts(GameTestHelper helper, Item vanillaItem, int mainCount, int rodCount) {
+        String name = NameUtils.fromItem(vanillaItem).getPath();
+        var holder = helper.getLevel().getRecipeManager().byKey(SilentGear.getId("gear/convert/" + name))
+                .orElseThrow(() -> new GameTestAssertException("No conversion recipe for " + name));
+        CraftingInput input = CraftingInput.of(1, 1, List.of(new ItemStack(vanillaItem)));
+        ItemStack gear = ((CraftingRecipe) holder.value()).assemble(input, helper.getLevel().registryAccess());
+        var parts = GearData.getConstruction(gear).parts();
+        assertMaterialCount(parts.getMains(), mainCount, name + " main");
+        if (rodCount > 0) {
+            assertMaterialCount(parts.getRods(), rodCount, name + " rod");
+        }
+    }
+
+    private static void assertMaterialCount(List<PartInstance> parts, int expected, String what) {
+        if (parts.size() != 1) {
+            throw new GameTestAssertException("Converted " + what + " should be one part, found " + parts.size());
+        }
+        int count = parts.get(0).getMaterials().size();
+        if (count != expected) {
+            throw new GameTestAssertException("Converted " + what + " should have " + expected + " materials, has " + count);
+        }
     }
 
     /**

@@ -13,11 +13,11 @@ public record CommandOutputPayload(
 
     public static final StreamCodec<FriendlyByteBuf, CommandOutputPayload> STREAM_CODEC = StreamCodec.of(
             (buf, data) -> {
-                buf.writeBoolean(data.commandType == CommandType.MATERIALS);
+                buf.writeEnum(data.commandType);
                 buf.writeBoolean(data.includeChildren);
             },
             buf -> {
-                var commandType = buf.readBoolean() ? CommandType.MATERIALS : CommandType.TRAITS;
+                var commandType = buf.readEnum(CommandType.class);
                 var includeChildren = buf.readBoolean();
                 return new CommandOutputPayload(commandType, includeChildren);
             }
@@ -25,6 +25,10 @@ public record CommandOutputPayload(
 
     public static CommandOutputPayload materials(boolean includeChildren) {
         return new CommandOutputPayload(CommandType.MATERIALS, includeChildren);
+    }
+
+    public static CommandOutputPayload parts() {
+        return new CommandOutputPayload(CommandType.PARTS, false);
     }
 
     public static CommandOutputPayload traits() {
@@ -37,6 +41,6 @@ public record CommandOutputPayload(
     }
 
     public enum CommandType {
-        MATERIALS, TRAITS;
+        MATERIALS, PARTS, TRAITS;
     }
 }

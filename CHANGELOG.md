@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Silent Gear elytra being invisible when worn. They are drawn in the chest slot, tinted with the wings' material [#675]
+- `/sgear_parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
+- Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]
+
 ## [1.21.1-4.2.6] - 2026-12-06
 ### Fixed
 - Silent Gear elytra not taking damage while gliding, in the chest slot or a Curios back slot [#1007]

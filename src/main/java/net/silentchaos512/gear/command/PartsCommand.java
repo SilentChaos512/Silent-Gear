@@ -1,5 +1,9 @@
 package net.silentchaos512.gear.command;
 
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.silentchaos512.gear.network.payload.server.CommandOutputPayload;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -197,14 +201,28 @@ public final class PartsCommand {
                         .withStyle(ChatFormatting.WHITE));
     }
 
-    private static int runDump(CommandContext<CommandSourceStack> context) {
+    private static int runDump(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        // Write the file on the client, like the other dump commands (#638)
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        SilentGear.LOGGER.info("Send part dump packet to client {}", player.getScoreboardName());
+        PacketDistributor.sendToPlayer(player, CommandOutputPayload.parts());
+        return 1;
+    }
+
+    public static void runDumpClient() {
+        Player player = SilentGear.PROXY.getClientPlayer();
+        if (player == null) {
+            SilentGear.LOGGER.error("PartsCommand#runDumpClient: player is null?");
+            return;
+        }
+
         String fileName = "part_export.tsv";
         String dirPath = "output/silentgear";
         File output = new File(dirPath, fileName);
         File directory = output.getParentFile();
         if (!directory.exists() && !directory.mkdirs()) {
-            context.getSource().sendFailure(Component.literal("Could not create directory: " + output.getParent()));
-            return 0;
+            player.sendSystemMessage(Component.literal("Could not create directory: " + output.getParent()));
+            return;
         }
 
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(output), StandardCharsets.UTF_8)) {
@@ -217,12 +235,13 @@ public final class PartsCommand {
             }
         } catch (IOException e) {
             SilentGear.LOGGER.error("Could not write {}", output.getAbsolutePath(), e);
-            context.getSource().sendFailure(Component.literal("Could not write to " + output.getAbsolutePath()));
-            return 0;
+            player.sendSystemMessage(Component.literal("Could not write to " + output.getAbsolutePath()));
+            return;
         }
 
-        context.getSource().sendSuccess(() -> Component.literal("Wrote to " + output.getAbsolutePath()), true);
-        return 1;
+        Component fileNameText = Component.literal(output.getAbsolutePath()).withStyle(ChatFormatting.UNDERLINE).withStyle(style ->
+                style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, output.getAbsolutePath())));
+        player.sendSystemMessage(Component.literal("Wrote parts info to ").append(fileNameText));
     }
 
     private static String partToTsvLine(GearPart part) {
