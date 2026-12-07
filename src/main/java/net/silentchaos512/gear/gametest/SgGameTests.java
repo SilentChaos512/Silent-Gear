@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.gametest;
 
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
 import org.jetbrains.annotations.Nullable;
@@ -144,6 +146,7 @@ public final class SgGameTests {
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
+    private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
     private static final String UNKNOWN_MAIN_PART_KEEPS_PROPERTIES = "gear_with_unknown_main_part_keeps_its_properties";
     private static final String MATERIAL_TAG_INGREDIENTS_RESOLVE = "material_tag_ingredients_resolve";
@@ -184,6 +187,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
+        TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
         TEST_FUNCTIONS.register(UNKNOWN_MAIN_PART_KEEPS_PROPERTIES, () -> SgGameTests::gearWithUnknownMainPartKeepsItsProperties);
         TEST_FUNCTIONS.register(MATERIAL_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::materialTagIngredientsResolve);
@@ -238,6 +242,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
+        registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
         registerFunctionTest(event, environment, UNKNOWN_MAIN_PART_KEEPS_PROPERTIES);
         registerFunctionTest(event, environment, MATERIAL_TAG_INGREDIENTS_RESOLVE);
@@ -388,6 +393,40 @@ public final class SgGameTests {
             throw helper.assertionException("Tipping arrows should make 1 arrow per craft, but made %s", result.getCount());
         }
         helper.succeed();
+    }
+
+    /**
+     * #643: vanilla gear converted to Silent Gear gear must have as many materials as crafting it with blueprints.
+     */
+    private static void convertedVanillaGearHasFullMaterialCounts(GameTestHelper helper) {
+        assertConvertedMaterialCounts(helper, Items.IRON_PICKAXE, 3, 2);
+        assertConvertedMaterialCounts(helper, Items.IRON_SWORD, 2, 2);
+        assertConvertedMaterialCounts(helper, Items.DIAMOND_CHESTPLATE, 8, 0);
+        helper.succeed();
+    }
+
+    private static void assertConvertedMaterialCounts(GameTestHelper helper, Item vanillaItem, int mainCount, int rodCount) {
+        String name = BuiltInRegistries.ITEM.getKey(vanillaItem).getPath();
+        ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, SilentGear.getId("gear/convert/" + name));
+        var holder = helper.getLevel().getServer().getRecipeManager().byKey(key)
+                .orElseThrow(() -> helper.assertionException("No conversion recipe for %s", name));
+        CraftingInput input = CraftingInput.of(1, 1, List.of(new ItemStack(vanillaItem)));
+        ItemStack gear = ((CraftingRecipe) holder.value()).assemble(input);
+        var parts = GearData.getConstruction(gear).parts();
+        assertMaterialCount(helper, parts.getMains(), mainCount, name + " main");
+        if (rodCount > 0) {
+            assertMaterialCount(helper, parts.getRods(), rodCount, name + " rod");
+        }
+    }
+
+    private static void assertMaterialCount(GameTestHelper helper, List<PartInstance> parts, int expected, String what) {
+        if (parts.size() != 1) {
+            throw helper.assertionException("Converted %s should be one part, found %s", what, parts.size());
+        }
+        int count = parts.get(0).getMaterials().size();
+        if (count != expected) {
+            throw helper.assertionException("Converted %s should have %s materials, has %s", what, expected, count);
+        }
     }
 
     /**

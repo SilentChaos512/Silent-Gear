@@ -25,6 +25,9 @@
             "silentgear:material_list": [
               {
                 "material": "silentgear:wood"
+              },
+              {
+                "material": "silentgear:wood"
               }
             ]
           },

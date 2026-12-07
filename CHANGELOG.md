@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- `/sgear parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
+- Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]
+
 ## [26.3-4.4.4] - 2026-12-06
 ### Changed
 - Broken tools, weapons, and armor now look broken, like broken elytra. Tridents and spears show it on their icon only

@@ -1744,10 +1744,11 @@ public class ModRecipesProvider extends LibRecipeProvider {
         ));
 
         if (rod != null) {
+            // The rod recipe uses 2 materials, so converted gear salvages like crafted gear (#643)
             ret.add(PartInstance.create(
                     Const.Parts.ROD,
                     SgItems.ROD.get(),
-                    rod
+                    List.of(MaterialInstance.of(rod), MaterialInstance.of(rod))
             ));
         }
 
