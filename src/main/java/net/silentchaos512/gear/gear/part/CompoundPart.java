@@ -227,7 +227,7 @@ public class CompoundPart extends AbstractGearPart {
     @Override
     public boolean canAddToGear(ItemStack gear, PartData part) {
         GearType type = GearHelper.getType(gear);
-        return type.matches(this.gearType);
+        return type.matches(this.gearType) && !isBlacklisted(type);
     }
 
     private static int getRandomMaterialCount(PartType partType) {

@@ -1,6 +1,7 @@
 package net.silentchaos512.gear;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
@@ -8,6 +9,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AddReloadListenerEvent;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraftforge.fml.event.lifecycle.*;
 import net.silentchaos512.gear.item.gear.GearShearsDispenseBehavior;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.silentchaos512.gear.client.renderer.entity.GearElytraLayer;
 import net.silentchaos512.gear.client.ColorHandlers;
 import net.silentchaos512.gear.client.DebugOverlay;
 import net.silentchaos512.gear.client.event.ExtraBlockBreakHandler;
@@ -192,6 +195,7 @@ class SideProxy implements IProxy {
             FMLJavaModLoadingContext.get().getModEventBus().addListener(Client::clientSetup);
             FMLJavaModLoadingContext.get().getModEventBus().addListener(Client::postSetup);
             FMLJavaModLoadingContext.get().getModEventBus().addListener(ColorHandlers::onItemColors);
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(Client::addElytraLayers);
 
             MinecraftForge.EVENT_BUS.register(ExtraBlockBreakHandler.INSTANCE);
             MinecraftForge.EVENT_BUS.register(new GearHudOverlay());
@@ -221,6 +225,17 @@ class SideProxy implements IProxy {
             SgBlockEntities.registerRenderers(event);
             SgMenuTypes.registerScreens(event);
             ModItemModelProperties.register(event);
+        }
+
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        private static void addElytraLayers(EntityRenderersEvent.AddLayers event) {
+            // Vanilla's elytra layer only renders vanilla elytra (#675)
+            for (String skin : event.getSkins()) {
+                LivingEntityRenderer renderer = event.getSkin(skin);
+                if (renderer != null) {
+                    renderer.addLayer(new GearElytraLayer(renderer, event.getEntityModels()));
+                }
+            }
         }
 
         private static void postSetup(FMLLoadCompleteEvent event) {

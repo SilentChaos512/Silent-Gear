@@ -28,6 +28,7 @@ import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ICoreItem;
 import net.silentchaos512.gear.api.part.IPartData;
 import net.silentchaos512.gear.api.part.PartType;
+import net.silentchaos512.gear.gear.part.PartData;
 import net.silentchaos512.gear.api.stats.ItemStat;
 import net.silentchaos512.gear.api.stats.ItemStats;
 import net.silentchaos512.gear.client.KeyTracker;
@@ -102,6 +103,15 @@ public class GearArrowItem extends ArrowItem implements ICoreItem {
     @Override
     public Collection<PartType> getRequiredParts() {
         return REQUIRED_PARTS;
+    }
+
+    @Override
+    public boolean supportsPart(ItemStack gear, PartData part) {
+        // Rods are tool parts, which arrows would otherwise reject (#669)
+        if (part.getType() == PartType.ROD) {
+            return true;
+        }
+        return ICoreItem.super.supportsPart(gear, part);
     }
 
     @Override

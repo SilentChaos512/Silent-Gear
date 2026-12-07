@@ -73,8 +73,11 @@ public class FillRepairKitRecipe extends CustomRecipe {
     public ItemStack assemble(CraftingContainer inv, RegistryAccess registryAccess) {
         StackList list = StackList.from(inv);
         ItemStack repairKit = list.uniqueOfType(RepairKitItem.class).copy();
+        if (!(repairKit.getItem() instanceof RepairKitItem repairKitItem)) {
+            // Some mods call assemble without checking matches first, like after the kit was taken (#953)
+            return ItemStack.EMPTY;
+        }
         repairKit.setCount(1);
-        RepairKitItem repairKitItem = (RepairKitItem) repairKit.getItem();
 
         for (ItemStack mat : list.allMatches(FillRepairKitRecipe::isRepairMaterial)) {
             if (!repairKitItem.addMaterial(repairKit, mat)) {

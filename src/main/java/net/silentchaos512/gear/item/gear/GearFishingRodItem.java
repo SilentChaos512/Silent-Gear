@@ -32,6 +32,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ICoreTool;
 import net.silentchaos512.gear.api.part.PartType;
+import net.silentchaos512.gear.gear.part.PartData;
 import net.silentchaos512.gear.api.stats.ItemStat;
 import net.silentchaos512.gear.api.stats.ItemStats;
 import net.silentchaos512.gear.client.util.ColorUtils;
@@ -97,6 +98,15 @@ public class GearFishingRodItem extends FishingRodItem implements ICoreTool {
     @Override
     public Set<ItemStat> getExcludedStats(ItemStack stack) {
         return EXCLUDED_STATS;
+    }
+
+    @Override
+    public boolean supportsPart(ItemStack gear, PartData part) {
+        // Cords are ranged weapon parts, which fishing rods would otherwise reject (#669)
+        if (part.getType() == PartType.CORD) {
+            return true;
+        }
+        return ICoreTool.super.supportsPart(gear, part);
     }
 
     @Override

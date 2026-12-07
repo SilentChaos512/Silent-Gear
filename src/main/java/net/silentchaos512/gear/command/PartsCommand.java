@@ -8,9 +8,14 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.network.NetworkDirection;
+import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ICoreItem;
 import net.silentchaos512.gear.api.part.IGearPart;
@@ -23,6 +28,8 @@ import net.silentchaos512.gear.api.stats.StatModifierMap;
 import net.silentchaos512.gear.api.util.StatGearKey;
 import net.silentchaos512.gear.gear.part.PartData;
 import net.silentchaos512.gear.gear.part.PartManager;
+import net.silentchaos512.gear.network.ClientOutputCommandPacket;
+import net.silentchaos512.gear.network.Network;
 import net.silentchaos512.gear.util.GearData;
 
 import java.io.*;
@@ -78,32 +85,49 @@ public final class PartsCommand {
         return 1;
     }
 
-    private static int runDump(CommandContext<CommandSourceStack> context) {
+    private static int runDump(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        // Write the file on the client, like the other dump commands (#638)
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        SilentGear.LOGGER.info("Send part dump packet to client {}", player.getScoreboardName());
+        ClientOutputCommandPacket message = new ClientOutputCommandPacket(ClientOutputCommandPacket.Type.PARTS, false);
+        Network.channel.sendTo(message, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+        return 1;
+    }
+
+    public static void runDumpClient() {
+        Player player = SilentGear.PROXY.getClientPlayer();
+        if (player == null) {
+            SilentGear.LOGGER.error("PartsCommand#runDumpClient: player is null?");
+            return;
+        }
+
         String fileName = "part_export.tsv";
         String dirPath = "output/silentgear";
         File output = new File(dirPath, fileName);
         File directory = output.getParentFile();
         if (!directory.exists() && !directory.mkdirs()) {
-            context.getSource().sendFailure(Component.literal("Could not create directory: " + output.getParent()));
-            return 0;
+            player.sendSystemMessage(Component.literal("Could not create directory: " + output.getParent()));
+            return;
         }
 
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(output), StandardCharsets.UTF_8)) {
             StringBuilder builder = new StringBuilder("Name\tID\tType\tTier\t");
             ItemStats.allStatsOrdered().forEach(s -> builder.append(s.getDisplayName().getString()).append("\t"));
             builder.append("Traits");
-            writer.write(builder.toString());
+            writer.write(builder + "\n");
 
             for (IGearPart part : PartManager.getValues()) {
                 writer.write(partToTsvLine(part) + "\n");
             }
         } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            context.getSource().sendSuccess(() -> Component.literal("Wrote to " + output.getAbsolutePath()), true);
+            SilentGear.LOGGER.error("Could not write {}", output.getAbsolutePath(), e);
+            player.sendSystemMessage(Component.literal("Could not write " + output.getAbsolutePath()));
+            return;
         }
 
-        return 1;
+        Component fileNameText = Component.literal(output.getAbsolutePath()).withStyle(ChatFormatting.UNDERLINE).withStyle(style ->
+                style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, output.getAbsolutePath())));
+        player.sendSystemMessage(Component.literal("Wrote parts info to ").append(fileNameText));
     }
 
     private static String partToTsvLine(IGearPart part) {

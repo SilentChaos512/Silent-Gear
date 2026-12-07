@@ -4,13 +4,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.command.MaterialsCommand;
+import net.silentchaos512.gear.command.PartsCommand;
 import net.silentchaos512.gear.command.TraitsCommand;
 
 import java.util.function.Supplier;
 
 public class ClientOutputCommandPacket {
     public enum Type {
-        MATERIALS, TRAITS
+        MATERIALS, PARTS, TRAITS
     }
 
     private final Type type;
@@ -36,6 +37,9 @@ public class ClientOutputCommandPacket {
         switch (this.type) {
             case MATERIALS:
                 MaterialsCommand.runDumpClient(this.includeChildren);
+                break;
+            case PARTS:
+                PartsCommand.runDumpClient();
                 break;
             case TRAITS:
                 TraitsCommand.runDumpMdClient();

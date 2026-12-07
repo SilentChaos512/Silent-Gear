@@ -4,7 +4,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- The spear uses Better Combat's one-handed trident preset [#654]
+- `/sgear_parts dump` writes its file on the client, like the other dump commands, and no longer writes the first part on the header line [#638]
+- Vanilla gear converted to Silent Gear gear has as many materials as crafting it with blueprints, so salvaging gives them back [#643]
 ### Fixed
+- Crash when filling a repair kit with more than one material alongside mods that recalculate the crafting result (such as Client Crafting) [#953]
+- Arrows, fishing rods, and elytra not accepting a new rod, cord, or binding when swapping parts [#669, #639]
+- Elytra accepting a coating, and blueprint tooltips listing coating for the elytra or cord twice [#639, #669]
+- Silent Gear elytra being invisible when worn [#675]
 - Two traits adding the same enchantment applying whichever came first instead of the higher level [#923]
 - Ignite not placing fire [#844]
 - Dispensers spitting out Silent Gear shears instead of using them [#938]

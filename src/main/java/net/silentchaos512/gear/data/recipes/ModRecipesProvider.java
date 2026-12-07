@@ -1,6 +1,8 @@
 package net.silentchaos512.gear.data.recipes;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.data.DataGenerator;
@@ -588,15 +590,15 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(consumer, SilentGear.getId("gear/rough/axe"));
 
         // Coonversion recipes
-        toolConversion(consumer, SgItems.SWORD, Items.NETHERITE_SWORD, Items.DIAMOND_SWORD, Items.GOLDEN_SWORD, Items.IRON_SWORD, Items.STONE_SWORD, Items.WOODEN_SWORD);
-        toolConversion(consumer, SgItems.PICKAXE, Items.NETHERITE_PICKAXE, Items.DIAMOND_PICKAXE, Items.GOLDEN_PICKAXE, Items.IRON_PICKAXE, Items.STONE_PICKAXE, Items.WOODEN_PICKAXE);
-        toolConversion(consumer, SgItems.SHOVEL, Items.NETHERITE_SHOVEL, Items.DIAMOND_SHOVEL, Items.GOLDEN_SHOVEL, Items.IRON_SHOVEL, Items.STONE_SHOVEL, Items.WOODEN_SHOVEL);
-        toolConversion(consumer, SgItems.AXE, Items.NETHERITE_AXE, Items.DIAMOND_AXE, Items.GOLDEN_AXE, Items.IRON_AXE, Items.STONE_AXE, Items.WOODEN_AXE);
-        toolConversion(consumer, SgItems.HOE, Items.NETHERITE_HOE, Items.DIAMOND_HOE, Items.GOLDEN_HOE, Items.IRON_HOE, Items.STONE_HOE, Items.WOODEN_HOE);
-        armorConversion(consumer, SgItems.HELMET, Items.NETHERITE_HELMET, Items.DIAMOND_HELMET, Items.GOLDEN_HELMET, Items.IRON_HELMET, Items.LEATHER_HELMET);
-        armorConversion(consumer, SgItems.CHESTPLATE, Items.NETHERITE_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.GOLDEN_CHESTPLATE, Items.IRON_CHESTPLATE, Items.LEATHER_CHESTPLATE);
-        armorConversion(consumer, SgItems.LEGGINGS, Items.NETHERITE_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.GOLDEN_LEGGINGS, Items.IRON_LEGGINGS, Items.LEATHER_LEGGINGS);
-        armorConversion(consumer, SgItems.BOOTS, Items.NETHERITE_BOOTS, Items.DIAMOND_BOOTS, Items.GOLDEN_BOOTS, Items.IRON_BOOTS, Items.LEATHER_BOOTS);
+        toolConversion(consumer, SgItems.SWORD, 2, Items.NETHERITE_SWORD, Items.DIAMOND_SWORD, Items.GOLDEN_SWORD, Items.IRON_SWORD, Items.STONE_SWORD, Items.WOODEN_SWORD);
+        toolConversion(consumer, SgItems.PICKAXE, 3, Items.NETHERITE_PICKAXE, Items.DIAMOND_PICKAXE, Items.GOLDEN_PICKAXE, Items.IRON_PICKAXE, Items.STONE_PICKAXE, Items.WOODEN_PICKAXE);
+        toolConversion(consumer, SgItems.SHOVEL, 1, Items.NETHERITE_SHOVEL, Items.DIAMOND_SHOVEL, Items.GOLDEN_SHOVEL, Items.IRON_SHOVEL, Items.STONE_SHOVEL, Items.WOODEN_SHOVEL);
+        toolConversion(consumer, SgItems.AXE, 3, Items.NETHERITE_AXE, Items.DIAMOND_AXE, Items.GOLDEN_AXE, Items.IRON_AXE, Items.STONE_AXE, Items.WOODEN_AXE);
+        toolConversion(consumer, SgItems.HOE, 2, Items.NETHERITE_HOE, Items.DIAMOND_HOE, Items.GOLDEN_HOE, Items.IRON_HOE, Items.STONE_HOE, Items.WOODEN_HOE);
+        armorConversion(consumer, SgItems.HELMET, 5, Items.NETHERITE_HELMET, Items.DIAMOND_HELMET, Items.GOLDEN_HELMET, Items.IRON_HELMET, Items.LEATHER_HELMET);
+        armorConversion(consumer, SgItems.CHESTPLATE, 8, Items.NETHERITE_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.GOLDEN_CHESTPLATE, Items.IRON_CHESTPLATE, Items.LEATHER_CHESTPLATE);
+        armorConversion(consumer, SgItems.LEGGINGS, 7, Items.NETHERITE_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.GOLDEN_LEGGINGS, Items.IRON_LEGGINGS, Items.LEATHER_LEGGINGS);
+        armorConversion(consumer, SgItems.BOOTS, 4, Items.NETHERITE_BOOTS, Items.DIAMOND_BOOTS, Items.GOLDEN_BOOTS, Items.IRON_BOOTS, Items.LEATHER_BOOTS);
     }
 
     private void registerModifierKits(Consumer<FinishedRecipe> consumer) {
@@ -1518,7 +1520,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
             .put(ArmorMaterials.LEATHER, SilentGear.getId("leather"))
             .build();
 
-    private void toolConversion(Consumer<FinishedRecipe> consumer, ItemLike result, Item... toolItems) {
+    private void toolConversion(Consumer<FinishedRecipe> consumer, ItemLike result, int mainCount, Item... toolItems) {
         for (Item input : toolItems) {
             assert input instanceof TieredItem;
             Tier tier = ((TieredItem) input).getTier();
@@ -1527,13 +1529,13 @@ public class ModRecipesProvider extends LibRecipeProvider {
                     .requires(input)
                     .addExtraData(json -> {
                         ResourceLocation material = TOOL_MATERIALS.getOrDefault(tier, SilentGear.getId("emerald"));
-                        json.getAsJsonObject("result").add("materials", buildMaterials(material, SilentGear.getId("wood"), coating));
+                        json.getAsJsonObject("result").add("materials", buildMaterials(material, mainCount, SilentGear.getId("wood"), coating));
                     })
                     .save(consumer, SilentGear.getId("gear/convert/" + NameUtils.fromItem(input).getPath()));
         }
     }
 
-    private void armorConversion(Consumer<FinishedRecipe> consumer, ItemLike result, Item... armorItems) {
+    private void armorConversion(Consumer<FinishedRecipe> consumer, ItemLike result, int mainCount, Item... armorItems) {
         for (Item input : armorItems) {
             assert input instanceof ArmorItem;
             ArmorMaterial armorMaterial = ((ArmorItem) input).getMaterial();
@@ -1542,7 +1544,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                     .requires(input)
                     .addExtraData(json -> {
                         ResourceLocation material = ARMOR_MATERIALS.getOrDefault(armorMaterial, SilentGear.getId("emerald"));
-                        json.getAsJsonObject("result").add("materials", buildMaterials(material, null, coating));
+                        json.getAsJsonObject("result").add("materials", buildMaterials(material, mainCount, null, coating));
                     })
                     .save(consumer, SilentGear.getId("gear/convert/" + NameUtils.fromItem(input).getPath()));
         }
@@ -1569,16 +1571,29 @@ public class ModRecipesProvider extends LibRecipeProvider {
         builder.build(consumer, SilentGear.getId("salvaging/" + inputId.getPath()));
     }
 
-    private static JsonObject buildMaterials(ResourceLocation main, @Nullable ResourceLocation rod, @Nullable ResourceLocation coating) {
+    // Use as many materials as crafting the parts with blueprints would, so salvaging gives them back (#643)
+    private static JsonObject buildMaterials(ResourceLocation main, int mainCount, @Nullable ResourceLocation rod, @Nullable ResourceLocation coating) {
         JsonObject json = new JsonObject();
-        json.add("main", LazyMaterialInstance.of(main).serialize());
+        json.add("main", repeatMaterial(main, mainCount));
         if (rod != null) {
-            json.add("rod", LazyMaterialInstance.of(rod).serialize());
+            // The rod recipe uses 2 materials
+            json.add("rod", repeatMaterial(rod, 2));
         }
         if (coating != null) {
             json.add("coating", LazyMaterialInstance.of(coating).serialize());
         }
         return json;
+    }
+
+    private static JsonElement repeatMaterial(ResourceLocation material, int count) {
+        if (count == 1) {
+            return LazyMaterialInstance.of(material).serialize();
+        }
+        JsonArray array = new JsonArray();
+        for (int i = 0; i < count; ++i) {
+            array.add(LazyMaterialInstance.of(material).serialize());
+        }
+        return array;
     }
 
     private void metals(Consumer<FinishedRecipe> consumer, float smeltingXp, Metals metal) {

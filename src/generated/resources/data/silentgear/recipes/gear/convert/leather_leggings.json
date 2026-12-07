@@ -8,9 +8,29 @@
   "result": {
     "item": "silentgear:leggings",
     "materials": {
-      "main": {
-        "material": "silentgear:leather"
-      }
+      "main": [
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        }
+      ]
     }
   }
 }

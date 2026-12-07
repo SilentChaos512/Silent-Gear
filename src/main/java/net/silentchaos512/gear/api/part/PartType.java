@@ -137,7 +137,8 @@ public final class PartType {
     }
 
     public static Collection<PartType> getValues() {
-        return VALUES.values();
+        // Aliases map to the same part type, so list each type once (#669)
+        return new LinkedHashSet<>(VALUES.values());
     }
 
     public static PartType fromJson(JsonObject json, String key) {

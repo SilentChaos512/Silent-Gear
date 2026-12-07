@@ -8,9 +8,32 @@
   "result": {
     "item": "silentgear:chestplate",
     "materials": {
-      "main": {
-        "material": "silentgear:diamond"
-      }
+      "main": [
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        }
+      ]
     }
   }
 }

@@ -101,8 +101,10 @@ public class GearElytraItem extends ElytraItem implements ICoreArmor {
         PartType type = part.getType();
         boolean canAdd = part.get().canAddToGear(gear, part);
         boolean supported = (requiresPartOfType(part.getType()) && canAdd) || canAdd;
+        // Bindings are tool parts, which elytra would otherwise reject (#639)
         return (type == PartType.MAIN && supported)
                 || type == PartType.LINING
+                || type == PartType.BINDING
                 || supported;
     }
 

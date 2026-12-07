@@ -1,5 +1,15 @@
 package net.silentchaos512.gear.gametest;
 
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
+import net.silentchaos512.gear.crafting.recipe.FillRepairKitRecipe;
+import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
+import net.silentchaos512.lib.util.NameUtils;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -710,6 +720,128 @@ public final class SgGameTests {
      * Builds gear with an iron main part, feather fletching, and wood for every other required part, so tests
      * don't depend on random materials.
      */
+    /**
+     * #953: some mods call a recipe's assemble without checking matches first. Filling a repair kit must not crash
+     * when the grid has materials but no kit.
+     */
+    @GameTest(template = EMPTY)
+    public static void fillingARepairKitWithoutAKitDoesNotCrash(GameTestHelper helper) {
+        FillRepairKitRecipe recipe = new FillRepairKitRecipe(SilentGear.getId("fill_repair_kit"), CraftingBookCategory.MISC);
+        CraftingContainer grid = craftingGrid(new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND));
+        ItemStack result = recipe.assemble(grid, helper.getLevel().registryAccess());
+        if (!result.isEmpty()) {
+            throw new GameTestAssertException("Expected no result without a repair kit, got " + result);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #669, #639: arrows, fishing rods and elytra must accept a new rod, cord and binding when swapping parts. Elytra
+     * must not accept a coating, which they blacklist, and part types with an alias must be listed once.
+     */
+    @GameTest(template = EMPTY)
+    public static void partSwapAcceptsEveryRequiredPartType(GameTestHelper helper) {
+        GearPartSwapRecipe recipe = new GearPartSwapRecipe(SilentGear.getId("swap_gear_part"), CraftingBookCategory.MISC);
+        assertPartSwap(helper, recipe, SgItems.ARROW.get(), PartType.ROD, Const.Materials.WOOD, true);
+        assertPartSwap(helper, recipe, SgItems.FISHING_ROD.get(), PartType.CORD, Const.Materials.STRING, true);
+        assertPartSwap(helper, recipe, SgItems.ELYTRA.get(), PartType.BINDING, Const.Materials.STRING, true);
+        assertPartSwap(helper, recipe, SgItems.ELYTRA.get(), PartType.COATING, Const.Materials.DIAMOND, false);
+
+        List<PartType> partTypes = new ArrayList<>(PartType.getValues());
+        if (partTypes.size() != new HashSet<>(partTypes).size()) {
+            throw new GameTestAssertException("Part types are listed more than once: " + partTypes.stream().map(PartType::getName).toList());
+        }
+        helper.succeed();
+    }
+
+    private static void assertPartSwap(GameTestHelper helper, GearPartSwapRecipe recipe, ICoreItem item, PartType partType, DataResource<IMaterial> material, boolean expected) {
+        ItemStack gear = createGear(item, item == SgItems.ELYTRA.get() ? Const.Materials.FEATHER : Const.Materials.IRON);
+        ItemStack partItem = partType.makeCompoundPart(item.getGearType(), material)
+                .orElseThrow(() -> new GameTestAssertException("No part item for " + partType.getName()))
+                .getItem();
+        boolean matches = recipe.matches(craftingGrid(gear, partItem), helper.getLevel());
+        if (matches != expected) {
+            throw new GameTestAssertException("Swapping a " + partType.getName() + " onto " + NameUtils.fromItem(item.asItem())
+                    + (expected ? " should" : " should not") + " be allowed");
+        }
+    }
+
+    /**
+     * #643: vanilla gear converted to Silent Gear gear must have as many materials as crafting it with blueprints.
+     */
+    @GameTest(template = EMPTY)
+    public static void convertedVanillaGearHasFullMaterialCounts(GameTestHelper helper) {
+        assertConvertedMaterialCounts(helper, Items.IRON_PICKAXE, "iron_pickaxe", 3, 2);
+        assertConvertedMaterialCounts(helper, Items.IRON_SWORD, "iron_sword", 2, 2);
+        assertConvertedMaterialCounts(helper, Items.DIAMOND_CHESTPLATE, "diamond_chestplate", 8, 0);
+        helper.succeed();
+    }
+
+    private static void assertConvertedMaterialCounts(GameTestHelper helper, Item vanillaItem, String recipeName, int mainCount, int rodCount) {
+        Recipe<?> recipe = helper.getLevel().getRecipeManager().byKey(SilentGear.getId("gear/convert/" + recipeName))
+                .orElseThrow(() -> new GameTestAssertException("No conversion recipe for " + recipeName));
+        ItemStack gear = ((CraftingRecipe) recipe).assemble(craftingGrid(new ItemStack(vanillaItem)), helper.getLevel().registryAccess());
+        assertMaterialCount(gear, PartType.MAIN, mainCount, recipeName);
+        if (rodCount > 0) {
+            assertMaterialCount(gear, PartType.ROD, rodCount, recipeName);
+        }
+    }
+
+    private static void assertMaterialCount(ItemStack gear, PartType partType, int expected, String name) {
+        List<PartData> parts = GearData.getConstructionParts(gear).getPartsOfType(partType);
+        if (parts.size() != 1) {
+            throw new GameTestAssertException("Converted " + name + " should have one " + partType.getName() + " part, has " + parts.size());
+        }
+        int count = parts.get(0).getMaterials().size();
+        if (count != expected) {
+            throw new GameTestAssertException("Converted " + name + " " + partType.getName() + " should have " + expected + " materials, has " + count);
+        }
+    }
+
+    /**
+     * #615: netherwood saplings must grow into trees on their soil.
+     */
+    @GameTest(template = EMPTY)
+    public static void netherwoodSaplingGrows(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos soil = helper.absolutePos(new BlockPos(1, 1, 1)).above(120);
+        BlockPos saplingPos = soil.above();
+        level.setBlockAndUpdate(soil, Blocks.NETHERRACK.defaultBlockState());
+        level.setBlockAndUpdate(saplingPos, SgBlocks.NETHERWOOD_SAPLING.get().defaultBlockState());
+        try {
+            for (int i = 0; i < 2 && level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_SAPLING.get()); ++i) {
+                SgBlocks.NETHERWOOD_SAPLING.get().advanceTree(level, saplingPos, level.getBlockState(saplingPos), level.getRandom());
+            }
+            if (!level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_LOG.get())) {
+                throw new GameTestAssertException("Netherwood sapling did not grow, found " + level.getBlockState(saplingPos));
+            }
+        } finally {
+            for (BlockPos pos : BlockPos.betweenClosed(soil.offset(-4, 0, -4), soil.offset(4, 12, 4))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static CraftingContainer craftingGrid(ItemStack... stacks) {
+        AbstractContainerMenu menu = new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int index) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return true;
+            }
+        };
+        CraftingContainer grid = new TransientCraftingContainer(menu, 3, 3);
+        for (int i = 0; i < stacks.length; ++i) {
+            grid.setItem(i, stacks[i]);
+        }
+        return grid;
+    }
+
     static ItemStack createGear(ICoreItem item) {
         return createGear(item, Const.Materials.IRON);
     }

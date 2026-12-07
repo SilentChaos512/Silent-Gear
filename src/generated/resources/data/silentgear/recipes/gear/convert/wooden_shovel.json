@@ -11,9 +11,14 @@
       "main": {
         "material": "silentgear:wood"
       },
-      "rod": {
-        "material": "silentgear:wood"
-      }
+      "rod": [
+        {
+          "material": "silentgear:wood"
+        },
+        {
+          "material": "silentgear:wood"
+        }
+      ]
     }
   }
 }

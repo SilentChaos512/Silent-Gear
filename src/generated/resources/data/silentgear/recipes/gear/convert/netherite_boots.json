@@ -11,9 +11,20 @@
       "coating": {
         "material": "silentgear:netherite"
       },
-      "main": {
-        "material": "silentgear:emerald"
-      }
+      "main": [
+        {
+          "material": "silentgear:emerald"
+        },
+        {
+          "material": "silentgear:emerald"
+        },
+        {
+          "material": "silentgear:emerald"
+        },
+        {
+          "material": "silentgear:emerald"
+        }
+      ]
     }
   }
 }

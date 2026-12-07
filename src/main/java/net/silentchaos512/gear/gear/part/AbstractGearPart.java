@@ -149,6 +149,15 @@ public abstract class AbstractGearPart implements IGearPart {
      *
      * @return The List of GearTypes the part may not be used to craft (may be empty)
      */
+    protected boolean isBlacklisted(GearType gearType) {
+        for (String blacklistedGearType : blacklistedGearTypes) {
+            if (gearType.matches(blacklistedGearType)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<GearType> getBlacklistedGearTypes() {
         return blacklistedGearTypes.stream()
                 .map(GearType::get)

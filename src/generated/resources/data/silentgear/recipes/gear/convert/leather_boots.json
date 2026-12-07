@@ -8,9 +8,20 @@
   "result": {
     "item": "silentgear:boots",
     "materials": {
-      "main": {
-        "material": "silentgear:leather"
-      }
+      "main": [
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        },
+        {
+          "material": "silentgear:leather"
+        }
+      ]
     }
   }
 }

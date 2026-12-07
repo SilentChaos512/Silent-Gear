@@ -8,9 +8,23 @@
   "result": {
     "item": "silentgear:helmet",
     "materials": {
-      "main": {
-        "material": "silentgear:iron"
-      }
+      "main": [
+        {
+          "material": "silentgear:iron"
+        },
+        {
+          "material": "silentgear:iron"
+        },
+        {
+          "material": "silentgear:iron"
+        },
+        {
+          "material": "silentgear:iron"
+        },
+        {
+          "material": "silentgear:iron"
+        }
+      ]
     }
   }
 }

@@ -8,12 +8,25 @@
   "result": {
     "item": "silentgear:axe",
     "materials": {
-      "main": {
-        "material": "silentgear:diamond"
-      },
-      "rod": {
-        "material": "silentgear:wood"
-      }
+      "main": [
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        },
+        {
+          "material": "silentgear:diamond"
+        }
+      ],
+      "rod": [
+        {
+          "material": "silentgear:wood"
+        },
+        {
+          "material": "silentgear:wood"
+        }
+      ]
     }
   }
 }
