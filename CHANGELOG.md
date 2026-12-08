@@ -3,10 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.20.1-3.6.8] - 2026-12-07
 ### Changed
 - The spear uses Better Combat's one-handed trident preset [#654]
-- `/sgear_parts dump` writes its file on the client, like the other dump commands, and no longer writes the first part on the header line [#638]
+- `/sgear_parts dump` writes its file on the client, like the other dump commands, no longer writes the first part on the header line, and lists each part's own name instead of "Air" [#638]
 - Vanilla gear converted to Silent Gear gear has as many materials as crafting it with blueprints, so salvaging gives them back [#643]
 ### Fixed
 - Crash when filling a repair kit with more than one material alongside mods that recalculate the crafting result (such as Client Crafting) [#953]
