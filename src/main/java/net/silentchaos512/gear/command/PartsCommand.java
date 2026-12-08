@@ -133,7 +133,7 @@ public final class PartsCommand {
     private static String partToTsvLine(IGearPart part) {
         StringBuilder builder = new StringBuilder();
         PartData partData = PartData.of(part);
-        appendTsv(builder, part.getDisplayName(partData, ItemStack.EMPTY).getString());
+        appendTsv(builder, part.getDisplayName(null, ItemStack.EMPTY).getString());
         appendTsv(builder, part.getId().toString());
         appendTsv(builder, part.getType().getName());
         appendTsv(builder, partData.getTier());
