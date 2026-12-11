@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.TypedInstance;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -105,7 +106,7 @@ public class ExtraDamageTraitEffect extends TraitEffect {
         TAGGED(TypedInstance::is),
         HIGH_HEALTH((entity, tag) -> entity.getMaxHealth() > 21f),
         FIRE_IMMUNE((entity, tag) -> entity.fireImmune()),
-        AQUATIC(((entity, tag) -> !entity.canBreatheUnderwater()));
+        AQUATIC((entity, tag) -> entity.is(EntityTypeTags.AQUATIC));
 
         private final BiPredicate<LivingEntity, TagKey<EntityType<?>>> predicate;
 
