@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.network.payload.server;
 
+import net.silentchaos512.lib.resource.DataResourcesPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +16,7 @@ import java.util.Map;
 public record SyncMaterialsPayload(Map<Identifier, Material> materials) implements CustomPacketPayload, DataResourcesPayload<Material> {
     public static final Type<SyncMaterialsPayload> TYPE = new Type<>(SilentGear.getId("sync_materials"));
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, HashMap<Identifier, Material>> MAP_STREAM_CODEC = DataResourcesPayload.mapStreamCodec("material", MaterialSerializers.DISPATCH_STREAM_CODEC);
+    private static final StreamCodec<RegistryFriendlyByteBuf, HashMap<Identifier, Material>> MAP_STREAM_CODEC = DataResourcesPayload.mapStreamCodec(SilentGear.MOD_NAME, "material", MaterialSerializers.DISPATCH_STREAM_CODEC);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncMaterialsPayload> STREAM_CODEC = StreamCodec.of(
             (buf, data) -> MAP_STREAM_CODEC.encode(buf, new HashMap<>(data.materials)),

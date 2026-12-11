@@ -74,7 +74,7 @@ import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.util.DataResource;
-import net.silentchaos512.gear.core.DataResourceManager;
+import net.silentchaos512.lib.resource.DataResourceManager;
 import net.silentchaos512.gear.crafting.ingredient.OptionalTagIngredient;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;

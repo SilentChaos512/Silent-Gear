@@ -23,7 +23,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.material.Material;
-import net.silentchaos512.gear.core.DataResourceManager;
+import net.silentchaos512.lib.resource.DataResourceManager;
 import net.silentchaos512.gear.gear.MaterialJsonException;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.util.TextUtil;
@@ -49,7 +49,8 @@ public class MaterialManager extends DataResourceManager<Material> {
                 "material",
                 "silentgear_materials",
                 "MaterialManager",
-                SilentGear.LOGGER
+                SilentGear.LOGGER,
+                SilentGear.MOD_NAME
         );
     }
 

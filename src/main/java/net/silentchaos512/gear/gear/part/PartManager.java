@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.part.GearPart;
 import net.silentchaos512.gear.api.part.PartType;
-import net.silentchaos512.gear.core.DataResourceManager;
+import net.silentchaos512.lib.resource.DataResourceManager;
 import net.silentchaos512.gear.gear.PartJsonException;
 
 import javax.annotation.Nullable;
@@ -20,7 +20,8 @@ public final class PartManager extends DataResourceManager<GearPart> {
                 "part",
                 "silentgear_parts",
                 "PartManager",
-                SilentGear.LOGGER
+                SilentGear.LOGGER,
+                SilentGear.MOD_NAME
         );
     }
 
