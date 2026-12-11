@@ -45,7 +45,7 @@ public final class PartsProvider extends PartsProviderBase {
         );
         ret.add(part("coating", GearTypes.ALL, PartTypes.COATING)
                 .crafting(new PartCraftingData(
-                        Ingredient.of(SgItems.COATING),
+                        Ingredient.of(SgItems.COATING.asItem()),
                         ImmutableList.of(GearTypes.ELYTRA.get()),
                         true
                 ))

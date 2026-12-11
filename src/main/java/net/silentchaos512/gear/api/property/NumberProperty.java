@@ -104,7 +104,7 @@ public class NumberProperty extends GearProperty<Float, NumberPropertyValue> {
     }
 
     public float clampValue(float value) {
-        value = Mth.clamp(value, minimumValue, maximumValue);
+        value = MathUtils.clamp(value, minimumValue, maximumValue);
         return value;
     }
 

@@ -45,7 +45,7 @@ public class PaintMixerMenu extends AbstractContainerMenu implements ToggleableW
 
         for (int row = 0; row < rowCount; ++row) {
             for (int col = 0; col < rowSize; ++col) {
-                addSlot(new Slot(this.container, col + row * rowSize, xOffset + 18 * col, yOffset + 18 * row) {
+                addSlot(new Slot(this.container, col + row * rowSize, xOffset + 18 * col, yOffset + 18 * row, Slot.Section.INPUT) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return PaintUtils.isPaintMixerInput(stack);

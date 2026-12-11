@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.entity.projectile;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -256,7 +257,7 @@ public class GearThrownTrident extends AbstractArrow {
 
     private byte getLoyaltyFromItem(ItemStack stack) {
         return this.level() instanceof ServerLevel serverlevel
-                ? (byte) Mth.clamp(EnchantmentHelper.getTridentReturnToOwnerAcceleration(serverlevel, stack, this), 0, 127)
+                ? (byte) MathUtils.clamp(EnchantmentHelper.getTridentReturnToOwnerAcceleration(serverlevel, stack, this), 0, 127)
                 : 0;
     }
 

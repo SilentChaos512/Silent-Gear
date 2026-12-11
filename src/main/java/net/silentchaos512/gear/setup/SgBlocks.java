@@ -1,5 +1,9 @@
 package net.silentchaos512.gear.setup;
 
+import java.util.Optional;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.core.BlockPos;
@@ -55,38 +59,38 @@ public final class SgBlocks {
 
     public static final DeferredBlock<DropExperienceBlock> BORT_ORE = registerDefaultProps(
             "bort_ore",
-            properties -> getOre(UniformInt.of(3, 7), SoundType.STONE, properties),
+            properties -> getOre(UniformInt.of(3, 7), BlockSoundSets.STONE, properties),
             SgBlocks::oreBlockItem
     );
     public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_BORT_ORE = registerDefaultProps(
             "deepslate_bort_ore",
-            properties -> getOre(UniformInt.of(3, 7), SoundType.DEEPSLATE, properties),
+            properties -> getOre(UniformInt.of(3, 7), BlockSoundSets.DEEPSLATE, properties),
             SgBlocks::oreBlockItem
     );
     public static final DeferredBlock<DropExperienceBlock> CRIMSON_IRON_ORE = registerDefaultProps(
             "crimson_iron_ore",
-            properties -> getOre(ConstantInt.of(0), SoundType.NETHER_GOLD_ORE, properties),
+            properties -> getOre(ConstantInt.of(0), BlockSoundSets.NETHER_GOLD_ORE, properties),
             SgBlocks::oreBlockItem
     );
     public static final DeferredBlock<DropExperienceBlock> BLACKSTONE_CRIMSON_IRON_ORE = registerDefaultProps(
             "blackstone_crimson_iron_ore",
-            properties -> getOre(ConstantInt.of(0), SoundType.GILDED_BLACKSTONE, properties),
+            properties -> getOre(ConstantInt.of(0), BlockSoundSets.GILDED_BLACKSTONE, properties),
             SgBlocks::oreBlockItem
     );
     public static final DeferredBlock<DropExperienceBlock> AZURE_SILVER_ORE = registerDefaultProps(
             "azure_silver_ore",
-            properties -> getOre(ConstantInt.of(0), SoundType.STONE, properties),
+            properties -> getOre(ConstantInt.of(0), BlockSoundSets.STONE, properties),
             SgBlocks::oreBlockItem
     );
 
     public static final DeferredBlock<Block> RAW_CRIMSON_IRON_BLOCK = registerDefaultProps(
             "raw_crimson_iron_block",
-            properties -> getRawOreBlock(SoundType.NETHER_GOLD_ORE, properties),
+            properties -> getRawOreBlock(BlockSoundSets.NETHER_GOLD_ORE, properties),
             SgBlocks::oreBlockItem
     );
     public static final DeferredBlock<Block> RAW_AZURE_SILVER_BLOCK = registerDefaultProps(
             "raw_azure_silver_block",
-            properties -> getRawOreBlock(SoundType.STONE, properties),
+            properties -> getRawOreBlock(BlockSoundSets.STONE, properties),
             SgBlocks::oreBlockItem
     );
 
@@ -110,7 +114,7 @@ public final class SgBlocks {
             GearSmithingTableBlock::new,
             props -> props
                     .strength(2.5f)
-                    .sound(SoundType.WOOD)
+                    .sound(BlockSoundSets.WOOD)
     );
 
     public static final DeferredBlock<StoneAnvilBlock> STONE_ANVIL = register(
@@ -158,7 +162,7 @@ public final class SgBlocks {
             properties -> new AlloyMakerBlock<>(Const.METAL_ALLOY_MAKER_INFO, AlloyForgeBlockEntity::new, properties),
             props -> props
                     .strength(4, 20)
-                    .sound(SoundType.METAL),
+                    .sound(BlockSoundSets.METAL),
             deferredBlock -> itemProperties -> new AlloyMakerBlockItem(deferredBlock.get(), itemProperties)
     );
 
@@ -167,7 +171,7 @@ public final class SgBlocks {
             properties -> new AlloyMakerBlock<>(Const.GEM_ALLOY_MAKER_INFO, RecrystallizerBlockEntity::new, properties),
             props -> props
                     .strength(4, 20)
-                    .sound(SoundType.METAL),
+                    .sound(BlockSoundSets.METAL),
             deferredBlock -> itemProperties -> new AlloyMakerBlockItem(deferredBlock.get(), itemProperties)
     );
 
@@ -176,7 +180,7 @@ public final class SgBlocks {
             properties -> new AlloyMakerBlock<>(Const.FABRIC_ALLOY_MAKER_INFO, RefabricatorBlockEntity::new, properties),
             props -> props
                     .strength(4, 20)
-                    .sound(SoundType.METAL),
+                    .sound(BlockSoundSets.METAL),
             deferredBlock -> itemProperties -> new AlloyMakerBlockItem(deferredBlock.get(), itemProperties)
     );
 
@@ -190,7 +194,7 @@ public final class SgBlocks {
             },
             properties -> properties
                     .strength(4, 20)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
     );
 
     public static final DeferredBlock<AlloyMakerBlock<SuperAlloyRecipe>> SUPER_MIXER = register(
@@ -203,7 +207,7 @@ public final class SgBlocks {
             },
             props -> props
                     .strength(4, 20)
-                    .sound(SoundType.METAL),
+                    .sound(BlockSoundSets.METAL),
             deferredBlock -> itemProperties -> new AlloyMakerBlockItem(deferredBlock.get(), itemProperties)
     );
 
@@ -212,7 +216,7 @@ public final class SgBlocks {
             MetalPressBlock::new,
             props -> props
                     .strength(4, 20)
-                    .sound(SoundType.METAL),
+                    .sound(BlockSoundSets.METAL),
             SgBlocks::blockItemWithTooltip
     );
 
@@ -223,7 +227,7 @@ public final class SgBlocks {
                     .strength(0)
                     .noCollision()
                     .randomTicks()
-                    .sound(SoundType.CROP)
+                    .sound(BlockSoundSets.CROP)
     );
     public static final DeferredBlock<BushBlock> WILD_FLAX_PLANT = registerNoItem(
             "wild_flax_plant",
@@ -231,7 +235,7 @@ public final class SgBlocks {
             props -> props
                     .strength(0)
                     .noCollision()
-                    .sound(SoundType.CROP)
+                    .sound(BlockSoundSets.CROP)
     );
     public static final DeferredBlock<ModCropBlock> FLUFFY_PLANT = registerNoItem(
             "fluffy_plant",
@@ -240,7 +244,7 @@ public final class SgBlocks {
                     .strength(0)
                     .noCollision()
                     .randomTicks()
-                    .sound(SoundType.CROP)
+                    .sound(BlockSoundSets.CROP)
     );
     public static final DeferredBlock<BushBlock> WILD_FLUFFY_PLANT = registerNoItem(
             "wild_fluffy_plant",
@@ -248,7 +252,7 @@ public final class SgBlocks {
             props -> props
                     .strength(0)
                     .noCollision()
-                    .sound(SoundType.CROP)
+                    .sound(BlockSoundSets.CROP)
     );
 
     public static final DeferredBlock<FluffyBlock> WHITE_FLUFFY_BLOCK = registerFluffyBlock(DyeColor.WHITE);
@@ -275,7 +279,7 @@ public final class SgBlocks {
                     .noCollision()
                     .instabreak()
                     .lightLevel(state -> 14)
-                    .sound(SoundType.STONE),
+                    .sound(BlockSoundSets.STONE),
             deferredBlock -> getStoneTorchItem()
     );
     public static final DeferredBlock<WallTorchBlock> WALL_STONE_TORCH = registerNoItem(
@@ -285,7 +289,7 @@ public final class SgBlocks {
                     .noCollision()
                     .strength(0)
                     .lightLevel(state -> 14)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
     );
 
     public static final DeferredBlock<Block> NETHERWOOD_CHARCOAL_BLOCK = register(
@@ -357,14 +361,14 @@ public final class SgBlocks {
             properties -> new UntintedParticleLeavesBlock(
                     0.01f,
                     ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0x8F005F),
-                    AmbientLeavesBlockSoundPlayer.noAmbientSound(),
+                    Optional.empty(),
                     properties
             ),
             props -> props
                     .mapColor(MapColor.PLANT)
                     .strength(0.2F)
                     .randomTicks()
-                    .sound(SoundType.GRASS)
+                    .sound(BlockSoundSets.GRASS)
                     .noOcclusion()
                     .isValidSpawn(Blocks::ocelotOrParrot)
                     .isSuffocating(SgBlocks::never)
@@ -379,7 +383,7 @@ public final class SgBlocks {
                     .strength(0)
                     .noCollision()
                     .randomTicks()
-                    .sound(SoundType.GRASS)
+                    .sound(BlockSoundSets.GRASS)
     );
 
     public static final DeferredBlock<FlowerPotBlock> POTTED_NETHERWOOD_SAPLING = registerNoItem(
@@ -400,14 +404,14 @@ public final class SgBlocks {
     private SgBlocks() {
     }
 
-    private static DropExperienceBlock getOre(IntProvider xpDrop, SoundType soundType, BlockBehaviour.Properties properties) {
+    private static DropExperienceBlock getOre(IntProvider xpDrop, ResourceKey<BlockSoundSet> soundType, BlockBehaviour.Properties properties) {
         return new DropExperienceBlock(xpDrop, properties
                 .strength(4, 10)
                 .requiresCorrectToolForDrops()
                 .sound(soundType));
     }
 
-    private static Block getRawOreBlock(SoundType soundType, BlockBehaviour.Properties properties) {
+    private static Block getRawOreBlock(ResourceKey<BlockSoundSet> soundType, BlockBehaviour.Properties properties) {
         return new DropExperienceBlock(ConstantInt.of(0), properties
                 .strength(4, 20)
                 .requiresCorrectToolForDrops()
@@ -417,7 +421,7 @@ public final class SgBlocks {
     private static Block getStorageBlock(BlockBehaviour.Properties properties) {
         return new Block(properties
                 .strength(3, 6)
-                .sound(SoundType.METAL));
+                .sound(BlockSoundSets.METAL));
     }
 
     private static <T extends Block> DeferredBlock<T> registerNoItem(
@@ -479,7 +483,7 @@ public final class SgBlocks {
                 props -> props
                         .strength(0.8f, 3)
                         .bounceRestitution(0.5f)
-                        .sound(SoundType.WOOL)
+                        .sound(BlockSoundSets.WOOL)
         );
     }
 
@@ -500,7 +504,7 @@ public final class SgBlocks {
 
     private static UnaryOperator<BlockBehaviour.Properties> netherWoodProps(float hardnessIn, float resistanceIn, boolean noOcclusion) {
         return props -> {
-            props.strength(hardnessIn, resistanceIn).sound(SoundType.WOOD);
+            props.strength(hardnessIn, resistanceIn).sound(BlockSoundSets.WOOD);
             if (noOcclusion) {
                 props.noOcclusion();
             }

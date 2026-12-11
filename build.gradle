@@ -183,8 +183,11 @@ dependencies {
 
     // JEI
     if (project.hasProperty("jei_version")) {
+        // JEI may lag behind a new Minecraft version: jei_minecraft_version lets us compile against an older API.
+        def jeiMcVersion = project.findProperty("jei_minecraft_version") ?: minecraft_version
+        def jeiRuntime = jeiMcVersion == minecraft_version
         def localJeiJars = fileTree("libs") {
-            include "jei-${minecraft_version}-neoforge-*.jar"
+            include "jei-${jeiMcVersion}-neoforge-*.jar"
         }
         if (localJeiJars.files.size() > 1) {
             throw new GradleException("Expected at most one local JEI jar, found: ${localJeiJars.files}")
@@ -192,13 +195,17 @@ dependencies {
 
         if (localJeiJars.files.isEmpty()) {
             // Compile against JEI's API and use the Maven artifact as the dev-runtime fallback.
-            compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
-            compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
-            localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+            compileOnly("mezz.jei:jei-${jeiMcVersion}-common-api:${jei_version}")
+            compileOnly("mezz.jei:jei-${jeiMcVersion}-neoforge-api:${jei_version}")
+            if (jeiRuntime) {
+                localRuntime("mezz.jei:jei-${jeiMcVersion}-neoforge:${jei_version}")
+            }
         } else {
             // Use the supplied JEI build for both compilation and all development runs.
             compileOnly(localJeiJars)
-            localRuntime(localJeiJars)
+            if (jeiRuntime) {
+                localRuntime(localJeiJars)
+            }
         }
     }
 
@@ -210,10 +217,11 @@ dependencies {
 
     // Curios
     if (project.hasProperty("curios_version")) {
-        def localCuriosJar = file("libs/curios-neoforge-${curios_version}+${minecraft_version}.jar")
+        def curiosMcVersion = project.findProperty("curios_minecraft_version") ?: minecraft_version
+        def localCuriosJar = file("libs/curios-neoforge-${curios_version}+${curiosMcVersion}.jar")
         compileOnly(localCuriosJar.exists()
                 ? files(localCuriosJar)
-                : "top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}")
+                : "top.theillusivec4.curios:curios-neoforge:${curios_version}+${curiosMcVersion}")
     }
 }
 

@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.util;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -71,7 +72,7 @@ public final class SynergyUtils {
             }
         }
 
-        return (float) Mth.clamp(synergy, MIN_VALUE, MAX_VALUE);
+        return (float) MathUtils.clamp(synergy, MIN_VALUE, MAX_VALUE);
     }
 
     private static Map<IMaterialCategory, Integer> getCategoryCounts(List<MaterialInstance> materials) {

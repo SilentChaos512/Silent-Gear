@@ -105,7 +105,7 @@ public class ExtraDamageTraitEffect extends TraitEffect {
         TAGGED(TypedInstance::is),
         HIGH_HEALTH((entity, tag) -> entity.getMaxHealth() > 21f),
         FIRE_IMMUNE((entity, tag) -> entity.fireImmune()),
-        AQUATIC(((entity, tag) -> entity.canDrownInFluidType(NeoForgeMod.WATER_TYPE.value())));
+        AQUATIC(((entity, tag) -> !entity.canBreatheUnderwater()));
 
         private final BiPredicate<LivingEntity, TagKey<EntityType<?>>> predicate;
 

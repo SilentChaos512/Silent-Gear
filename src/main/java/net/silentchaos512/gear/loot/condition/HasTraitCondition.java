@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.loot.condition;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
+import org.jspecify.annotations.Nullable;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.item.ItemStack;
@@ -45,6 +47,15 @@ public class HasTraitCondition extends GearLootCondition {
 
     public static LootItemCondition.Builder builder(DataResource<Trait> trait, int minLevel, int maxLevel) {
         return () -> new HasTraitCondition(trait, new SimpleIntRange(minLevel, maxLevel));
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
+    }
+
+    @Override
+    public @Nullable Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        return null; // Depends on the tool used
     }
 
     @Override

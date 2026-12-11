@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -174,8 +175,8 @@ public class WielderEffectTraitEffect extends TraitEffect {
 
         int getEffectLevel(int traitLevel, int pieceCount, boolean hasFullSet) {
             return switch (this.type) {
-                case TRAIT_LEVEL -> this.levels.get(Mth.clamp(traitLevel - 1, 0, this.levels.size() - 1));
-                case PIECE_COUNT -> this.levels.get(Mth.clamp(pieceCount - 1, 0, this.levels.size() - 1));
+                case TRAIT_LEVEL -> this.levels.get(MathUtils.clamp(traitLevel - 1, 0, this.levels.size() - 1));
+                case PIECE_COUNT -> this.levels.get(MathUtils.clamp(pieceCount - 1, 0, this.levels.size() - 1));
                 case FULL_SET_ONLY -> this.levels.getFirst();
             };
         }

@@ -29,13 +29,13 @@ public class GraderContainer extends AbstractContainerMenu {
 
         checkContainerSize(this.inventory, GraderBlockEntity.INVENTORY_SIZE);
 
-        addSlot(new Slot(inventory, 0, 26, 35) {
+        addSlot(new Slot(inventory, 0, 26, 35, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GraderBlockEntity.canGrade(stack);
             }
         });
-        addSlot(new Slot(inventory, 1, 26, 55) {
+        addSlot(new Slot(inventory, 1, 26, 55, Slot.Section.SECOND_INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GraderBlockEntity.getCatalystTier(stack) > 0;

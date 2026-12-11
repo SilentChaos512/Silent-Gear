@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -47,7 +48,7 @@ public class GearBowItem extends BowItem implements GearRangedWeapon {
 
     @Override
     public float getDrawDelay(@Nonnull ItemStack stack) {
-        return Mth.clamp(GearRangedWeapon.super.getDrawDelay(stack), MIN_DRAW_DELAY, MAX_DRAW_DELAY);
+        return MathUtils.clamp(GearRangedWeapon.super.getDrawDelay(stack), MIN_DRAW_DELAY, MAX_DRAW_DELAY);
     }
 
     public float getArrowVelocity(ItemStack stack, int charge) {

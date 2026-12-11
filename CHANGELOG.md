@@ -4,6 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Updated to Minecraft 26.4 (NeoForge 26.4.0.0-beta). Requires Silent Lib 14.0.0 or later
+
 ### Fixed
 - `/sgear parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
 - Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]

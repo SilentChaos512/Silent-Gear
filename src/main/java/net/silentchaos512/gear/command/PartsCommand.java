@@ -13,7 +13,8 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -39,15 +40,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class PartsCommand {
-    private static final SuggestionProvider<CommandSourceStack> partIdSuggestions = (ctx, builder) ->
-            SharedSuggestionProvider.suggestResource(SgRegistries.PART.keySet(), builder);
-    private static final SuggestionProvider<CommandSourceStack> partInGearSuggestions = (ctx, builder) -> {
-        PartList parts = GearData.getConstruction(getGear(ctx)).parts();
-        return SharedSuggestionProvider.suggestResource(
-                parts.stream().map(PartInstance::getId),
-                builder
-        );
-    };
+    private static final SuggestionProvider<CommandSourceStack> partIdSuggestions = SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggestResource(SgRegistries.PART.keySet(), builder));
     private static final Pattern FORMAT_CODES = Pattern.compile("\u00a7[0-9a-z]");
 
     private PartsCommand() {

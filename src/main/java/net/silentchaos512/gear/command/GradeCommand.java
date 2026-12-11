@@ -1,15 +1,17 @@
 package net.silentchaos512.gear.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -18,11 +20,11 @@ import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.util.TextUtil;
 
 public final class GradeCommand {
-    private static final SuggestionProvider<CommandSourceStack> GRADE_SUGGESTIONS = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(
+    private static final SuggestionProvider<CommandSourceStack> GRADE_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggest(
                     java.util.Arrays.stream(MaterialGrade.values()).map(Enum::name),
                     builder
-            );
+            ));
 
     private GradeCommand() {}
 
@@ -31,7 +33,7 @@ public final class GradeCommand {
      */
     public static LiteralArgumentBuilder<CommandSourceStack> createSubcommand() {
         return Commands.literal("grade")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(ctx -> showHelp(ctx.getSource()))
                 .then(Commands.literal("help")
                         .executes(ctx -> showHelp(ctx.getSource())))
@@ -78,7 +80,7 @@ public final class GradeCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sgear_grade")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(buildListArgument())
                 .then(buildSetArgument())
         );
@@ -86,10 +88,10 @@ public final class GradeCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildSetArgument() {
         return Commands.literal("set")
-                .then(Commands.argument("grade", StringArgumentType.string())
+                .then(Commands.argument("grade", StringArgument.string())
                         .suggests(GRADE_SUGGESTIONS)
                         .executes(context ->
-                                runSet(context, StringArgumentType.getString(context, "grade"))
+                                runSet(context, StringArgument.getString(context, "grade"))
                         )
                 );
     }

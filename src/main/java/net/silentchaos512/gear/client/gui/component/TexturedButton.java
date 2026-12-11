@@ -4,7 +4,7 @@ import net.minecraft.client.GameNarrator;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 public class TexturedButton extends Button {
@@ -18,16 +18,16 @@ public class TexturedButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        Identifier sprite = this.sprites.get(this.active, this.isHoveredOrFocused());
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        Identifier sprite = this.sprites.get(this.active, this.isHovered() || this.isFocused());
         int width = this.getWidth();
         int height = this.getHeight();
         int x = this.getX();
         int y = this.getY();
         if (this.spriteBlit) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, width, height, 0, 0, x, y, width, height);
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, width, height, 0, 0, x, y, width, height);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sprite, x, y, 0, 0, width, height, width, height);
+            graphics.blit(GuiPipeline.TEXTURED, sprite, x, y, 0, 0, width, height, width, height);
         }
     }
 }

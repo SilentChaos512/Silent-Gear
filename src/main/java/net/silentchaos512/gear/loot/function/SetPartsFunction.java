@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.loot.function;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -29,6 +30,10 @@ public final class SetPartsFunction extends LootItemConditionalFunction {
     private SetPartsFunction(Optional<Holder<LootItemCondition>> condition, List<PartInstance> parts) {
         super(condition);
         this.parts = parts;
+    }
+
+    @Override
+    protected void validateCustom(ValidationContext context) {
     }
 
     @Override

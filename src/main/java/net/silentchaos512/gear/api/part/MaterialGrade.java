@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.api.part;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
@@ -101,7 +102,7 @@ public enum MaterialGrade {
      */
     public static MaterialGrade selectRandom(Random random, MaterialGrade median, double stdDev, MaterialGrade maxGrade) {
         int val = (int) Math.round(stdDev * random.nextGaussian() + median.ordinal());
-        val = Mth.clamp(val, 1, maxGrade.ordinal());
+        val = MathUtils.clamp(val, 1, maxGrade.ordinal());
         return values()[val];
     }
 

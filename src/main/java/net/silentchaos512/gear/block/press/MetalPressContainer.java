@@ -27,7 +27,7 @@ public class MetalPressContainer extends AbstractContainerMenu {
         this.inventory = inventory;
         this.fields = fields;
 
-        this.addSlot(new Slot(this.inventory, 0, 56, 35));
+        this.addSlot(new Slot(this.inventory, 0, 56, 35, Slot.Section.INPUT));
         this.addSlot(new SlotOutputOnly(this.inventory, 1, 117, 35));
 
         InventoryUtils.createPlayerSlots(playerInventory, 8, 84).forEach(this::addSlot);

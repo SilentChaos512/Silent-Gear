@@ -90,7 +90,7 @@ public class KeyTracker {
     private static ItemStack getHoveredItem() {
         Screen currentScreen = Minecraft.getInstance().gui.screen();
         if (currentScreen instanceof AbstractContainerScreen<?> containerScreen) {
-            Slot slot = containerScreen.getHoveredSlot();
+            Slot slot = containerScreen.getRawHoveredSlot();
             if (slot != null) {
                 return slot.getItem();
             }
@@ -113,7 +113,7 @@ public class KeyTracker {
         SilentGear.LOGGER.warn("Using fallback method for KeyTracker#getHoveredSlot ({})", hoveredItem);
         Screen currentScreen = Minecraft.getInstance().gui.screen();
         if (currentScreen instanceof AbstractContainerScreen<?> containerScreen) {
-            Slot slot = containerScreen.getHoveredSlot();
+            Slot slot = containerScreen.getRawHoveredSlot();
             if (slot != null) {
                 return slot.getContainerSlot();
             }

@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.google.common.primitives.Floats;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -74,7 +75,7 @@ public class AttributeTraitEffect extends TraitEffect {
             if (gearMatchesKey(context.gear(), key)) {
                 for (int i = 0; i < mods.size(); ++i) {
                     ModifierData mod = mods.get(i);
-                    float modValue = mod.values.get(Mth.clamp(traitLevel - 1, 0, mod.values.size() - 1));
+                    float modValue = mod.values.get(MathUtils.clamp(traitLevel - 1, 0, mod.values.size() - 1));
                     builder.add(
                             mod.attribute,
                             new AttributeModifier(

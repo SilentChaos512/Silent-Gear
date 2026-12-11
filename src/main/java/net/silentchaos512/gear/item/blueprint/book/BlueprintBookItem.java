@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.blueprint.book;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,7 @@ public class BlueprintBookItem extends Item implements IBlueprint, IContainerIte
     }
 
     private static int clampSelectedSlot(int slot) {
-        return Mth.clamp(slot, 0, INVENTORY_SIZE - 1);
+        return MathUtils.clamp(slot, 0, INVENTORY_SIZE - 1);
     }
 
     public static int getSelectedSlot(ItemInstance book) {

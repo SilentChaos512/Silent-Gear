@@ -4,10 +4,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -19,7 +15,6 @@ import net.silentchaos512.gear.block.paintmixer.PaintMixerBlockEntity;
 import net.silentchaos512.gear.block.press.MetalPressBlockEntity;
 import net.silentchaos512.gear.block.salvager.SalvagerBlockEntity;
 import net.silentchaos512.gear.block.stoneanvil.StoneAnvilBlockEntity;
-import net.silentchaos512.gear.client.renderer.blockentity.StoneAnvilRenderer;
 import net.silentchaos512.gear.gear.material.modifier.StarchargedMaterialModifier;
 
 import java.util.Arrays;
@@ -101,13 +96,5 @@ public final class SgBlockEntities {
             Block[] validBlocks = Arrays.stream(blocks).map(DeferredBlock::get).toArray(Block[]::new);
             return new BlockEntityType<>(factory, validBlocks);
         });
-    }
-
-    @EventBusSubscriber(value = Dist.CLIENT)
-    public static class ClientEvents {
-        @SubscribeEvent
-        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerBlockEntityRenderer(STONE_ANVIL.get(), StoneAnvilRenderer::new);
-        }
     }
 }

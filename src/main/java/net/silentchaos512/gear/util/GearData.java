@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.util;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.CrashReport;
@@ -286,7 +287,7 @@ public final class GearData {
 
         final int damageValue = context.gear().getOrDefault(DataComponents.DAMAGE, 0); // Cannot use gear#getDamageValue (infinite recursion)
         final int baseDurability = gearType.getBaseDurability(baseProperties); // Cannot use gear#getMaxDamage (infinite recursion)
-        final float damageRatio = Mth.clamp((float) damageValue / baseDurability, 0f, 1f);
+        final float damageRatio = MathUtils.clamp((float) damageValue / baseDurability, 0f, 1f);
 
         for (var property : SgRegistries.GEAR_PROPERTY) {
             if (property != GearProperties.TRAITS && baseProperties.contains(property)) {

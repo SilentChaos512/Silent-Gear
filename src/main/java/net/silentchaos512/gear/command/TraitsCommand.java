@@ -9,7 +9,8 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -46,8 +47,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public final class TraitsCommand {
-    private static final SuggestionProvider<CommandSourceStack> TRAIT_ID_SUGGESTIONS = (ctx, builder) ->
-            SharedSuggestionProvider.suggestResource(SgRegistries.TRAIT.stream().map(SgRegistries.TRAIT::getKey), builder);
+    private static final SuggestionProvider<CommandSourceStack> TRAIT_ID_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggestResource(SgRegistries.TRAIT.stream().map(SgRegistries.TRAIT::getKey), builder));
     private static final String TRAITS_DATA_PATH = "https://github.com/SilentChaos512/Silent-Gear/tree/1.21.x/src/generated/resources/data/silentgear/silentgear_traits/";
 
     private TraitsCommand() {

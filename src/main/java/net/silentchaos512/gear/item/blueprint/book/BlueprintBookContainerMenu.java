@@ -32,7 +32,7 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
         for (int i = 0; i < this.itemHandler.size(); ++i) {
             int x = 8 + 18 * (i % 9);
             int y = 18 + 18 * (i / 9);
-            addSlot(new ResourceHandlerSlot(itemHandler, itemHandler, i, x, y) {
+            addSlot(new ResourceHandlerSlot(itemHandler, itemHandler, i, x, y, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(@Nonnull ItemStack stack) {
                     return containerItem.canStore(stack);
@@ -46,13 +46,13 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
         // Player inventory
         for (int y = 0; y < 3; ++y) {
             for (int x = 0; x < 9; ++x) {
-                addSlot(new Slot(playerInventory, x + y * 9 + 9, 8 + x * 18, 103 + y * 18 + yOffset));
+                addSlot(new Slot(playerInventory, x + y * 9 + 9, 8 + x * 18, 103 + y * 18 + yOffset, Slot.Section.INVENTORY));
             }
         }
 
         // Hotbar
         for (int x = 0; x < 9; ++x) {
-            Slot slot = addSlot(new Slot(playerInventory, x, 8 + x * 18, 161 + yOffset) {
+            Slot slot = addSlot(new Slot(playerInventory, x, 8 + x * 18, 161 + yOffset, Slot.Section.HOTBAR) {
                 @Override
                 public boolean mayPickup(Player playerIn) {
                     return index != bookSlot;

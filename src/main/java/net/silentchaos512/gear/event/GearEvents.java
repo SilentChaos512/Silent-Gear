@@ -332,7 +332,7 @@ public final class GearEvents {
         ItemStack ret = new ItemStack(Items.FIREWORK_ROCKET);
         int flightDuration = SilentGear.RANDOM.nextInt(3) + 1;
         var shape = FireworkExplosion.Shape.values()[SilentGear.RANDOM.nextInt(FireworkExplosion.Shape.values().length)];
-        var fireworkColor = DyeColor.values()[SilentGear.RANDOM.nextInt(DyeColor.values().length)].getFireworkColor();
+        var fireworkColor = FireworkExplosion.defaultFireworkTint(DyeColor.values()[SilentGear.RANDOM.nextInt(DyeColor.values().length)]);
         var fireworkExplosion = new FireworkExplosion(
                 shape,
                 IntList.of(fireworkColor),
@@ -351,7 +351,7 @@ public final class GearEvents {
         if (!level.isClientSide()) {
             // Turtle trait
             // TODO: May want to add player conditions to wielder effect traits, for more control and possibilities for pack devs.
-            if (!player.isEyeInFluid(NeoForgeMod.WATER_TYPE.value()) && TraitHelper.hasTrait(player.getItemBySlot(EquipmentSlot.HEAD), Const.Traits.TURTLE)) {
+            if (!player.isEyeInFluid(FluidTags.WATER) && TraitHelper.hasTrait(player.getItemBySlot(EquipmentSlot.HEAD), Const.Traits.TURTLE)) {
                 // Vanilla duration is 200, but that causes flickering numbers/icon
                 player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 210, 0, false, false, true));
             }
@@ -392,7 +392,7 @@ public final class GearEvents {
                     if (damage > 0) {
                         GearHelper.attemptDamage(stack, damage, event.getEntity(), EquipmentSlot.FEET);
                     }
-                    event.getEntity().level().playSound(null, event.getEntity().blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.PLAYERS, 1f, 1f);
+                    event.getEntity().level().playSound(null, event.getEntity().blockPosition(), SoundEvents.SLIME_BLOCK.fallSound().orElseThrow().value(), SoundSource.PLAYERS, 1f, 1f);
                     event.setCanceled(true);
                 }
             }

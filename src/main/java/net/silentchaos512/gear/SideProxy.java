@@ -7,7 +7,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -27,11 +26,11 @@ import net.silentchaos512.gear.block.SgContainerBlockEntity;
 import net.silentchaos512.gear.block.paintmixer.PaintUtils;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
+import net.silentchaos512.gear.client.setup.SgClientRegistries;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.CoreGearPart;
 import net.silentchaos512.gear.gear.part.PartSerializers;
 import net.silentchaos512.gear.item.CompoundPartItem;
-import net.silentchaos512.gear.item.gear.GearShearsDispenseBehavior;
 import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.*;
 import net.silentchaos512.lib.event.Greetings;
@@ -62,6 +61,7 @@ class SideProxy implements IProxy {
         SgBlocks.BLOCKS.register(modEventBus);
         SgCreativeTabs.CREATIVE_TABS.register(modEventBus);
         SgCriteriaTriggers.TRIGGER_TYPES.register(modEventBus);
+        SgDispenseBehaviors.TYPES.register(modEventBus);
         SgDataComponents.REGISTRAR.register(modEventBus);
         SgEntities.ENTITIES.register(modEventBus);
         SgIngredientTypes.REGISTRAR.register(modEventBus);
@@ -107,8 +107,6 @@ class SideProxy implements IProxy {
 
         Greetings.addMessage(SideProxy::detectDataLoadingFailure);
 
-        // Dispensers only know how to use vanilla shears (#938)
-        event.enqueueWork(() -> DispenserBlock.registerBehavior(GearItemSets.SHEARS.gearItem(), new GearShearsDispenseBehavior()));
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -204,6 +202,8 @@ class SideProxy implements IProxy {
     static class Client extends SideProxy {
         Client(IEventBus modEventBus, ModContainer container) {
             super(modEventBus);
+
+            SgClientRegistries.register(modEventBus);
 
             modEventBus.addListener(Client::clientSetup);
             modEventBus.addListener(Client::postSetup);

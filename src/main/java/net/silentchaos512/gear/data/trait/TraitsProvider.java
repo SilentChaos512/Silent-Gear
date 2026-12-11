@@ -469,7 +469,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 Blocks.BASALT.defaultBlockState(),
                                 3,
                                 0,
-                                new SoundPlayback(SoundEvents.BASALT_PLACE, 1f, 1f, 0.2f)
+                                new SoundPlayback(SoundEvents.BASALT.placeSound().orElseThrow().value(), 1f, 1f, 0.2f)
                         )
                 )
         );
@@ -480,7 +480,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 Blocks.END_STONE.defaultBlockState(),
                                 3,
                                 0,
-                                new SoundPlayback(SoundEvents.STONE_PLACE, 1f, 1f, 0.2f)
+                                new SoundPlayback(SoundEvents.STONE.placeSound().orElseThrow().value(), 1f, 1f, 0.2f)
                         )
                 )
         );
@@ -502,7 +502,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 Blocks.NETHERRACK.defaultBlockState(),
                                 3,
                                 0,
-                                new SoundPlayback(SoundEvents.NETHERRACK_PLACE, 1f, 1f, 0.2f)
+                                new SoundPlayback(SoundEvents.NETHERRACK.placeSound().orElseThrow().value(), 1f, 1f, 0.2f)
                         )
                 )
         );
@@ -513,7 +513,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 SgBlocks.PHANTOM_LIGHT.get().defaultBlockState(),
                                 5,
                                 0,
-                                new SoundPlayback(SoundEvents.AMETHYST_BLOCK_STEP, 0.75f, 0.5f, 0.1f)
+                                new SoundPlayback(SoundEvents.AMETHYST_BLOCK.stepSound().orElseThrow().value(), 0.75f, 0.5f, 0.1f)
                         )
                 )
         );
@@ -524,7 +524,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 Blocks.STONE.defaultBlockState(),
                                 3,
                                 0,
-                                new SoundPlayback(SoundEvents.STONE_PLACE, 1f, 1f, 0.2f)
+                                new SoundPlayback(SoundEvents.STONE.placeSound().orElseThrow().value(), 1f, 1f, 0.2f)
                         )
                 )
         );
@@ -535,7 +535,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                 Blocks.OBSIDIAN.defaultBlockState(),
                                 20,
                                 100,
-                                new SoundPlayback(SoundEvents.STONE_PLACE, 1f, 1f, 0.2f)
+                                new SoundPlayback(SoundEvents.STONE.placeSound().orElseThrow().value(), 1f, 1f, 0.2f)
                         )
                 )
         );
@@ -553,7 +553,7 @@ public class TraitsProvider extends TraitsProviderBase {
                                         false
                                 ),
                                 new BlockFillerTraitEffect.UseProperties(BlockFillerTraitEffect.SneakMode.PASS, 0.5f, 0),
-                                new SoundPlayback(SoundEvents.GRASS_BREAK, 1f, 1f, 0.1f)
+                                new SoundPlayback(SoundEvents.GRASS.breakSound().orElseThrow().value(), 1f, 1f, 0.1f)
                         )
                 )
         );

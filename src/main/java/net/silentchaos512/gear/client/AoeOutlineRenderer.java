@@ -73,7 +73,7 @@ public final class AoeOutlineRenderer {
                 poseStack.pushPose();
                 poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
                 if (highContrast) {
-                    submitNodeCollector.submitShapeOutline(poseStack, outline.shape(), RenderTypes.secondaryBlockOutline(), -16777216, 7.0F, translucent);
+                    submitNodeCollector.submitShapeOutline(poseStack, outline.shape(), RenderTypes.lines(), -16777216, 7.0F, translucent);
                 }
                 submitNodeCollector.submitShapeOutline(poseStack, outline.shape(), renderType, color, width, translucent);
                 poseStack.popPose();

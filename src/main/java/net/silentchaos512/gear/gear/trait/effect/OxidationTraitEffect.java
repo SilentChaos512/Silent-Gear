@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -133,7 +134,7 @@ public class OxidationTraitEffect extends TraitEffect {
     }
 
     private int getStageTime(Trait trait, int traitLevel) {
-        return this.counterTimesPerLevel.get(Mth.clamp(traitLevel - 1, 0, this.counterTimesPerLevel.size()));
+        return this.counterTimesPerLevel.get(MathUtils.clamp(traitLevel - 1, 0, this.counterTimesPerLevel.size()));
     }
 
     private void reduceOxidationCounter(int amount, ItemStack gear, Trait trait, int traitLevel) {
@@ -147,7 +148,7 @@ public class OxidationTraitEffect extends TraitEffect {
             counter = counter + getStageTime(trait, stage);
         }
 
-        int clamped = Mth.clamp(counter, 0, getStageTime(trait, stage));
+        int clamped = MathUtils.clamp(counter, 0, getStageTime(trait, stage));
         gear.set(SgDataComponents.OXIDATION_COUNTER, clamped);
     }
 

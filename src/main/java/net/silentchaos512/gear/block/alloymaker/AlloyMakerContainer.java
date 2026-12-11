@@ -52,7 +52,7 @@ public class AlloyMakerContainer extends AbstractContainerMenu implements Toggle
 
         for (int row = 0; row < rowCount; ++row) {
             for (int col = 0; col < rowSize; ++col) {
-                addSlot(new Slot(this.inventory, col + row * rowSize, xOffset + 18 * col, yOffset + 18 * row));
+                addSlot(new Slot(this.inventory, col + row * rowSize, xOffset + 18 * col, yOffset + 18 * row, Slot.Section.INPUT));
             }
         }
     }

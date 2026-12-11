@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -154,7 +155,7 @@ public class GearTridentItem extends TridentItem implements GearWeapon {
                             stack.hurtAndBreak(1, player, entityLiving.getUsedItemHand());
                             if (f == 0.0F) {
                                 GearThrownTrident throwntrident = new GearThrownTrident(level, player, stack);
-                                float vel = Mth.clamp(2.5F*getProjectileSpeedMultiplier(stack), 0.0F, 4.0F); //capped speed due to client sync issue
+                                float vel = MathUtils.clamp(2.5F*getProjectileSpeedMultiplier(stack), 0.0F, 4.0F); //capped speed due to client sync issue
                                 throwntrident.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, vel, 1.0F);
                                 if (player.hasInfiniteMaterials()) {
                                     throwntrident.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;

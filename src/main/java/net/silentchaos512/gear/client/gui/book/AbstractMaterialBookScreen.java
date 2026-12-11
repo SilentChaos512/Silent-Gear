@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.silentchaos512.gear.SilentGear;
@@ -157,11 +157,17 @@ public class AbstractMaterialBookScreen extends Screen {
         this.addRenderableWidget(new TexturedButton(false, this.width / 2 - 140, top() + 7, 23, 13, pageReturnSprites, button -> this.onPageReturn()));
     }
 
+    // 26.4 removed Screen#addRenderableOnly
+    protected <T extends Renderable> T addRenderableOnly(T renderable) {
+        this.renderables.add(renderable);
+        return renderable;
+    }
+
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         graphics.pose().pushMatrix();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, this.width / 2 - 140, top() + 20, 0f, 0f, 280, 179, 512, 512);
+        graphics.blit(GuiPipeline.TEXTURED, BOOK_TEXTURE, this.width / 2 - 140, top() + 20, 0f, 0f, 280, 179, 512, 512);
         graphics.pose().popMatrix();
     }
 

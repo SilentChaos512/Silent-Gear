@@ -13,5 +13,5 @@ public class NetherwoodTree {
      */
     public static final ResourceKey<Feature> KEY = ResourceKey.create(Registries.FEATURE, SilentGear.getId("netherwood"));
 
-    public static final TreeGrower GROWER = new TreeGrower("netherwood", WeightedList.of(KEY), WeightedList.of(), WeightedList.of(), KEY);
+    public static final TreeGrower GROWER = new TreeGrower(WeightedList.of(KEY), WeightedList.of(), WeightedList.of(), KEY);
 }

@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -62,7 +63,7 @@ public class NegateDamageTraitEffect extends TraitEffect {
     public float onEntityIncomingDamage(ItemStack armor, int traitLevel, LivingEntity target, DamageSource source, float amount, float originalAmount) {
         if (source.is(this.damageType)) {
             float reduction = originalAmount * this.negatedDamageScale * traitLevel;
-            return Mth.clamp(amount - reduction, 0f, amount);
+            return MathUtils.clamp(amount - reduction, 0f, amount);
         }
         return amount;
     }

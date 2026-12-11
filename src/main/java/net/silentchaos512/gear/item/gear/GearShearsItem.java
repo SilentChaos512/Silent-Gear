@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.gear.setup.SgDispenseBehaviors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
@@ -39,7 +40,8 @@ public class GearShearsItem extends ShearsItem implements GearTool {
     private final Supplier<GearType> gearType;
 
     public GearShearsItem(Supplier<GearType> gearType, Item.Properties properties) {
-        super(properties);
+        // Dispensers use gear shears like vanilla shears (#938)
+        super(properties.dispensed(SgDispenseBehaviors.GEAR_SHEARS));
         this.gearType = gearType;
     }
 

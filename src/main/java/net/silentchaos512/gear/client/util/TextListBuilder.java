@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.client.util;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -35,7 +36,7 @@ public class TextListBuilder {
     }
 
     public TextListBuilder setDefaultBullet() {
-        this.bullet = BULLETS[Mth.clamp(this.indent, 0, BULLETS.length - 1)];
+        this.bullet = BULLETS[MathUtils.clamp(this.indent, 0, BULLETS.length - 1)];
         return this;
     }
 

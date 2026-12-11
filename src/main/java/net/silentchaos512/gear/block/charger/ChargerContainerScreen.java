@@ -3,7 +3,7 @@ package net.silentchaos512.gear.block.charger;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,7 +21,15 @@ public class ChargerContainerScreen extends AbstractContainerScreen<ChargerConta
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        extractChargerTooltips(graphics);
+    }
+
+    // 26.4 removed AbstractContainerScreen#extractTooltip; slot tooltips are handled by SlotWidget
+    private void extractChargerTooltips(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHovering(153, 17, 13, 51, mouseX, mouseY)) {
             List<Component> text = ImmutableList.of(
                     TextUtil.translate("container", "material_charger.charge",
@@ -34,11 +42,10 @@ public class ChargerContainerScreen extends AbstractContainerScreen<ChargerConta
             var text = TextUtil.translate("container", "material_charger.structure_level.hint");
             graphics.setTooltipForNextFrame(this.font, List.of(text), Optional.empty(), mouseX, mouseY);
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         Component text = TextUtil.translate("container", "material_charger");
         graphics.text(this.font, text.getString(), 8, 6, 0x404040, false);
         var structureLevel = this.menu.fields.get(2);
@@ -47,20 +54,20 @@ public class ChargerContainerScreen extends AbstractContainerScreen<ChargerConta
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         int posX = (this.width - this.imageWidth) / 2;
         int posY = (this.height - this.imageHeight) / 2;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, posX, posY, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, posX, posY, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
         // Progress arrow
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, posX + 79, posY + 35, 176, 14, menu.getProgressArrowScale() + 1, 16, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, posX + 79, posY + 35, 176, 14, menu.getProgressArrowScale() + 1, 16, 256, 256);
 
         // Charge meter
         int chargeMeterHeight = menu.getChargeMeterHeight();
         if (chargeMeterHeight > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, posX + 154, posY + 68 - chargeMeterHeight, 176, 31, 12, chargeMeterHeight, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, TEXTURE, posX + 154, posY + 68 - chargeMeterHeight, 176, 31, 12, chargeMeterHeight, 256, 256);
         }
     }
 }

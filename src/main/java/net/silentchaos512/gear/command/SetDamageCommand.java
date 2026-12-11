@@ -1,7 +1,8 @@
 package net.silentchaos512.gear.command;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -9,8 +10,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.Mth;
@@ -24,11 +27,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SetDamageCommand {
-    private static final SuggestionProvider<CommandSourceStack> DAMAGE_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> DAMAGE_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         List<String> suggestions = new ArrayList<>();
 
         try {
-            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            if (!(ctx.getSource() instanceof CommandSourceStack source)) {
+                return builder.buildFuture();
+            }
+            ServerPlayer player = source.getPlayerOrException();
             ItemStack stack = player.getMainHandItem();
             if (stack.isDamageableItem()) {
                 int currentDamage = stack.getDamageValue();
@@ -63,8 +69,8 @@ public final class SetDamageCommand {
             // Not a player, no suggestions
         }
 
-        return SharedSuggestionProvider.suggest(suggestions, builder);
-    };
+        return SuggestionContext.suggest(suggestions, builder);
+    });
 
     private SetDamageCommand() {}
 
@@ -73,7 +79,7 @@ public final class SetDamageCommand {
      */
     public static LiteralArgumentBuilder<CommandSourceStack> createSubcommand() {
         return Commands.literal("damage")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(ctx -> showHelp(ctx.getSource()))
                 .then(Commands.literal("help")
                         .executes(ctx -> showHelp(ctx.getSource())))
@@ -95,17 +101,17 @@ public final class SetDamageCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("set_damage")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(buildAmountArgument())
                 .then(buildMaxArgument())
         );
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> buildAmountArgument() {
-        return Commands.argument("amount", IntegerArgumentType.integer(0))
+        return Commands.argument("amount", IntegerArgument.integer(0))
                 .suggests(DAMAGE_SUGGESTIONS)
                 .executes(context ->
-                        run(context, IntegerArgumentType.getInteger(context, "amount"))
+                        run(context, IntegerArgument.getInteger(context, "amount"))
                 );
     }
 
@@ -123,7 +129,7 @@ public final class SetDamageCommand {
             // amount of -1 indicates "max" value
             boolean isMax = amount < 0;
             int correctedAmount = isMax ? maxDamage : amount;
-            int clamped = Mth.clamp(correctedAmount, 0, maxDamage);
+            int clamped = MathUtils.clamp(correctedAmount, 0, maxDamage);
 
             stack.setDamageValue(clamped);
 

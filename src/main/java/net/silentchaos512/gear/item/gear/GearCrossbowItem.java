@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.silentchaos512.lib.util.MathUtils;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -93,7 +94,7 @@ public class GearCrossbowItem extends CrossbowItem implements GearRangedWeapon {
         if (drawSpeed <= 0) {
             return vanilla;
         }
-        return Mth.clamp(Math.round(vanilla / drawSpeed), Math.min(vanilla, MIN_CHARGE_TIME), MAX_CHARGE_TIME);
+        return MathUtils.clamp(Math.round(vanilla / drawSpeed), Math.min(vanilla, MIN_CHARGE_TIME), MAX_CHARGE_TIME);
     }
 
     /**

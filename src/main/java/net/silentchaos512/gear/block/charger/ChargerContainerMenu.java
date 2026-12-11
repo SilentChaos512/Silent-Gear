@@ -29,13 +29,13 @@ public class ChargerContainerMenu extends AbstractContainerMenu {
 
         checkContainerSize(this.inventory, ChargerBlockEntity.INVENTORY_SIZE);
 
-        addSlot(new Slot(inventory, 0, 56, 23) {
+        addSlot(new Slot(inventory, 0, 56, 23, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return ChargerBlockEntity.canCharge(stack);
             }
         });
-        addSlot(new Slot(inventory, 1, 56, 46) {
+        addSlot(new Slot(inventory, 1, 56, 46, Slot.Section.SECOND_INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(SgTags.Items.STARLIGHT_CHARGER_CATALYSTS);

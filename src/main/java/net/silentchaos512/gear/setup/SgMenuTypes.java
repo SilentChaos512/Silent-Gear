@@ -3,10 +3,6 @@ package net.silentchaos512.gear.setup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -15,17 +11,11 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.block.alloymaker.AlloyMakerContainer;
 import net.silentchaos512.gear.block.alloymaker.screen.*;
 import net.silentchaos512.gear.block.charger.ChargerContainerMenu;
-import net.silentchaos512.gear.block.charger.ChargerContainerScreen;
 import net.silentchaos512.gear.block.grader.GraderContainer;
-import net.silentchaos512.gear.block.grader.GraderScreen;
 import net.silentchaos512.gear.block.paintmixer.PaintMixerMenu;
-import net.silentchaos512.gear.block.paintmixer.PaintMixerScreen;
 import net.silentchaos512.gear.block.press.MetalPressContainer;
-import net.silentchaos512.gear.block.press.MetalPressScreen;
 import net.silentchaos512.gear.block.salvager.SalvagerContainer;
-import net.silentchaos512.gear.block.salvager.SalvagerScreen;
 import net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerMenu;
-import net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerScreen;
 
 import java.util.List;
 
@@ -135,24 +125,5 @@ public final class SgMenuTypes {
 
     private static MenuType<?> getSuperMixer() {
         return SUPER_MIXER.get();
-    }
-
-    @EventBusSubscriber(value = Dist.CLIENT)
-    public static class ClientEvents {
-        @SubscribeEvent
-        public static void registerScreens(RegisterMenuScreensEvent event) {
-            event.register(CRUDE_MIXER.get(), CrudeMixerScreen::new);
-            event.register(MATERIAL_GRADER.get(), GraderScreen::new);
-            event.register(METAL_ALLOYER.get(), AlloyForgeScreen::new);
-            event.register(METAL_PRESS.get(), MetalPressScreen::new);
-            event.register(PAINT_MIXER.get(), PaintMixerScreen::new);
-            event.register(RECRYSTALLIZER.get(), RecrystallizerScreen::new);
-            event.register(REFABRICATOR.get(), RefabricatorScreen::new);
-            event.register(SALVAGER.get(), SalvagerScreen::new);
-            event.register(STARLIGHT_CHARGER.get(), ChargerContainerScreen::new);
-            event.register(SUPER_MIXER.get(), SuperMixerScreen::new);
-
-            event.register(BLUEPRINT_BOOK.get(), BlueprintBookContainerScreen::new);
-        }
     }
 }

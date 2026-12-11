@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -81,7 +82,7 @@ public class EnchantmentTraitEffect extends TraitEffect {
         if (list.isEmpty()) {
             return 0;
         }
-        return list.get(Mth.clamp(traitLevel - 1, 0, list.size() - 1));
+        return list.get(MathUtils.clamp(traitLevel - 1, 0, list.size() - 1));
     }
 
     @EventBusSubscriber

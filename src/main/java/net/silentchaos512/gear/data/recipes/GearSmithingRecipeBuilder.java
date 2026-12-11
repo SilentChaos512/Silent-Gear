@@ -52,7 +52,7 @@ public class GearSmithingRecipeBuilder<R extends GearSmithingRecipe> implements 
         return new GearSmithingRecipeBuilder<>(CoatingSmithingRecipe::new,
                 "coating",
                 gearItem.asItem(),
-                Optional.of(Ingredient.of(SgItems.COATING_SMITHING_TEMPLATE)),
+                Optional.of(Ingredient.of(SgItems.COATING_SMITHING_TEMPLATE.asItem())),
                 Optional.of(new Ingredient(PartMaterialIngredient.of(PartTypes.COATING.get())))
         );
     }

@@ -1,7 +1,7 @@
 package net.silentchaos512.gear.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,7 +10,8 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -42,8 +43,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class MaterialsCommand {
-    private static final SuggestionProvider<CommandSourceStack> MATERIAL_ID_SUGGESTIONS = (ctx, builder) ->
-            SharedSuggestionProvider.suggestResource(SgRegistries.MATERIAL.keySet(), builder);
+    private static final SuggestionProvider<CommandSourceStack> MATERIAL_ID_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggestResource(SgRegistries.MATERIAL.keySet(), builder));
 
     private static final Pattern FORMAT_CODES = Pattern.compile("\u00a7[0-9a-z]");
 
@@ -101,7 +102,7 @@ public final class MaterialsCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildDumpArgument() {
         return Commands.literal("dump")
-                .then(Commands.argument("includeChildren", BoolArgumentType.bool())
+                .then(Commands.argument("includeChildren", BooleanArgument.bool())
                         .executes(context -> runDump(context, context.getArgument("includeChildren", Boolean.class)))
                 )
                 .executes(context -> runDump(context, true));

@@ -2,6 +2,7 @@ package net.silentchaos512.gear.block.charger;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -119,7 +120,7 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
         MaterialInstance material = MaterialInstance.from(input);
         if (material != null) {
             float rarity = material.getProperty(PartTypes.MAIN.get(), GearProperties.RARITY.get());
-            float clampedRarity = Mth.clamp(rarity, 5, 500);
+            float clampedRarity = MathUtils.clamp(rarity, 5, 500);
             return (int) (5 * clampedRarity);
         }
         var data = input.get(SgDataComponents.MATERIAL_LIST);
@@ -128,7 +129,7 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
                 var materialChargeMod = materialInstance.getModifier(MaterialModifiers.STARCHARGED.get());
                 if (materialChargeMod == null) {
                     float rarity = materialInstance.getProperty(PartTypes.MAIN.get(), GearProperties.RARITY.get());
-                    float clampedRarity = Mth.clamp(rarity, 5, 500);
+                    float clampedRarity = MathUtils.clamp(rarity, 5, 500);
                     return (int) (5 * clampedRarity);
                 }
             }
@@ -397,7 +398,7 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider) {
         CompoundTag tags = super.getUpdateTag(provider);
         tags.putInt("Progress", this.progress);
         tags.putInt("WorkTime", this.workTime);

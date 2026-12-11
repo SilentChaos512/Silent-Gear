@@ -29,7 +29,7 @@ public class SalvagerContainer extends AbstractContainerMenu {
         this.inventory = inventory;
         this.fields = fields;
 
-        addSlot(new Slot(inventory, 0, 9, 35));
+        addSlot(new Slot(inventory, 0, 9, 35, Slot.Section.INPUT));
         int index = 1;
         for (int y = 0; y < 3; ++y) {
             for (int x = 0; x < 6; ++x) {

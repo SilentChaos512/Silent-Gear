@@ -983,7 +983,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .pattern("###")
                 .pattern("###")
                 .pattern("###")
-                .unlockedBy("has_item", has(SgItems.NETHERWOOD_CHARCOAL))
+                .unlockedBy("has_item", has(SgItems.NETHERWOOD_CHARCOAL.asItem()))
                 .save(this.output);
         shapeless(RecipeCategory.MISC, SgItems.NETHERWOOD_CHARCOAL, 9)
                 .requires(SgBlocks.NETHERWOOD_CHARCOAL_BLOCK)
@@ -1126,7 +1126,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(this.output);
         shapeless(RecipeCategory.MISC, Blocks.COBBLESTONE)
                 .requires(SgItems.PEBBLE, 9)
-                .unlockedBy("has_pebble", has(SgItems.PEBBLE))
+                .unlockedBy("has_pebble", has(SgItems.PEBBLE.asItem()))
                 .save(this.output, modId("cobblestone_from_pebbles"));
         shaped(RecipeCategory.MISC, CraftingItems.CRIMSON_STEEL_INGOT)
                 .define('/', Tags.Items.RODS_BLAZE)
@@ -1174,7 +1174,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .pattern("o/o")
                 .pattern("#b#")
                 .pattern("o/o")
-                .unlockedBy("has_item", has(SgItems.NETHER_BANANA))
+                .unlockedBy("has_item", has(SgItems.NETHER_BANANA.asItem()))
                 .save(this.output);
         shaped(RecipeCategory.MISC, SgItems.GOLDEN_NETHER_BANANA)
                 .define('g', Tags.Items.INGOTS_GOLD)
@@ -1182,7 +1182,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .pattern("ggg")
                 .pattern("gbg")
                 .pattern("ggg")
-                .unlockedBy("has_item", has(SgItems.NETHER_BANANA))
+                .unlockedBy("has_item", has(SgItems.NETHER_BANANA.asItem()))
                 .save(this.output);
         shaped(RecipeCategory.MISC, CraftingItems.IRON_ROD, 4)
                 .define('/', Tags.Items.INGOTS_IRON)
@@ -1368,7 +1368,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .define('d', Tags.Items.GEMS_DIAMOND)
                 .define('t', SgItems.COATING_SMITHING_TEMPLATE)
                 .define('n', Tags.Items.NETHERRACKS)
-                .unlockedBy("has_item", has(SgItems.COATING_SMITHING_TEMPLATE))
+                .unlockedBy("has_item", has(SgItems.COATING_SMITHING_TEMPLATE.asItem()))
                 .save(this.output, modId("coating_smithing_template_duplication"));
     }
 

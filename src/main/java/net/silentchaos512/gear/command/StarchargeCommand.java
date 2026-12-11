@@ -1,15 +1,17 @@
 package net.silentchaos512.gear.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -19,13 +21,13 @@ import net.silentchaos512.gear.setup.gear.MaterialModifiers;
 import net.silentchaos512.gear.util.TextUtil;
 
 public final class StarchargeCommand {
-    private static final SuggestionProvider<CommandSourceStack> LEVEL_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> LEVEL_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         int maxLevel = SgTags.Items.STARLIGHT_CHARGER_TIERS.size();
-        return SharedSuggestionProvider.suggest(
+        return SuggestionContext.suggest(
                 java.util.stream.IntStream.rangeClosed(0, maxLevel).mapToObj(String::valueOf),
                 builder
         );
-    };
+    });
 
     private StarchargeCommand() {}
 
@@ -34,7 +36,7 @@ public final class StarchargeCommand {
      */
     public static LiteralArgumentBuilder<CommandSourceStack> createSubcommand() {
         return Commands.literal("starcharged")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(ctx -> showHelp(ctx.getSource()))
                 .then(Commands.literal("help")
                         .executes(ctx -> showHelp(ctx.getSource())))
@@ -83,7 +85,7 @@ public final class StarchargeCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sgear_starcharged")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(buildListArgument())
                 .then(buildSetArgument())
         );
@@ -92,10 +94,10 @@ public final class StarchargeCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> buildSetArgument() {
         int maxLevel = SgTags.Items.STARLIGHT_CHARGER_TIERS.size();
         return Commands.literal("set")
-                .then(Commands.argument("level", IntegerArgumentType.integer(0, maxLevel))
+                .then(Commands.argument("level", IntegerArgument.integer(0, maxLevel))
                         .suggests(LEVEL_SUGGESTIONS)
                         .executes(context ->
-                                runSet(context, IntegerArgumentType.getInteger(context, "level"))
+                                runSet(context, IntegerArgument.getInteger(context, "level"))
                         )
                 );
     }

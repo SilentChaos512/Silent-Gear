@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.api.property;
 
+import net.silentchaos512.lib.util.MathUtils;
 import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -101,7 +102,7 @@ public class TraitListProperty extends GearProperty<List<TraitInstance>, TraitLi
             // At least 1: a list with only one trait would otherwise divide by 0.5 and double its level (#738)
             final float divisor = Math.max(1f, Math.min(traits.size() / 2f, matsWithTrait));
             final int value = Math.round(map.get(trait) / divisor);
-            map.put(trait, Mth.clamp(value, 1, trait.getMaxLevel()));
+            map.put(trait, MathUtils.clamp(value, 1, trait.getMaxLevel()));
         }
 
         // TODO: Trait cancelling? Events?

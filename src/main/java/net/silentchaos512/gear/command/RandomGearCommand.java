@@ -1,15 +1,17 @@
 package net.silentchaos512.gear.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,8 +29,8 @@ import net.silentchaos512.lib.util.PlayerUtils;
 import java.util.Collection;
 
 public final class RandomGearCommand {
-    private static final SuggestionProvider<CommandSourceStack> itemIdSuggestions = (context, builder) ->
-            SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.stream().filter(item -> item instanceof GearItem).map(NameUtils::fromItem), builder);
+    private static final SuggestionProvider<CommandSourceStack> itemIdSuggestions = SuggestionProviders.serverOnly((server, context, builder) ->
+            SuggestionContext.suggestResource(BuiltInRegistries.ITEM.stream().filter(item -> item instanceof GearItem).map(NameUtils::fromItem), builder));
 
     private RandomGearCommand() {}
 
@@ -37,7 +39,7 @@ public final class RandomGearCommand {
      */
     public static ArgumentBuilder<CommandSourceStack, ?> createSubcommand() {
         return Commands.literal("random")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(ctx -> showHelp(ctx.getSource()))
                 .then(Commands.literal("help")
                         .executes(ctx -> showHelp(ctx.getSource())))
@@ -55,7 +57,7 @@ public final class RandomGearCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sgear_random_gear")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(buildPlayersArgument())
         );
     }
@@ -70,12 +72,12 @@ public final class RandomGearCommand {
                                 IdentifierArgument.getId(context, "item"),
                                 3
                         ))
-                        .then(Commands.argument("tier", IntegerArgumentType.integer())
+                        .then(Commands.argument("tier", IntegerArgument.integer())
                                 .executes(context -> run(
                                         context,
                                         EntityArgument.getPlayers(context, "players"),
                                         IdentifierArgument.getId(context, "item"),
-                                        IntegerArgumentType.getInteger(context, "tier")
+                                        IntegerArgument.getInteger(context, "tier")
                                 ))
                         )
                 );

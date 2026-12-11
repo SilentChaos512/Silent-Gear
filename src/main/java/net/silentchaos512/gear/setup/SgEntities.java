@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.setup;
 
-import net.minecraft.client.renderer.entity.FishingHookRenderer;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -13,9 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -23,9 +18,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.client.renderer.GearShieldClientExtensions;
 import net.silentchaos512.gear.client.renderer.SgClientItemExtensions;
-import net.silentchaos512.gear.client.renderer.GearTridentSpecialRenderer;
-import net.silentchaos512.gear.client.renderer.entity.GearArrowRenderer;
-import net.silentchaos512.gear.client.renderer.entity.GearThrownTridentRenderer;
 import net.silentchaos512.gear.entity.GearFishingHook;
 import net.silentchaos512.gear.entity.projectile.GearArrowEntity;
 import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
@@ -68,14 +60,6 @@ public final class SgEntities {
     @EventBusSubscriber(value = Dist.CLIENT, modid = SilentGear.MOD_ID)
     public static class Events {
         @SubscribeEvent
-        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(ARROW.get(), GearArrowRenderer::new);
-            event.registerEntityRenderer(FISHING_HOOK.get(), FishingHookRenderer::new);
-            event.registerEntityRenderer(SLINGSHOT_PROJECTILE.get(), ThrownItemRenderer::new);
-            event.registerEntityRenderer(TRIDENT_PROJECTILE.get(), GearThrownTridentRenderer::new);
-        }
-
-        @SubscribeEvent
         public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
             // Register special model rendering for trident
             event.registerItem(
@@ -104,17 +88,6 @@ public final class SgEntities {
                     GearItemSets.BOOTS.gearItem(),
                     GearItemSets.ELYTRA.gearItem()
             );
-        }
-
-        @SubscribeEvent
-        public static void registerSpecialModelRenderer(RegisterSpecialModelRendererEvent event) {
-            event.register(SilentGear.getId("gear_trident"), GearTridentSpecialRenderer.Unbaked.MAP_CODEC);
-        }
-
-        @SubscribeEvent
-        public static void registerAdditional(ModelEvent.RegisterStandalone event) {
-            // FIXME
-            //event.register(GearTridentModel.TRIDENT_ICON, StandaloneModelBaker.simpleModelWrapper());
         }
     }
 }

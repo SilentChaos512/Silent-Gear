@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.block.paintmixer;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -210,7 +211,7 @@ public class PaintMixerBlockEntity extends SgContainerBlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider) {
         CompoundTag tags = super.getUpdateTag(provider);
         tags.putInt("Progress", this.progress);
         tags.putBoolean("WorkEnabled", this.workEnabled);

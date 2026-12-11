@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.block.paintmixer;
 
+import net.minecraft.util.CommonColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -35,7 +36,7 @@ public class PaintUtils {
             return OptionalInt.of(Objects.requireNonNull(stack.get(SgDataComponents.PAINT_COLOR)));
         } else if (stack.has(DataComponents.DYE)) {
             var dyeColor = Objects.requireNonNull(stack.get(DataComponents.DYE));
-            return OptionalInt.of(dyeColor.getTextureDiffuseColor());
+            return OptionalInt.of(CommonColors.TEXTURE_TINT_COLORS.pick(dyeColor));
         } else {
             MaterialInstance material = MaterialInstance.from(stack);
             if (material != null) {
@@ -50,7 +51,7 @@ public class PaintUtils {
             return OptionalInt.of(Objects.requireNonNull(stack.get(SgDataComponents.PAINT_COLOR)));
         } else if (stack.has(DataComponents.DYE)) {
             var dyeColor = Objects.requireNonNull(stack.get(DataComponents.DYE));
-            return OptionalInt.of(dyeColor.getTextureDiffuseColor());
+            return OptionalInt.of(CommonColors.TEXTURE_TINT_COLORS.pick(dyeColor));
         }
         return OptionalInt.empty();
     }
