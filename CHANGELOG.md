@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Aquatic trait dealing extra damage to mobs that can drown instead of to aquatic mobs. It now uses the `minecraft:aquatic` entity tag
 - `/sgear parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
 - Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]
+- Wooden spears using the metal spear attack sound instead of the wooden one
+- The advancement for crafting a tool with a rough rod not triggering
+- `DataResource` equality: a material and a part (or trait) with the same ID were equal. `MaterialInstance.is` and `parentIs` now compare by ID instead of by object identity, which made them almost always false
 
 ## [26.3-4.4.4] - 2026-12-06
 ### Changed

@@ -182,6 +182,7 @@ public final class SgGameTests {
     private static final String BLENDED_ARMOR_USES_COMPOUND_ASSET = "blended_armor_uses_compound_asset";
     private static final String ALLOY_GEAR_NAMES_INCLUDE_MATERIAL = "alloy_gear_names_include_material";
     private static final String CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART = "charger_does_not_charge_the_original_part";
+    private static final String DATA_RESOURCES_COMPARE_BY_ID_AND_KIND = "data_resources_compare_by_id_and_kind";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -223,6 +224,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLENDED_ARMOR_USES_COMPOUND_ASSET, () -> SgGameTests::blendedArmorUsesCompoundAsset);
         TEST_FUNCTIONS.register(ALLOY_GEAR_NAMES_INCLUDE_MATERIAL, () -> SgGameTests::alloyGearNamesIncludeMaterial);
         TEST_FUNCTIONS.register(CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART, () -> SgGameTests::chargerDoesNotChargeTheOriginalPart);
+        TEST_FUNCTIONS.register(DATA_RESOURCES_COMPARE_BY_ID_AND_KIND, () -> SgGameTests::dataResourcesCompareByIdAndKind);
     }
 
     private SgGameTests() {}
@@ -278,6 +280,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLENDED_ARMOR_USES_COMPOUND_ASSET);
         registerFunctionTest(event, environment, ALLOY_GEAR_NAMES_INCLUDE_MATERIAL);
         registerFunctionTest(event, environment, CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART);
+        registerFunctionTest(event, environment, DATA_RESOURCES_COMPARE_BY_ID_AND_KIND);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -788,6 +791,37 @@ public final class SgGameTests {
      * Charging a part in the starlight charger must not charge the materials of the part it was copied from. On 1.21.1
      * those were shared with the parts left in the input slot, which came back starcharged for free after a reload.
      */
+    /**
+     * DataResources are created fresh by their factory methods and by codecs, so they must be compared by ID and kind,
+     * not identity. Material and part resources with the same ID are different things.
+     */
+    private static void dataResourcesCompareByIdAndKind(GameTestHelper helper) {
+        if (!DataResource.material("iron").equals(DataResource.material("iron"))) {
+            throw helper.assertionException("Material resources with the same ID should be equal");
+        }
+        if (DataResource.material("iron").equals(DataResource.part("iron"))) {
+            throw helper.assertionException("A material resource should not equal a part resource with the same ID");
+        }
+        if (DataResource.material("iron").hashCode() != DataResource.material("iron").hashCode()) {
+            throw helper.assertionException("Equal material resources should have the same hash code");
+        }
+
+        var oak = MaterialInstance.of(DataResource.material("wood/oak"));
+        if (!oak.is(DataResource.material("wood/oak"))) {
+            throw helper.assertionException("MaterialInstance.is should match a new resource with the same ID");
+        }
+        if (oak.is(DataResource.material("iron"))) {
+            throw helper.assertionException("MaterialInstance.is should not match a different material");
+        }
+        if (!oak.parentIs(Const.Materials.WOOD)) {
+            throw helper.assertionException("Oak's parent should be wood");
+        }
+        if (MaterialInstance.of(Const.Materials.IRON).parentIs(Const.Materials.WOOD)) {
+            throw helper.assertionException("Iron's parent should not be wood");
+        }
+        helper.succeed();
+    }
+
     private static void chargerDoesNotChargeTheOriginalPart(GameTestHelper helper) {
         var partItem = PartTypes.MAIN.get().getCompoundPartItem(GearTypes.PICKAXE.get())
                 .orElseThrow(() -> helper.assertionException("No pickaxe main part item"));

@@ -19,17 +19,44 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+/**
+ * A reference to a material, part, or trait by its ID. The value is looked up each time it is needed, so a
+ * {@code DataResource} can be created before data is loaded (in constants and data generators, for example) and always
+ * gives the current value after data packs are reloaded or synced. Use {@link #isPresent()} or {@link #getNullable()}
+ * when the value might not be loaded.
+ * <p>
+ * Two {@code DataResource}s are equal if they have the same ID and look up the same kind of value. Compare them with
+ * {@link #equals}, not {@code ==}, since the factory methods create a new instance each time.
+ *
+ * @param <T> The value type
+ */
 public class DataResource<T> implements Supplier<T> {
+    private static final Object EMPTY_SOURCE = new Object();
+
     private final Identifier objectId;
     private final Function<Identifier, T> getter;
+    /**
+     * Identifies the kind of value this looks up (e.g. {@link SgRegistries#MATERIAL}), so that resources of different
+     * kinds with the same ID are not equal.
+     */
+    private final Object source;
 
+    /**
+     * Creates a resource with a custom getter. Resources created this way are only equal to each other if they share
+     * the same getter instance.
+     */
     public DataResource(Identifier id, Function<Identifier, T> getter) {
+        this(id, getter, getter);
+    }
+
+    private DataResource(Identifier id, Function<Identifier, T> getter, Object source) {
         this.objectId = id;
         this.getter = getter;
+        this.source = source;
     }
 
     public static <T> DataResource<T> empty() {
-        return new DataResource<>(SilentGear.getId("empty"), id -> null);
+        return new DataResource<>(SilentGear.getId("empty"), id -> null, EMPTY_SOURCE);
     }
 
     public static DataResource<Material> material(String modPath) {
@@ -37,7 +64,7 @@ public class DataResource<T> implements Supplier<T> {
     }
 
     public static DataResource<Material> material(Identifier id) {
-        return new DataResource<>(id, SgRegistries.MATERIAL::get);
+        return new DataResource<>(id, SgRegistries.MATERIAL::get, SgRegistries.MATERIAL);
     }
 
     public static DataResource<Material> material(Material material) {
@@ -53,7 +80,7 @@ public class DataResource<T> implements Supplier<T> {
     }
 
     public static DataResource<GearPart> part(Identifier id) {
-        return new DataResource<>(id, SgRegistries.PART::get);
+        return new DataResource<>(id, SgRegistries.PART::get, SgRegistries.PART);
     }
 
     public static DataResource<Trait> trait(String modPath) {
@@ -61,7 +88,7 @@ public class DataResource<T> implements Supplier<T> {
     }
 
     public static DataResource<Trait> trait(Identifier id) {
-        return new DataResource<>(id, SgRegistries.TRAIT::get);
+        return new DataResource<>(id, SgRegistries.TRAIT::get, SgRegistries.TRAIT);
     }
 
     @Nullable
@@ -117,12 +144,12 @@ public class DataResource<T> implements Supplier<T> {
         if (obj == null) return false;
         if (!(obj instanceof DataResource<?> other)) return false;
 
-        return this.getId().equals(other.getId());
+        return this.source == other.source && this.getId().equals(other.getId());
     }
 
     @Override
     public int hashCode() {
-        return this.getId().hashCode();
+        return 31 * System.identityHashCode(this.source) + this.getId().hashCode();
     }
 
     public static final Codec<DataResource<Material>> MATERIAL_CODEC = Identifier.CODEC.xmap(

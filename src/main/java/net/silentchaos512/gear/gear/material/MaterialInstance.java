@@ -394,11 +394,11 @@ public final class MaterialInstance implements GearComponentInstance<Material> {
 
     @Override
     public boolean is(DataResource<Material> material) {
-        return this.material == material;
+        return this.material.equals(material);
     }
 
     public boolean parentIs(DataResource<Material> material) {
         @Nullable var parent = get().getParent();
-        return parent == material;
+        return parent != null && parent == material.getNullable();
     }
 }
