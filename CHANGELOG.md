@@ -5,6 +5,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- The Aquatic trait dealing extra damage to mobs that can drown instead of to aquatic mobs. It now uses the `minecraft:aquatic` entity tag
 - Silent Gear elytra being invisible when worn. They are drawn in the chest slot, tinted with the wings' material [#675]
 - `/sgear_parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
 - Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]

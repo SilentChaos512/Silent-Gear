@@ -10,9 +10,9 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.traits.TraitEffect;
@@ -104,7 +104,7 @@ public class ExtraDamageTraitEffect extends TraitEffect {
         TAGGED((entity, tag) -> entity.getType().is(tag)),
         HIGH_HEALTH((entity, tag) -> entity.getMaxHealth() > 21f),
         FIRE_IMMUNE((entity, tag) -> entity.fireImmune()),
-        AQUATIC(((entity, tag) -> entity.canDrownInFluidType(NeoForgeMod.WATER_TYPE.value())));
+        AQUATIC((entity, tag) -> entity.getType().is(EntityTypeTags.AQUATIC));
 
         private final BiPredicate<LivingEntity, TagKey<EntityType<?>>> predicate;
 
