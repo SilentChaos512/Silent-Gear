@@ -1,3 +1,5 @@
+> **Legacy:** MC 1.12–1.15. The crafting station was removed in 1.16.
+
 # This block was removed in 1.16
 
 The crafting station is an upgraded crafting table. It has a modest internal inventory for storing frequently used items. A common use is for storing blueprints, but you can use the space for anything.

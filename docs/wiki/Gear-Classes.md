@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2022; some details may be out of date.
+
 # Harvest Tools
 
 Most tools require only a **tool head** and a **tool rod** to function, but support many upgrade parts like tip upgrades, bindings, and grips, among others.

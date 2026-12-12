@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2022; some details may be out of date.
+
 Gear can be repaired in one of two ways, with **repair kits** or an **anvil**. Anvil repairs will get more durability out of the materials, but at the cost of XP. Repair kits have no XP cost and are easier to use, but are slightly less efficient with materials.
 
 # Repair Efficiency and Repair Value

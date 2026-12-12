@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2020; some details may be out of date.
+
 **Updated for version 2.1.x on 2020-09-10**
  
 Traits are unique abilities or properties of materials. Some will increase or decrease stats (often based on remaining durability), some give the user potion effects, and some change damage dealt to certain types of mobs. They can be attached to any material or part type, even upgrade parts.

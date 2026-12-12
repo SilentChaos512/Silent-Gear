@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated January 2023; some details may be out of date.
+
 Silent Gear adds some conditions and functions you can use in loot tables. For example, you can modify the drops of a block if the tool being used has certain traits.
 
 ## Important Note

@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated August 2020; some details may be out of date.
+
 Silent Gear expands the crafting system a bit with some new ingredient and recipe types.
 
 # Ingredient Types

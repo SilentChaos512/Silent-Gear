@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later).
+
 # Introduction
 
 The starlight charger can enhance materials substantially by applying the Star Charged enhancement to them. It also requires a pseudo multi-block structure with four pillars, but only cares about the caps of the pillars.

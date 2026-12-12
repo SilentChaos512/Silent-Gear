@@ -1,3 +1,5 @@
+> **Applies to:** versions before Silent Gear 4 (last updated January 2022). For Silent Gear 4, see [Traits (1.21.x)](Traits-(1.21.x)).
+
 # Traits
 
 Generated in-game by `sgear_traits dump_md` command on 2022/01/07 19:20:47

@@ -1,4 +1,6 @@
-> **Outdated:** this page predates compound materials and the crude and super mixers. The basics still apply.
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2020; some details may be out of date.
+>
+> This page predates compound materials and the crude and super mixers. The basics still apply.
 
 Synergy is a measure of how well the materials in a part are working together. The synergy value applies a multiplier to some of the part's stats. A single-material part will have 100% synergy, which adds no multiplier. By mixing materials, that value can be increased (or decreased if the materials are drastically different).
 
