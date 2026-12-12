@@ -195,7 +195,7 @@ public class CompoundMaterial extends AbstractMaterial {
 
     @Override
     public Component getSimpleName(@Nullable MaterialInstance material) {
-        if (material != null) {
+        if (material != null && material.getItem() != null) {
             return ItemHelper.getHoverName(material.getItem());
         }
         return this.display.name().copy();
