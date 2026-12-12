@@ -1,0 +1,1 @@
+A type of gear part which can be added to curios only (rings, bracelets, etc.) Adornments typically add a single trait and no stats (but sometimes stat modifier traits). Most adornment materials are gems.

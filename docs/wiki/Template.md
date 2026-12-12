@@ -1,0 +1,1 @@
+Templates are similar to blueprints, but can only be used once instead of infinitely. See [Blueprints](https://github.com/SilentChaos512/Silent-Gear/wiki/Blueprint) for more information.
