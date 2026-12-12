@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Older versions are covered in the Legacy sections below.
+
 Updated on 2026-03-28 for version 4.1.7 (MC 26.1)
 
 All parts will fall under a particular _part type_. Part types are used to determine what can be used to craft or upgrade gear items.

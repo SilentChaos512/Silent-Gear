@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). For older versions, see the [previous Starter Guide](Starter-Guide).
+
 This is a beginner's guide with a walkthrough of early mod progression for Silent Gear 4.
 
 **Please install a mod like [JEI (Just Enough Items)](https://www.curseforge.com/minecraft/mc-mods/jei)**, REI, or EMI if you have not already. It shows recipes in-game. It's invaluable for playing with mods!

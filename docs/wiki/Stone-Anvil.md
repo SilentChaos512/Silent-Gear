@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later).
+
 The **stone anvil** is an early-game crafting block in Silent Gear. It processes "tool action" recipes, which craft items in world, rather than in a menu.
 
 The stone anvil is crafted with cobblestone and dirt, by default. Simply place it in the world like any other block.

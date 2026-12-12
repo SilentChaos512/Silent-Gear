@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated January 2021; some details may be out of date.
+
 Most of this page is intended for pack creators who are making custom materials, but the stat list below is worth a quick read for anyone.
 
 Stats are what make each gear item unique. Stats are (re)calculated when an item is crafted or modified, when a certain percentage of its durability is used up, or when the player who has the item logs into the world (to allow stats to update if part/material properties are changed). Stats can be added by other mods, but most will be defined by Silent Gear. For the most part, stats have very high (practically unlimited) caps on their values and will only be limited by vanilla mechanics, like attribute value caps.

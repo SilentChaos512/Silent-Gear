@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated February 2019; some details may be out of date.
+
 The blueprint package is an item which is consumed when used and gives the player items from a loot table. It is given to players when they first join a world, unless disabled in the config. By default, this gives the player a **pickaxe, shovel, and axe blueprint, as well as a random sword blueprint**. You can change this by modifying the loot table. It is not restricted to just blueprints and templates, you can make it give the player whatever you like.
 
 # Loot Table

@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4.2 and later.
+
 # Paint Mixer
 
 **NEW!** This feature was added in version 4.2.0!

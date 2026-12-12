@@ -1,4 +1,6 @@
-> **Outdated:** this page describes commands from Silent Gear 1.x–2.x and is badly out of date. Run `/sgear help` in game to see current commands.
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2020; some details may be out of date.
+>
+> This page describes commands from Silent Gear 1.x–2.x and is badly out of date. Run `/sgear help` in game to see current commands.
 
 Silent Gear provides a number of commands, mostly for debugging and testing. There are commands for building and generating gear items, as well as commands for verifying data. Most commands are only available to those with OP permissions. Some commands, like `/sgear_parts show_gui` and `/sgear_traits describe` are available for all players to use.
 
