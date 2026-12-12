@@ -14,13 +14,23 @@
   "gear_type": "silentgear:machete",
   "part_type": "silentgear:main",
   "properties": {
-    "attack_damage": {
-      "operation": "ADD",
-      "value": 2.0
-    },
+    "attack_damage": [
+      {
+        "operation": "ADD",
+        "value": 2.0
+      },
+      {
+        "operation": "MULTIPLY_BASE",
+        "value": -0.2
+      }
+    ],
     "attack_speed": {
       "operation": "ADD",
       "value": 1.8
+    },
+    "enchantment_damage": {
+      "operation": "ADD",
+      "value": -0.25
     },
     "harvest_speed": {
       "operation": "MULTIPLY_BASE",

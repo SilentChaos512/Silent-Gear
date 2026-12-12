@@ -1839,6 +1839,10 @@ public final class SgGameTests {
                 new Case(createGear(helper, GearItemSets.SWORD.gearItem()), Enchantments.SHARPNESS, pig, 3f),
                 new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.57f),
                 new Case(createGear(helper, GearItemSets.KNIFE.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.67f),
+                new Case(createGear(helper, GearItemSets.KATANA.gearItem()), Enchantments.SHARPNESS, pig, 3f * 1.25f),
+                new Case(createGear(helper, GearItemSets.KATANA.gearItem()), Enchantments.SMITE, zombie, 12.5f * 1.25f),
+                new Case(createGear(helper, GearItemSets.MACHETE.gearItem()), Enchantments.SHARPNESS, pig, 3f * 0.75f),
+                new Case(createGear(helper, GearItemSets.MACHETE.gearItem()), Enchantments.SMITE, zombie, 12.5f * 0.75f),
                 new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, zombie, 12.5f * 0.57f),
                 new Case(createGear(helper, GearItemSets.DAGGER.gearItem()), Enchantments.SMITE, pig, 0f)
         );

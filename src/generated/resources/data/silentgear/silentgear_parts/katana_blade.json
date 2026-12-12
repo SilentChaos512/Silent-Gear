@@ -14,10 +14,16 @@
   "gear_type": "silentgear:katana",
   "part_type": "silentgear:main",
   "properties": {
-    "attack_damage": {
-      "operation": "ADD",
-      "value": 4.0
-    },
+    "attack_damage": [
+      {
+        "operation": "ADD",
+        "value": 4.0
+      },
+      {
+        "operation": "MULTIPLY_BASE",
+        "value": 0.15
+      }
+    ],
     "attack_speed": {
       "operation": "ADD",
       "value": 1.4
@@ -25,6 +31,10 @@
     "durability": {
       "operation": "MULTIPLY_BASE",
       "value": 0.125
+    },
+    "enchantment_damage": {
+      "operation": "ADD",
+      "value": 0.25
     },
     "enchantment_value": {
       "operation": "MULTIPLY_BASE",
