@@ -1,0 +1,1 @@
+Questions? Ask in `#silent-gear` or `#tech-support` on the [Discord server](https://discord.gg/Adyk9zHnUn) (please don't DM). Found a bug? Open an issue on the [issue tracker](https://github.com/SilentChaos512/Silent-Gear/issues).
