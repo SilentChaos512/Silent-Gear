@@ -14,4 +14,4 @@ Synergy is first based on the **number of unique materials** (as in different ty
 
 # Traits
 
-Some traits may affect synergy, increasing or decreasing it depending on the value before traits are applied. Please see the [trait list page](https://github.com/SilentChaos512/Silent-Gear/wiki/Trait-List) and search for `silentgear:synergy` traits. Your mod pack's author may have provided a similar page on their own wiki. If not, they can easily generate one with a command.
+Some traits may affect synergy, increasing or decreasing it depending on the value before traits are applied. Please see the [trait list page](Trait-List) and search for `silentgear:synergy` traits. Your mod pack's author may have provided a similar page on their own wiki. If not, they can easily generate one with a command.

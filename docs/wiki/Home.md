@@ -4,9 +4,9 @@ Use the **sidebar** to find any page. Not sure which pages apply to you? Check y
 
 # Where to start
 
-* **New to the mod?** Read the [Starter Guide](Starter-Guide-(Silent-Gear-4)) ([Silent Gear 3 version](Starter-Guide)). You may also have spawned with a [Blueprint Package](Blueprint-Package).
-* **Playing:** [Gear Classes](Gear-Classes), [Parts](Parts), [Stats](Stats) (worth at least a skim), [Traits](Traits-(1.21.x)), [Repairing Gear](Repairing-Gear), [Paint Mixer and Paint](Paint-Mixer-and-Paint)
-* **Making a data pack or mod pack:** [Materials](Materials-(1.21-and-up)), [Gear Types](Gear-Types), [Part Types](Part-Types), [Recipes and Ingredients](Recipes-and-Ingredients), [Loot Table Stuff](Loot-Table-Stuff)
+* **New to the mod?** Read the [Starter Guide](Starter-Guide). You may also have spawned with a [Blueprint Package](Blueprints-and-Templates#blueprint-package).
+* **Playing:** [Gear Classes](Gear-Classes), [Parts](Parts), [Stats](Stats) (worth at least a skim), [Traits](Traits), [Repairing Gear](Repairing-Gear), [Paint Mixer and Paint](Paint-Mixer-and-Paint)
+* **Making a data pack or mod pack:** [Materials](Materials), [Gear Types](Gear-Types), [Part Types](Parts#part-types), [Recipes and Ingredients](Recipes-and-Ingredients), [Loot Table Stuff](Loot-Table-Stuff)
 * **Making a mod:** [Developer notes](Developers)
 * **Something not working?** [Troubleshooting](Troubleshooting). Remember to **check the log file**: if Silent Gear can't read a file you created, it will tell you _why_.
 * **Supercharging:** see the [Supercharger](https://github.com/SilentChaos512/SilentGems/wiki/Supercharger-(SGear)) page on the Silent's Gems wiki
