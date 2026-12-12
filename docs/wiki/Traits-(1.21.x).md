@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Generated in July 2025; traits added since then, such as Polished and Oxidized, may be missing.
+
 # Traits
 
 Generated in-game by `sgear_traits dump_md` command on 2025/07/25 09:56:10

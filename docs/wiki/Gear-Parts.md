@@ -1,3 +1,5 @@
+> **Legacy:** Silent Gear 1.x (MC 1.14–1.15). Not updated. For current versions, see [Materials (1.21 and up)](Materials-(1.21-and-up)).
+
 ## Valid Versions
 
 ### This format is valid for **Minecraft 1.14.4 and 1.15.2 only**.

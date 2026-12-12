@@ -1,3 +1,5 @@
+> **Legacy:** Silent Gear 0.x (MC 1.12). Not updated. For current versions, see [Materials (1.21 and up)](Materials-(1.21-and-up)).
+
 ## This is for Minecraft 1.12.2 only! For Minecraft 1.14+, refer to this page: https://github.com/SilentChaos512/Silent-Gear/wiki/Gear-Parts
 
 Silent Gear allows additional tool/armor materials to be defined with JSON files. Place the files in `config/silentchaos512/silentgear/materials`. The file name must be in the form `type_name.json`, where `type` is the part type (main, rod, tip, bowstring, etc.) and `name` is your choice, but try to _make it unique so it does not override another part_.

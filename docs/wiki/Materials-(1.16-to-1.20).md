@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 2–3 (MC 1.16–1.20). For Silent Gear 4, see [Materials (1.21 and up)](Materials-(1.21-and-up)).
+
 ## Outdated Page!
 
 **This information applies to Minecraft versions 1.16.x to 1.20.x!**

@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later).
+
 WIP, please have patience... I'm writing this on my phone while I have nothing else to do lol
 
 # List of Effect Types

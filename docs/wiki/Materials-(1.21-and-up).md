@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). For Silent Gear 2–3, see [Materials (1.16 to 1.20)](Materials-(1.16-to-1.20)).
+
 Materials are used to craft compound parts, such as tool heads, rods, and other parts. A single material often supports multiple part types. Materials are linked to items with ingredients, just like how items are specified in recipes. Any single item cannot be linked to multiple materials.
 
 A material is valid for a given part type if it has a `properties` object assigned to that part type, even if the properties object is empty.

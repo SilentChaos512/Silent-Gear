@@ -1,3 +1,5 @@
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later).
+
 Gear types are used to classify gear items for certain purposes. Example uses include assigning textures and blacklisting parts for gear crafting. There is a gear type for each item, but there are also broader categories so you do not need to list out every single item. Mods can add additional gear types.
 
 Gear type identifiers are like most others in Minecraft, requiring both a namespace and path (e.g. `silentgear:harvest_tool`).

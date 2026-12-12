@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated April 2021; some details may be out of date.
+
 # Introduction
 
 Grades are one way of enhancing materials. Grades will apply a bonus multiplier on most, but not all stat modifiers. Grades can now be applied to any material (any item with "SGear Material" in the tooltip).

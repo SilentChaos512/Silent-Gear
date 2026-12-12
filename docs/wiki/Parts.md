@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated January 2022; some details may be out of date.
+
 Parts are used to craft and upgrade gear items. Some parts are required for certain gear items, and some are optional.
 
 _The information here is accurate for Silent Gear 2.8.3 (Minecraft 1.18.x) and some earlier versions. Check JEI for recipes when in doubt._

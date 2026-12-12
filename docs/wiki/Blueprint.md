@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated November 2022; some details may be out of date.
+
 A blueprint is used to craft gear items. Most [gear type](https://github.com/SilentChaos512/Silent-Gear/wiki/Gear-Types)s and [part type](https://github.com/SilentChaos512/Silent-Gear/wiki/Part-Types)s have an associated blueprint.
 
 ## Blueprints vs Templates

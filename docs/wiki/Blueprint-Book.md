@@ -1,3 +1,5 @@
+> **Not yet reviewed for Silent Gear 4.** Last updated July 2020; some details may be out of date.
+
 The blueprint book can store blueprints, but not templates. A single blueprint from the book can be selected and used for crafting. Simply select the blueprint, then put the book in the crafting grid in place of the blueprint.
 
 _If you modified recipes before blueprint books were added, you will need to update your data pack!_
