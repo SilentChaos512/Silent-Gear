@@ -7,6 +7,7 @@ import net.silentchaos512.gear.api.property.NumberPropertyValue;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.client.gui.book.page.SectionBuilder;
 import net.silentchaos512.gear.client.gui.book.page.element.MaterialEntryPageElement;
+import net.silentchaos512.gear.gear.material.MaterialGroup;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
@@ -40,8 +41,8 @@ public class MaterialListBookScreen extends AbstractMaterialBookScreen {
         sortedList.sort(sortingMethod);
 
         SectionBuilder builder = new SectionBuilder();
-        for (Material material : sortedList) {
-            builder.add(new MaterialEntryPageElement(material));
+        for (MaterialGroup group : MaterialGroup.group(sortedList)) {
+            builder.add(new MaterialEntryPageElement(group));
         }
         return builder;
     }

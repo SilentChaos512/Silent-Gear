@@ -10,10 +10,12 @@ import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.client.gui.book.page.SectionBuilder;
 import net.silentchaos512.gear.client.gui.book.page.element.LabelPageElement;
+import net.silentchaos512.gear.client.gui.book.page.element.MaterialEntryPageElement;
 import net.silentchaos512.gear.client.tooltip.FormatColorScheme;
 import net.silentchaos512.gear.client.tooltip.GearComponentTooltips;
 import net.silentchaos512.gear.client.tooltip.GearTooltipStyle;
 import net.silentchaos512.gear.client.tooltip.MaterialTooltips;
+import net.silentchaos512.gear.gear.material.MaterialGroup;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearProperties;
@@ -23,9 +25,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MaterialDetailsBookScreen extends AbstractMaterialBookScreen {
-    public MaterialDetailsBookScreen(@Nullable Screen previousScreen, Material material) {
-        super(previousScreen, createScreenTitle(material));
-        setPages(materialSection(material));
+    public MaterialDetailsBookScreen(@Nullable Screen previousScreen, MaterialGroup group) {
+        super(previousScreen, createScreenTitle(group.material()));
+        setPages(materialSection(group));
     }
 
     private static MutableComponent createScreenTitle(Material material) {
@@ -34,7 +36,8 @@ public class MaterialDetailsBookScreen extends AbstractMaterialBookScreen {
         return material.getSimpleName().copy().withStyle(ChatFormatting.WHITE).append(packName);
     }
 
-    private SectionBuilder materialSection(Material material) {
+    private SectionBuilder materialSection(MaterialGroup group) {
+        Material material = group.material();
         SectionBuilder builder = new SectionBuilder();
         MaterialInstance materialInstance = MaterialInstance.of(material);
 
@@ -66,7 +69,20 @@ public class MaterialDetailsBookScreen extends AbstractMaterialBookScreen {
             builder.addPageBreakIfNotEmpty();
         }
 
+        addVariants(builder, group.variants());
+
         return builder;
+    }
+
+    private static void addVariants(SectionBuilder builder, List<Material> variants) {
+        if (variants.isEmpty()) return;
+
+        builder.addLabel(Component.translatable("gui.silentgear.material_book.variants"));
+        builder.addEmptyLines(1);
+        variants.stream()
+                .sorted(MaterialListBookScreen.MATERIAL_SORT_BY_DISPLAY_NAME)
+                .forEach(variant -> builder.add(new MaterialEntryPageElement(new MaterialGroup(variant, List.of()))));
+        builder.addPageBreakIfNotEmpty();
     }
 
     private void addDescriptionPageIfAvailable(SectionBuilder builder, Material material) {

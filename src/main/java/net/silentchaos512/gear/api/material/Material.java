@@ -48,6 +48,16 @@ public interface Material extends GearComponent<MaterialInstance> {
     }
 
     /**
+     * Check if this material is just a variant of its parent, meaning it inherits all of its properties and traits and
+     * differs only in things like crafting item, name, and color. The material book lists variants under their parent.
+     *
+     * @return True if the material has a parent and does not define any properties of its own
+     */
+    default boolean isVariantOfParent() {
+        return false;
+    }
+
+    /**
      * Gets the categories this material belongs to.
      *
      * @param material The material

@@ -51,6 +51,11 @@ public abstract class AbstractMaterial implements Material {
     }
 
     @Override
+    public boolean isVariantOfParent() {
+        return this.properties.isEmpty() && getParent() != null;
+    }
+
+    @Override
     public Collection<IMaterialCategory> getCategories(MaterialInstance material) {
         var categories = this.crafting.categories();
         if (categories.isEmpty() && getParent() != null) {

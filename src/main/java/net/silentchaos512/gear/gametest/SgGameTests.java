@@ -77,6 +77,7 @@ import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.lib.resource.DataResourceManager;
 import net.silentchaos512.gear.crafting.ingredient.OptionalTagIngredient;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
+import net.silentchaos512.gear.gear.material.MaterialGroup;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.PartInstance;
@@ -180,6 +181,7 @@ public final class SgGameTests {
     private static final String SINGLE_TRAITS_KEEP_THEIR_LEVEL = "single_traits_keep_their_level";
     private static final String TRAIT_TAG_INGREDIENTS_RESOLVE = "trait_tag_ingredients_resolve";
     private static final String BLENDED_ARMOR_USES_COMPOUND_ASSET = "blended_armor_uses_compound_asset";
+    private static final String MATERIAL_VARIANTS_ARE_GROUPED = "material_variants_are_grouped";
     private static final String ALLOY_GEAR_NAMES_INCLUDE_MATERIAL = "alloy_gear_names_include_material";
     private static final String CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART = "charger_does_not_charge_the_original_part";
     private static final String DATA_RESOURCES_COMPARE_BY_ID_AND_KIND = "data_resources_compare_by_id_and_kind";
@@ -222,6 +224,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SINGLE_TRAITS_KEEP_THEIR_LEVEL, () -> SgGameTests::singleTraitsKeepTheirLevel);
         TEST_FUNCTIONS.register(TRAIT_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::traitTagIngredientsResolve);
         TEST_FUNCTIONS.register(BLENDED_ARMOR_USES_COMPOUND_ASSET, () -> SgGameTests::blendedArmorUsesCompoundAsset);
+        TEST_FUNCTIONS.register(MATERIAL_VARIANTS_ARE_GROUPED, () -> SgGameTests::materialVariantsAreGrouped);
         TEST_FUNCTIONS.register(ALLOY_GEAR_NAMES_INCLUDE_MATERIAL, () -> SgGameTests::alloyGearNamesIncludeMaterial);
         TEST_FUNCTIONS.register(CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART, () -> SgGameTests::chargerDoesNotChargeTheOriginalPart);
         TEST_FUNCTIONS.register(DATA_RESOURCES_COMPARE_BY_ID_AND_KIND, () -> SgGameTests::dataResourcesCompareByIdAndKind);
@@ -278,6 +281,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SINGLE_TRAITS_KEEP_THEIR_LEVEL);
         registerFunctionTest(event, environment, TRAIT_TAG_INGREDIENTS_RESOLVE);
         registerFunctionTest(event, environment, BLENDED_ARMOR_USES_COMPOUND_ASSET);
+        registerFunctionTest(event, environment, MATERIAL_VARIANTS_ARE_GROUPED);
         registerFunctionTest(event, environment, ALLOY_GEAR_NAMES_INCLUDE_MATERIAL);
         registerFunctionTest(event, environment, CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART);
         registerFunctionTest(event, environment, DATA_RESOURCES_COMPARE_BY_ID_AND_KIND);
@@ -2040,6 +2044,58 @@ public final class SgGameTests {
             }
         }
         return null;
+    }
+
+    /**
+     * #1020: the material book groups materials which are only recolors with their parent, but must not hide those with
+     * different properties, such as netherwood.
+     */
+    private static void materialVariantsAreGrouped(GameTestHelper helper) {
+        var materials = SgRegistries.MATERIAL.getValues(true);
+        var groups = new HashMap<String, Set<String>>();
+        List<String> listed = new ArrayList<>();
+        for (MaterialGroup group : MaterialGroup.group(materials)) {
+            var variants = group.variants().stream().map(SgGameTests::materialPath).collect(Collectors.toSet());
+            groups.put(materialPath(group.material()), variants);
+            listed.add(materialPath(group.material()));
+            listed.addAll(variants);
+        }
+
+        List<String> failures = new ArrayList<>();
+        if (listed.size() != materials.size() || new HashSet<>(listed).size() != materials.size()) {
+            failures.add(String.format("%d materials became %d entries", materials.size(), listed.size()));
+        }
+        checkVariants(groups, "wood", Set.of("wood/acacia", "wood/birch", "wood/dark_oak", "wood/jungle", "wood/oak", "wood/spruce"), failures);
+        checkVariants(groups, "stone", Set.of("stone/andesite", "stone/diorite", "stone/granite"), failures);
+        checkVariants(groups, "sandstone", Set.of("sandstone/red"), failures);
+        for (String name : List.of("netherwood", "wood/crimson", "wood/warped")) {
+            checkVariants(groups, name, Set.of(), failures);
+        }
+        for (String name : List.of("wool", "terracotta")) {
+            int count = groups.getOrDefault(name, Set.of()).size();
+            if (count != 16) failures.add(name + " has " + count + " variants, expected 16");
+        }
+
+        // A variant is still listed if its parent is not
+        var withoutParent = materials.stream().filter(m -> materialPath(m).startsWith("stone/")).toList();
+        if (MaterialGroup.group(withoutParent).size() != 3) {
+            failures.add("Stone variants without their parent should be listed separately");
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static String materialPath(Material material) {
+        return Objects.requireNonNull(SgRegistries.MATERIAL.getKey(material)).getPath();
+    }
+
+    private static void checkVariants(Map<String, Set<String>> groups, String name, Set<String> expected, List<String> failures) {
+        if (!expected.equals(groups.get(name))) {
+            failures.add(String.format("Variants of %s are %s, expected %s", name, groups.get(name), expected));
+        }
     }
 
     private static void blendedArmorUsesCompoundAsset(GameTestHelper helper) {

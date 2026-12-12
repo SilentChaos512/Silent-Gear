@@ -12,6 +12,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
+import net.silentchaos512.gear.gear.material.MaterialGroup;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.lib.event.ClientTicks;
 
@@ -33,8 +34,21 @@ public class IngredientLabelButton extends LabelButton {
         this(x, y, width, height, ingredient.display().resolveForStacks(getContextMap()), message, font, onPress);
     }
 
-    public IngredientLabelButton(int x, int y, int width, int height, Material material, Component message, Font font, OnPress onPress) {
-        this(x, y, width, height, getItemsFromMaterial(material), message, font, onPress);
+    public IngredientLabelButton(int x, int y, int width, int height, MaterialGroup group, Component message, Font font, OnPress onPress) {
+        this(x, y, width, height, getItemsFromGroup(group), message, font, onPress);
+    }
+
+    private static List<ItemStack> getItemsFromGroup(MaterialGroup group) {
+        List<ItemStack> list = getItemsFromMaterial(group.material());
+        for (Material variant : group.variants()) {
+            // The base material's ingredient is often a tag which already includes the variants
+            for (ItemStack stack : getItemsFromMaterial(variant)) {
+                if (list.stream().noneMatch(other -> ItemStack.isSameItemSameComponents(other, stack))) {
+                    list.add(stack);
+                }
+            }
+        }
+        return list;
     }
 
     private static List<ItemStack> getItemsFromMaterial(Material material) {

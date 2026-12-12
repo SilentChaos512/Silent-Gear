@@ -333,6 +333,7 @@
   "gui.silentgear.material_book.noProperties": "No properties for this part type",
   "gui.silentgear.material_book.title": "Book of Materials",
   "gui.silentgear.material_book.title2": "by SilentChaos512",
+  "gui.silentgear.material_book.variants": "Variants",
   "gui.silentgear.material_grader.catalystTier": "Catalyst Tier: %s",
   "harvestTier.minecraft.diamond": "Diamond",
   "harvestTier.minecraft.gold": "Gold",
