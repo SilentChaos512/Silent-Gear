@@ -16,6 +16,14 @@ _There are plans to add configs to allow more control over what materials are co
 
 There are several tiers of repair kits. The more expensive kits can store more materials and are **more efficient** with repairs and have **higher capacities**.
 
+Repair kits, from worst to best:
+
+* Very Crude Repair Kit
+* Crude Repair Kit
+* Sturdy Repair Kit
+* Crimson Repair Kit
+* Azure Repair Kit
+
 ## How to Use
 
 You can optionally fill a repair kit with materials. Place one repair kit with one or more materials in a crafting grid to fill.

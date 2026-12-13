@@ -8,7 +8,7 @@ This is an incomplete list of available ingredients. I have included only the on
 
 ## Blueprints - `silentgear:blueprint`
 
-Matches a blueprint, template, or a blueprint book with a matching blueprint selected. There are also tags for blueprints/templates, but they will not match blueprint books. This ingredient requires either a [part type](https://github.com/SilentChaos512/Silent-Gear/wiki/Part-Types) (for part blueprints), or a [gear type](https://github.com/SilentChaos512/Silent-Gear/wiki/Gear-Types) (for gear blueprints).
+Matches a blueprint, template, or a blueprint book with a matching blueprint selected. There are also tags for blueprints/templates, but they will not match blueprint books. This ingredient requires either a [part type](Parts#part-types) (for part blueprints), or a [gear type](Gear-Types) (for gear blueprints).
 
 Note that part types are namespaced and gear types are not. If you omit the namespace, it will assume it's `silentgear`.
 
@@ -28,7 +28,7 @@ Note that part types are namespaced and gear types are not. If you omit the name
 
 ## Material - `silentgear:material`
 
-Matches a material that supports a given [part type](https://github.com/SilentChaos512/Silent-Gear/wiki/Part-Types) and [gear type](https://github.com/SilentChaos512/Silent-Gear/wiki/Gear-Types). Gear type is optional and defaults to "tool", which matches everything but armor.
+Matches a material that supports a given [part type](Parts#part-types) and [gear type](Gear-Types). Gear type is optional and defaults to "tool", which matches everything but armor.
 
 Material that supports part type "main" for tools (everything but armor):
 
@@ -51,7 +51,7 @@ Material that supports armor:
 
 ## Part Type - `silentgear:part_type`
 
-Matches any item that corresponds to a part of the given type. You will find these in the recipes that create gear items. Using this ingredient type, you can modify recipes to require parts of any type. A list of part types can be found [here](https://github.com/SilentChaos512/Silent-Gear/wiki/Part-Types).
+Matches any item that corresponds to a part of the given type. You will find these in the recipes that create gear items. Using this ingredient type, you can modify recipes to require parts of any type. A list of part types can be found [here](Parts#part-types).
 
 Note that if that namespace is omitted, it defaults to `silentgear` instead of `minecraft`.
 

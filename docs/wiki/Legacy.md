@@ -2,8 +2,13 @@ Pages for old versions of Silent Gear, kept for anyone still playing or maintain
 
 | Topic | Page | Applies to |
 | --- | --- | --- |
-| Custom parts | [Gear Parts](Gear-Parts) | Silent Gear 1.x (MC 1.14–1.15) |
-| Custom parts | [User-Defined Materials (Custom Parts)](User-Defined-Materials-(Custom-Parts)) | Silent Gear 0.x (MC 1.12) |
-| Crafting Station | [Crafting Station](Crafting-Station) | MC 1.12–1.15 (removed in 1.16) |
+| Starter guide | [Legacy: Starter Guide (SG2–3)](Legacy-Starter-Guide-(SG2-3)) | Versions before Silent Gear 4 (last updated February 2021) |
+| Materials | [Legacy: Materials (SG2–3)](Legacy-Materials-(SG2-3)) | Silent Gear 2–3 (MC 1.16–1.20) |
+| Traits | [Legacy: Traits (SG2)](Legacy-Traits-(SG2)) | Silent Gear 2, including Silent's Gems traits |
+| Trait list | [Legacy: Trait List (SG2)](Legacy-Trait-List-(SG2)) | Versions before Silent Gear 4 (last updated January 2022) |
+| Trait list | [Legacy: Trait List with Add-ons (SG2)](Legacy-Trait-List-with-Add-ons-(SG2)) | Versions before Silent Gear 4, with add-on mods (last updated January 2021) |
+| Custom parts | [Legacy: Custom Parts (SG1)](Legacy-Custom-Parts-(SG1)) | Silent Gear 1.x (MC 1.14–1.15) |
+| Custom parts | [Legacy: Custom Parts (SG0)](Legacy-Custom-Parts-(SG0)) | Silent Gear 0.x (MC 1.12) |
+| Crafting station | [Legacy: Crafting Station](Legacy-Crafting-Station-(SG0-1)) | Silent Gear 0.x–1.x (MC 1.12–1.15); removed in 1.16 |
 
-Pages that still cover several versions, such as [Materials (1.16 to 1.20)](Materials-(1.16-to-1.20)), [Trait List](Trait-List) and the [Silent Gear 3 Starter Guide](Starter-Guide), are linked from the sidebar and will move here as the wiki is reorganized.
+Some current pages also end with an "Older versions" section for smaller differences.
