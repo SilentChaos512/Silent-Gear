@@ -9,7 +9,7 @@ import net.silentchaos512.gear.setup.SgRegistries;
 
 public class TraitConditions {
     public static final DeferredRegister<TraitConditionSerializer<?>> REGISTRAR =
-            DeferredRegister.create(SgRegistries.TRAIT_CONDITION, SilentGear.MOD_ID);
+            DeferredRegister.create(SgRegistries.TRAIT_CONDITION.key(), SilentGear.MOD_ID);
 
     public static final DeferredHolder<TraitConditionSerializer<?>, TraitConditionSerializer<AndTraitCondition>> AND =
             REGISTRAR.register("and", () -> AndTraitCondition.SERIALIZER);

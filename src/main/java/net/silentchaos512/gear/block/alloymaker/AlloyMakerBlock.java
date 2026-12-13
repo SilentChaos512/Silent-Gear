@@ -51,11 +51,13 @@ public class AlloyMakerBlock<R extends AlloyRecipe> extends ModContainerBlock<Al
     public static final VoxelShape TALL_MACHINE = Block.box(1, 0, 1, 15, 27, 15);
     public static final VoxelShape MIXING_BOWL = Shapes.join(BOWL_CONVEX_BASE, BOWL_INSIDE, BooleanOp.ONLY_FIRST);
 
-    private final AlloyMakerInfo<R> info;
+    private final AlloyMakerInfo<R> info;
+
 
     public AlloyMakerBlock(AlloyMakerInfo<R> info, BlockEntityType.BlockEntitySupplier<? extends AlloyMakerBlockEntity<R>> blockEntityFactory, Properties properties) {
         super(blockEntityFactory, properties);
-        this.info = info;
+        this.info = info;
+
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
@@ -75,7 +77,7 @@ public class AlloyMakerBlock<R extends AlloyRecipe> extends ModContainerBlock<Al
     protected void interactWith(Level level, BlockPos pos, Player player) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof AlloyMakerBlockEntity<?> compoundMaker && player instanceof ServerPlayer) {
-            player.openMenu(compoundMaker, compoundMaker::encodeExtraData);
+            player.openMenu(compoundMaker);
         }
     }
 

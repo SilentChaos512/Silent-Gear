@@ -6,7 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
@@ -44,8 +44,8 @@ import java.util.concurrent.CompletableFuture;
 
 @SuppressWarnings({"WeakerAccess", "SameParameterValue"})
 public class TraitsProvider extends TraitsProviderBase {
-    public TraitsProvider(CompletableFuture<HolderLookup.Provider> lookupProvider, DataGenerator generator) {
-        super(lookupProvider, generator, SilentGear.MOD_ID);
+    public TraitsProvider(CompletableFuture<HolderLookup.Provider> lookupProvider, PackOutput output) {
+        super(lookupProvider, output, SilentGear.MOD_ID);
     }
 
     @Override
@@ -611,7 +611,7 @@ public class TraitsProvider extends TraitsProviderBase {
         ret.add(TraitBuilder.of(Const.Traits.GREEDY, 5)
                 .effects(
                         new BlockMiningSpeedTraitEffect(
-                                Tags.Blocks.ORES,
+                                Tags.BlockItems.ORES.block(),
                                 0.2f
                         ),
                         ItemMagnetTraitEffect.attractSome(

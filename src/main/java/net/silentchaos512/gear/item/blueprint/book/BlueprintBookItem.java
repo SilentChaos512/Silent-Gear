@@ -8,7 +8,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -90,13 +93,22 @@ public class BlueprintBookItem extends Item implements IBlueprint, IContainerIte
     }
 
     public static void openContainer(ServerPlayer playerIn, ItemStack stack) {
-        playerIn.openMenu(
-                new SimpleMenuProvider(
-                        (id, inv, z) -> new BlueprintBookContainerMenu(id, inv, stack),
-                        Component.translatable("container.silentgear.blueprint_book")
-                ),
-                buf -> ItemStack.STREAM_CODEC.encode(buf, stack)
-        );
+        playerIn.openMenu(new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return Component.translatable("container.silentgear.blueprint_book");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+                return new BlueprintBookContainerMenu(id, inv, stack);
+            }
+
+            @Override
+            public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                ItemStack.STREAM_CODEC.encode(buffer, stack);
+            }
+        });
     }
 
     @Override

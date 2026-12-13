@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
  */
 public class GearShieldClientExtensions implements IClientItemExtensions {
     @Override
-    public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
+    public boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
         var avatar = playerRenderState.avatarRenderState;
         if (avatar == null) {
             return false;

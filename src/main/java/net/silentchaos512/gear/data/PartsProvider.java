@@ -2,7 +2,7 @@ package net.silentchaos512.gear.data;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -32,8 +32,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class PartsProvider extends PartsProviderBase {
-    public PartsProvider(DataGenerator generator) {
-        super(generator, SilentGear.MOD_ID);
+    public PartsProvider(PackOutput output) {
+        super(output, SilentGear.MOD_ID);
     }
 
     @Override

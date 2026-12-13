@@ -434,14 +434,14 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .group("silentgear:blueprints/tip")
                 .requires(tag(SgTags.Items.BLUEPRINT_PAPER), 2)
                 .requires(SgTags.Items.PAPER)
-                .requires(Tags.Items.STONES)
+                .requires(Tags.BlockItems.STONES.item())
                 .unlockedBy("has_item", has(SgTags.Items.BLUEPRINT_PAPER))
                 .save(this.output);
         shapeless(RecipeCategory.TOOLS, SgItems.TIP_TEMPLATE)
                 .group("silentgear:blueprints/tip")
                 .requires(tag(SgTags.Items.TEMPLATE_BOARDS), 2)
                 .requires(SgTags.Items.PAPER)
-                .requires(Tags.Items.STONES)
+                .requires(Tags.BlockItems.STONES.item())
                 .unlockedBy("has_item", has(SgTags.Items.TEMPLATE_BOARDS))
                 .save(this.output);
 
@@ -693,7 +693,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         shaped(RecipeCategory.MISC, SgItems.VERY_CRUDE_REPAIR_KIT)
                 .define('#', SgTags.Items.TEMPLATE_BOARDS)
                 .define('/', Tags.Items.RODS_WOODEN)
-                .define('o', Tags.Items.STONES)
+                .define('o', Tags.BlockItems.STONES.item())
                 .pattern(" / ")
                 .pattern("#o#")
                 .pattern("###")
@@ -751,11 +751,11 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
     private void registerMachines() {
         shaped(RecipeCategory.DECORATIONS, SgBlocks.STONE_ANVIL)
-                .define('#', Tags.Items.COBBLESTONES)
+                .define('#', Tags.BlockItems.COBBLESTONES.item())
                 .define('/', ItemTags.DIRT)
                 .pattern(" # ")
                 .pattern("#/#")
-                .unlockedBy("has_item", has(Tags.Items.COBBLESTONES))
+                .unlockedBy("has_item", has(Tags.BlockItems.COBBLESTONES.item()))
                 .save(this.output);
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.PAINT_MIXER)
@@ -783,7 +783,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.ALLOY_FORGE)
                 .define('/', SgTags.Items.INGOTS_CRIMSON_STEEL)
-                .define('i', Tags.Items.STORAGE_BLOCKS_IRON)
+                .define('i', Tags.BlockItems.STORAGE_BLOCKS_IRON.item())
                 .define('#', Blocks.BLACKSTONE)
                 .pattern("/#/")
                 .pattern("/ /")
@@ -793,7 +793,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.RECRYSTALLIZER)
                 .define('/', SgTags.Items.INGOTS_AZURE_ELECTRUM)
-                .define('g', Tags.Items.STORAGE_BLOCKS_GOLD)
+                .define('g', Tags.BlockItems.STORAGE_BLOCKS_GOLD.item())
                 .define('d', Tags.Items.GEMS_DIAMOND)
                 .define('e', Tags.Items.GEMS_EMERALD)
                 .define('#', Blocks.PURPUR_BLOCK)
@@ -805,7 +805,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.REFABRICATOR)
                 .define('/', Tags.Items.INGOTS_IRON)
-                .define('i', Tags.Items.STORAGE_BLOCKS_IRON)
+                .define('i', Tags.BlockItems.STORAGE_BLOCKS_IRON.item())
                 .define('d', Tags.Items.GEMS_DIAMOND)
                 .define('b', SgTags.Items.GEMS_BORT)
                 .define('#', ItemTags.PLANKS)
@@ -816,7 +816,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(this.output);
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.METAL_PRESS)
-                .define('#', Tags.Items.OBSIDIANS)
+                .define('#', Tags.BlockItems.OBSIDIANS.item())
                 .define('t', SgTags.Items.INGOTS_TYRIAN_STEEL)
                 .define('/', SgTags.Items.RODS_IRON)
                 .pattern("#t#")
@@ -826,13 +826,13 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(this.output);
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.CRUDE_MIXER)
-                .define('#', Tags.Items.STONES)
+                .define('#', Tags.BlockItems.STONES.item())
                 .define('/', ItemTags.PLANKS)
                 .define('F', CraftingItems.FLAX_STRING)
                 .pattern("#F#")
                 .pattern("#/#")
                 .pattern(" # ")
-                .unlockedBy("has_item", has(Tags.Items.STONES))
+                .unlockedBy("has_item", has(Tags.BlockItems.STONES.item()))
                 .save(this.output);
 
         shaped(RecipeCategory.DECORATIONS, SgBlocks.SUPER_MIXER)
@@ -849,7 +849,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .define('#', Blocks.POLISHED_BLACKSTONE)
                 .define('/', SgTags.Items.STORAGE_BLOCKS_BLAZE_GOLD)
                 .define('q', Blocks.QUARTZ_BLOCK)
-                .define('g', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                .define('g', Tags.BlockItems.GLASS_BLOCKS_COLORLESS.item())
                 .pattern("qgq")
                 .pattern("#g#")
                 .pattern("#/#")
@@ -906,7 +906,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
     private void registerCraftingItems() {
         shapelessExt(RecipeCategory.MISC, CraftingItems.CRUDE_TOOL_PARTS, 4)
-                .requires(Tags.Items.COBBLESTONES)
+                .requires(Tags.BlockItems.COBBLESTONES.item())
                 .requires(ItemTags.DIRT)
                 .requires(Tags.Items.RODS_WOODEN)
                 .unlockedBy("has_item", has(Tags.Items.RODS_WOODEN))
@@ -919,7 +919,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .unlockedBy("has_item", has(Tags.Items.DUSTS_GLOWSTONE))
                 .save(this.output);
 
-        toolAction(SgTags.Items.TOOLS_HAMMER, Tags.Items.COBBLESTONES, 1, SgItems.PEBBLE, 9, HAMMER_SOUND)
+        toolAction(SgTags.Items.TOOLS_HAMMER, Tags.BlockItems.COBBLESTONES.item(), 1, SgItems.PEBBLE, 9, HAMMER_SOUND)
                 .save(this.output);
 
         toolAction(SgTags.Items.TOOLS_KNIFE, ItemTags.LOGS, 1, CraftingItems.TEMPLATE_BOARD, 6, KNIFE_SOUND)
@@ -1286,8 +1286,8 @@ public class ModRecipesProvider extends LibRecipeProvider {
         shaped(RecipeCategory.MISC, SgBlocks.SALVAGER)
                 .define('P', Blocks.PISTON)
                 .define('/', SgTags.Items.INGOTS_CRIMSON_IRON)
-                .define('I', Tags.Items.STORAGE_BLOCKS_IRON)
-                .define('#', Tags.Items.OBSIDIANS)
+                .define('I', Tags.BlockItems.STORAGE_BLOCKS_IRON.item())
+                .define('#', Tags.BlockItems.OBSIDIANS.item())
                 .pattern(" P ")
                 .pattern("/I/")
                 .pattern("/#/")
@@ -1298,10 +1298,10 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .unlockedBy("has_item", has(CraftingItems.SINEW))
                 .save(this.output);
         shaped(RecipeCategory.MISC, CraftingItems.STONE_ROD, 4)
-                .define('#', Tags.Items.COBBLESTONES)
+                .define('#', Tags.BlockItems.COBBLESTONES.item())
                 .pattern("#")
                 .pattern("#")
-                .unlockedBy("has_item", has(Tags.Items.COBBLESTONES))
+                .unlockedBy("has_item", has(Tags.BlockItems.COBBLESTONES.item()))
                 .save(this.output);
         shaped(RecipeCategory.MISC, SgBlocks.STONE_TORCH, 4)
                 .define('#', ItemTags.COALS)
@@ -1313,7 +1313,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         shapeless(RecipeCategory.MISC, CraftingItems.UPGRADE_BASE, 4)
                 .requires(tag(SgTags.Items.PAPER), 2)
                 .requires(ItemTags.PLANKS)
-                .requires(Tags.Items.STONES)
+                .requires(Tags.BlockItems.STONES.item())
                 .unlockedBy("has_item", has(ItemTags.PLANKS))
                 .save(this.output);
     }
@@ -1333,14 +1333,14 @@ public class ModRecipesProvider extends LibRecipeProvider {
         shapedExt(RecipeCategory.TOOLS, SgItems.CRUDE_KNIFE)
                 .pattern("#")
                 .pattern("/")
-                .define('#', Tags.Items.COBBLESTONES)
+                .define('#', Tags.BlockItems.COBBLESTONES.item())
                 .define('/', CraftingItems.CRUDE_TOOL_PARTS)
                 .unlockedBy("has_item", has(CraftingItems.CRUDE_TOOL_PARTS))
                 .save(this.output);
         shapedExt(RecipeCategory.TOOLS, SgItems.CRUDE_HAMMER)
                 .pattern("##")
                 .pattern(" /")
-                .define('#', Tags.Items.COBBLESTONES)
+                .define('#', Tags.BlockItems.COBBLESTONES.item())
                 .define('/', CraftingItems.CRUDE_TOOL_PARTS)
                 .unlockedBy("has_item", has(CraftingItems.CRUDE_TOOL_PARTS))
                 .save(this.output);
@@ -1367,7 +1367,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .pattern("ddd")
                 .define('d', Tags.Items.GEMS_DIAMOND)
                 .define('t', SgItems.COATING_SMITHING_TEMPLATE)
-                .define('n', Tags.Items.NETHERRACKS)
+                .define('n', Tags.BlockItems.NETHERRACKS.item())
                 .unlockedBy("has_item", has(SgItems.COATING_SMITHING_TEMPLATE.asItem()))
                 .save(this.output, modId("coating_smithing_template_duplication"));
     }

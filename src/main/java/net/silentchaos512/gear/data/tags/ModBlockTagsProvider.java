@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ModBlockTagsProvider extends BlockTagsProvider {
     public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, SilentGear.MOD_ID);
+        super(output, lookupProvider);
     }
 
     @Override
@@ -147,18 +147,18 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(SgBlocks.NETHERWOOD_WOOD.get())
                 .add(SgBlocks.STRIPPED_NETHERWOOD_WOOD.get());
         tag(SgTags.Blocks.NETHERWOOD_SOIL)
-                .addTag(Tags.Blocks.NETHERRACKS)
+                .addTag(Tags.BlockItems.NETHERRACKS.block())
                 .addTag(BlockTags.DIRT)
                 .add(Blocks.FARMLAND);
         tag(SgTags.Blocks.PROSPECTOR_HAMMER_TARGETS)
                 .add(Blocks.ANCIENT_DEBRIS)
-                .addTag(Tags.Blocks.ORES);
+                .addTag(Tags.BlockItems.ORES.block());
 
         // NeoForge
         builder(SgTags.Blocks.ORES_BORT, SgBlocks.BORT_ORE, SgBlocks.DEEPSLATE_BORT_ORE);
         builder(SgTags.Blocks.ORES_CRIMSON_IRON, SgBlocks.CRIMSON_IRON_ORE, SgBlocks.BLACKSTONE_CRIMSON_IRON_ORE);
         builder(SgTags.Blocks.ORES_AZURE_SILVER, SgBlocks.AZURE_SILVER_ORE);
-        tag(Tags.Blocks.ORES)
+        tag(Tags.BlockItems.ORES.block())
                 .addTag(SgTags.Blocks.ORES_BORT)
                 .addTag(SgTags.Blocks.ORES_CRIMSON_IRON)
                 .addTag(SgTags.Blocks.ORES_AZURE_SILVER);
@@ -174,7 +174,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         builder(SgTags.Blocks.STORAGE_BLOCKS_AZURE_SILVER, SgBlocks.AZURE_SILVER_BLOCK);
         builder(SgTags.Blocks.STORAGE_BLOCKS_AZURE_ELECTRUM, SgBlocks.AZURE_ELECTRUM_BLOCK);
         builder(SgTags.Blocks.STORAGE_BLOCKS_TYRIAN_STEEL, SgBlocks.TYRIAN_STEEL_BLOCK);
-        tag(Tags.Blocks.STORAGE_BLOCKS)
+        tag(Tags.BlockItems.STORAGE_BLOCKS.block())
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_NETHERWOOD_CHARCOAL)
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_BORT)
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_BLAZE_GOLD)
@@ -184,9 +184,9 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_AZURE_ELECTRUM)
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_TYRIAN_STEEL);
 
-        builder(Tags.Blocks.ORES_IN_GROUND_STONE, SgBlocks.BORT_ORE);
-        builder(Tags.Blocks.ORES_IN_GROUND_DEEPSLATE, SgBlocks.DEEPSLATE_BORT_ORE);
-        builder(Tags.Blocks.ORES_IN_GROUND_NETHERRACK, SgBlocks.CRIMSON_IRON_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_STONE.block(), SgBlocks.BORT_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_DEEPSLATE.block(), SgBlocks.DEEPSLATE_BORT_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_NETHERRACK.block(), SgBlocks.CRIMSON_IRON_ORE);
         builder(SgTags.Blocks.ORES_IN_GROUND_BLACKSTONE, SgBlocks.BLACKSTONE_CRIMSON_IRON_ORE);
         builder(SgTags.Blocks.ORES_IN_GROUND_END_STONE, SgBlocks.AZURE_SILVER_ORE);
 
@@ -203,7 +203,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         builder(BlockTags.WOODEN_DOORS, SgBlocks.NETHERWOOD_DOOR);
         builder(BlockTags.WOODEN_FENCES, SgBlocks.NETHERWOOD_FENCE);
         builder(BlockTags.FENCE_GATES, SgBlocks.NETHERWOOD_FENCE_GATE);
-        builder(Tags.Blocks.FENCE_GATES_WOODEN, SgBlocks.NETHERWOOD_FENCE_GATE);
+        builder(Tags.BlockItems.FENCE_GATES_WOODEN.block(), SgBlocks.NETHERWOOD_FENCE_GATE);
         builder(BlockTags.WOODEN_SLABS, SgBlocks.NETHERWOOD_SLAB);
         builder(BlockTags.WOODEN_STAIRS, SgBlocks.NETHERWOOD_STAIRS);
         builder(BlockTags.WOODEN_TRAPDOORS, SgBlocks.NETHERWOOD_TRAPDOOR);

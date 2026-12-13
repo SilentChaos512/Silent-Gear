@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.silentchaos512.gear.block.INamedContainerExtraData;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartType;
@@ -43,7 +44,7 @@ import java.util.*;
 import java.util.stream.IntStream;
 
 @SuppressWarnings("WeakerAccess")
-public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlockEntity implements IDroppableInventory {
+public class AlloyMakerBlockEntity<R extends AlloyRecipe> extends SgContainerBlockEntity implements IDroppableInventory, INamedContainerExtraData {
     static final int WORK_TIME = TimeUtils.ticksFromSeconds(SilentGear.isDevBuild() ? 2 : 10);
 
     private final AlloyMakerInfo<R> info;

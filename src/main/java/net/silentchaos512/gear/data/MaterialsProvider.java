@@ -4,7 +4,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -59,8 +59,8 @@ import java.util.concurrent.CompletableFuture;
 public class MaterialsProvider extends MaterialsProviderBase {
     private HolderGetter<Item> items;
 
-    public MaterialsProvider(CompletableFuture<HolderLookup.Provider> lookupProvider, DataGenerator generator) {
-        super(lookupProvider, generator, SilentGear.MOD_ID);
+    public MaterialsProvider(CompletableFuture<HolderLookup.Provider> lookupProvider, PackOutput output) {
+        super(lookupProvider, output, SilentGear.MOD_ID);
     }
 
     @Override
@@ -716,7 +716,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         );
         // End Stone
         ret.add(MaterialBuilder.builtin(BuiltinMaterials.END_STONE)
-                .crafting(this.items, Tags.Items.END_STONES, MaterialCategories.ROCK, MaterialCategories.BASIC)
+                .crafting(this.items, Tags.BlockItems.END_STONES.item(), MaterialCategories.ROCK, MaterialCategories.BASIC)
                 .displayWithDefaultName(0xFFFFCC)
                 //main
                 .mainStatsCommon(1164, 15, 10, 32, 0.9f)
@@ -751,7 +751,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         );
         // Netherrack
         ret.add(MaterialBuilder.builtin(BuiltinMaterials.NETHERRACK)
-                .crafting(this.items, Tags.Items.NETHERRACKS, MaterialCategories.ROCK, MaterialCategories.ORGANIC, MaterialCategories.BASIC)
+                .crafting(this.items, Tags.BlockItems.NETHERRACKS.item(), MaterialCategories.ROCK, MaterialCategories.ORGANIC, MaterialCategories.BASIC)
                 .displayWithDefaultName(0x854242, TextureType.LOW_CONTRAST)
                 //main
                 .mainStatsCommon(142, 5, 8, 11, 0.8f)
@@ -768,7 +768,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         );
         // Obsidian
         ret.add(MaterialBuilder.builtin(BuiltinMaterials.OBSIDIAN)
-                .crafting(this.items, Tags.Items.OBSIDIANS, MaterialCategories.ROCK, MaterialCategories.ADVANCED)
+                .crafting(this.items, Tags.BlockItems.OBSIDIANS.item(), MaterialCategories.ROCK, MaterialCategories.ADVANCED)
                 .displayWithDefaultName(0x443464, TextureType.LOW_CONTRAST)
                 //main
                 .mainStatsCommon(1024, 13, 7, 10, 0.6f)
@@ -786,7 +786,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         );
         // Sandstone
         ret.add(MaterialBuilder.builtin(BuiltinMaterials.SANDSTONE)
-                .crafting(this.items, Tags.Items.SANDSTONE_UNCOLORED_BLOCKS, MaterialCategories.ROCK, MaterialCategories.BASIC)
+                .crafting(this.items, Tags.BlockItems.SANDSTONE_UNCOLORED_BLOCKS.item(), MaterialCategories.ROCK, MaterialCategories.BASIC)
                 .displayWithDefaultName(0xE3DBB0, TextureType.LOW_CONTRAST)
                 //main
                 .mainStatsCommon(117, 6, 7, 7, 0.7f)
@@ -803,13 +803,13 @@ public class MaterialsProvider extends MaterialsProviderBase {
         // Red sandstone
         ret.add(MaterialBuilder.simple(modId("sandstone/red"))
                 .parent(BuiltinMaterials.SANDSTONE.getMaterial())
-                .crafting(this.items, Tags.Items.SANDSTONE_RED_BLOCKS)
+                .crafting(this.items, Tags.BlockItems.SANDSTONE_RED_BLOCKS.item())
                 .displayWithDefaultName(0xD97B30)
         );
         // Stone
         ret.add(MaterialBuilder.builtin(BuiltinMaterials.STONE)
                 .crafting(new MaterialCraftingData(
-                        taggedItems(Tags.Items.COBBLESTONES),
+                        taggedItems(Tags.BlockItems.COBBLESTONES.item()),
                         List.of(MaterialCategories.ROCK, MaterialCategories.BASIC),
                         List.of(),
                         Map.of(PartTypes.ROD.get(), taggedItems(SgTags.Items.RODS_STONE)),

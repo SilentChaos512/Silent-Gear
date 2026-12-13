@@ -4,22 +4,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- Updated to Minecraft 26.4 (NeoForge 26.4.0.0-beta). Requires Silent Lib 14.0.0 or later
 ### Added
 - Missing wood variant materials
 ### Changed
+- Updated to Minecraft 26.4 (NeoForge 26.4.0.28-beta or later). Requires Silent Lib 14.0.0 or later
 - Material, part, and trait loading now uses Silent Lib's `DataResourceManager`. Silent Gear's own `DataResourceManager` and `DataResourcesPayload` are removed (addons should use the ones in `net.silentchaos512.lib.resource`)
+- `MaterialsProviderBase`, `PartsProviderBase`, and `TraitsProviderBase` take a `PackOutput` instead of a `DataGenerator`, following NeoForge's data generation changes
 - The "Decoding ..." log line for each material, part, and trait file is now logged at debug level
 - Katanas now get 15% more damage from their main material and 25% more from enchantments like Sharpness, so they out-damage swords at every tier
 - Machetes now get 20% less damage from their main material and 25% less from enchantments like Sharpness. They are utility tools first, but could out-damage swords when enchanted
 - The material book now lists materials that are only recolors, such as wool colors and most wood types, under their base material instead of separately. Their names are on a "Variants" page in the base material's entry [#1020]
 ### Fixed
-- Compound materials not displaying a name in the material book
-
-### Fixed
 - The Aquatic trait dealing extra damage to mobs that can drown instead of to aquatic mobs. It now uses the `minecraft:aquatic` entity tag
 - `/sgear parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
 - Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]
+- Compound materials not displaying a name in the material book
 - Wooden spears using the metal spear attack sound instead of the wooden one
 - The advancement for crafting a tool with a rough rod not triggering
 - `DataResource` equality: a material and a part (or trait) with the same ID were equal. `MaterialInstance.is` and `parentIs` now compare by ID instead of by object identity, which made them almost always false

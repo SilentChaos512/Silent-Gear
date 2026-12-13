@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
     public ModEntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, SilentGear.MOD_ID);
+        super(output, lookupProvider);
     }
 
     @Override

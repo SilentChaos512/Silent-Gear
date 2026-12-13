@@ -45,8 +45,16 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
     private final Supplier<GearType> gearType;
 
     public GearElytraItem(Supplier<GearType> gearType, Item.Properties properties) {
-        super(properties);
+        super(properties.component(DataComponents.EQUIPPABLE, createEquippable()));
         this.gearType = gearType;
+    }
+
+    private static Equippable createEquippable() {
+        return Equippable.builder(EquipmentSlot.CHEST)
+                .setEquipSound(SoundEvents.ARMOR_EQUIP_ELYTRA)
+                .setAsset(EquipmentAssets.ELYTRA)
+                .setDamageOnHurt(false)
+                .build();
     }
 
     @Override
@@ -61,14 +69,7 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
             gear.set(DataComponents.GLIDER, Unit.INSTANCE);
         }
 
-        gear.set(
-                DataComponents.EQUIPPABLE,
-                Equippable.builder(EquipmentSlot.CHEST)
-                        .setEquipSound(SoundEvents.ARMOR_EQUIP_ELYTRA)
-                        .setAsset(EquipmentAssets.ELYTRA)
-                        .setDamageOnHurt(false)
-                        .build()
-        );
+        gear.set(DataComponents.EQUIPPABLE, createEquippable());
     }
 
     @Override
@@ -105,12 +106,6 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
         return getGearType().armorDurabilityMultiplier();
     }
 
-    @Nullable
-    @Override
-    public EquipmentSlot getEquipmentSlot(ItemStack stack) {
-        return EquipmentSlot.CHEST;
-    }
-
     @Override
     public int getMaxDamage(ItemStack stack) {
         var durability = GearData.getProperties(stack).getNumber(getDurabilityStat());
@@ -126,7 +121,7 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
     public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, @Nullable T entity, Consumer<ItemStack> onBroken) {
         return GearHelper.damageItem(stack, amount, entity, item -> {
             var player = entity instanceof Player ? (Player) entity : null;
-            GearHelper.onBroken(stack, player, this.getEquipmentSlot(stack));
+            GearHelper.onBroken(stack, player, EquipmentSlot.CHEST);
             onBroken.accept(item);
         });
     }

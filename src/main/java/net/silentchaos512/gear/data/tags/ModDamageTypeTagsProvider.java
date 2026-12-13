@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ModDamageTypeTagsProvider extends DamageTypeTagsProvider {
     public ModDamageTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, SilentGear.MOD_ID);
+        super(output, lookupProvider);
     }
 
     @Override

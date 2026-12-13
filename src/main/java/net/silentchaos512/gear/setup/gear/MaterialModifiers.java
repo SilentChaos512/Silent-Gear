@@ -17,7 +17,7 @@ import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgRegistries;
 
 public class MaterialModifiers {
-    public static final DeferredRegister<IMaterialModifierType<?>> REGISTRAR = DeferredRegister.create(SgRegistries.MATERIAL_MODIFIER_TYPE, SilentGear.MOD_ID);
+    public static final DeferredRegister<IMaterialModifierType<?>> REGISTRAR = DeferredRegister.create(SgRegistries.MATERIAL_MODIFIER_TYPE.key(), SilentGear.MOD_ID);
 
     public static final DeferredHolder<IMaterialModifierType<?>, GradeMaterialModifier.Type> GRADE =
             REGISTRAR.register(

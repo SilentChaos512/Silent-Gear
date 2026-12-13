@@ -7,7 +7,7 @@ import net.silentchaos512.gear.setup.SgSounds;
 
 public class ModSoundDefinitionsProvider extends SoundDefinitionsProvider {
     protected ModSoundDefinitionsProvider(PackOutput output) {
-        super(output, SilentGear.MOD_ID);
+        super(output);
     }
 
     @Override

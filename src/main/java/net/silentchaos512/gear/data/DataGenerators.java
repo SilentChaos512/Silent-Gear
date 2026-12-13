@@ -38,34 +38,28 @@ public final class DataGenerators {
 
     @SubscribeEvent
     public static void gatherData(GatherDataEvent.Client event) {
-        var generator = event.getGenerator();
-        var packOutput = generator.getPackOutput();
-        // Tags and other data providers use the world registries, like vanilla
-        var lookupProvider = event.getWorldLookupProvider();
-
-        generator.addProvider(true, new ModDataMapProvider(packOutput, lookupProvider));
+        event.addProvider(ModDataMapProvider::new);
 
         // Tags
-        ModBlockTagsProvider blocks = new ModBlockTagsProvider(packOutput, lookupProvider);
-        generator.addProvider(true, blocks);
-        generator.addProvider(true, new ModItemTagsProvider(event, blocks));
-        generator.addProvider(true, new ModDamageTypeTagsProvider(packOutput, lookupProvider));
-        generator.addProvider(true, new ModEntityTypeTagsProvider(packOutput, lookupProvider));
+        event.addProvider(ModBlockTagsProvider::new);
+        event.addProvider(ModItemTagsProvider::new);
+        event.addProvider(ModDamageTypeTagsProvider::new);
+        event.addProvider(ModEntityTypeTagsProvider::new);
 
         // Gear data
-        generator.addProvider(true, new TraitsProvider(lookupProvider, generator));
-        generator.addProvider(true, new MaterialsProvider(lookupProvider, generator));
-        generator.addProvider(true, new PartsProvider(generator));
+        event.addProvider((output, registries) -> new TraitsProvider(registries, output));
+        event.addProvider((output, registries) -> new MaterialsProvider(registries, output));
+        event.addProvider(PartsProvider::new);
 
         // Others
-        generator.addProvider(true, new ModLootModifierProvider(packOutput, lookupProvider));
+        event.addProvider(ModLootModifierProvider::new);
         // Recipes, loot tables, and advancements are datapack registries now, see gatherRegistryEntries
 //        ModWorldGen.init(generator, existingFileHelper); //FIXME
 
         // Client
-        generator.addProvider(true, new ModModelProvider(packOutput));
-        generator.addProvider(true, new ModSoundDefinitionsProvider(packOutput));
-        generator.addProvider(true, new ModEquipmentAssetsProvider(packOutput));
+        event.addProvider(ModModelProvider::new);
+        event.addProvider(ModSoundDefinitionsProvider::new);
+        event.addProvider(ModEquipmentAssetsProvider::new);
     }
 
     /**

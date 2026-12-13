@@ -25,7 +25,7 @@ public class SgClientItemExtensions implements IClientItemExtensions {
     
     //the vanilla Trident use animation has a hardcoded use time of 10 ticks, so this copy is made to circumvent that
     @Override
-    public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm humanoidarm, ItemStack stack, float partialTicks, float equippedProgress, float swingProcess) {
+    public boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm humanoidarm, ItemStack stack, float partialTicks, float equippedProgress, float swingProcess) {
         var avatar = playerRenderState.avatarRenderState;
         if (avatar == null) {
             return false;

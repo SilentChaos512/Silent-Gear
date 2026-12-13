@@ -2,7 +2,7 @@ package net.silentchaos512.gear.api.data.part;
 
 import com.google.common.collect.Sets;
 import net.minecraft.data.CachedOutput;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -15,11 +15,11 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public abstract class PartsProviderBase implements DataProvider {
-    protected final DataGenerator generator;
+    protected final PackOutput output;
     protected final String modId;
 
-    public PartsProviderBase(DataGenerator generator, String modId) {
-        this.generator = generator;
+    public PartsProviderBase(PackOutput output, String modId) {
+        this.output = output;
         this.modId = modId;
     }
 
@@ -31,7 +31,7 @@ public abstract class PartsProviderBase implements DataProvider {
 
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
-        Path outputFolder = this.generator.getPackOutput().getOutputFolder();
+        Path outputFolder = this.output.getOutputFolder();
         Set<Identifier> set = Sets.newHashSet();
         List<CompletableFuture<?>> list = new ArrayList<>();
 

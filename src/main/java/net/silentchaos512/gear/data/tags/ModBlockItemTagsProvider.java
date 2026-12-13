@@ -26,7 +26,7 @@ public abstract class ModBlockItemTagsProvider {
                 .add(SgBlocks.BLACKSTONE_CRIMSON_IRON_ORE.get());
         tag(SgTags.Blocks.ORES_AZURE_SILVER, SgTags.Items.ORES_AZURE_SILVER)
                 .add(SgBlocks.AZURE_SILVER_ORE.get());
-        tag(Tags.Blocks.ORES, Tags.Items.ORES)
+        tag(Tags.BlockItems.ORES.block(), Tags.BlockItems.ORES.item())
                 .addTag(SgTags.Blocks.ORES_BORT)
                 .addTag(SgTags.Blocks.ORES_CRIMSON_IRON)
                 .addTag(SgTags.Blocks.ORES_AZURE_SILVER);
@@ -47,7 +47,7 @@ public abstract class ModBlockItemTagsProvider {
                 .add(SgBlocks.AZURE_ELECTRUM_BLOCK.get());
         tag(SgTags.Blocks.STORAGE_BLOCKS_TYRIAN_STEEL, SgTags.Items.STORAGE_BLOCKS_TYRIAN_STEEL)
                 .add(SgBlocks.TYRIAN_STEEL_BLOCK.get());
-        tag(Tags.Blocks.STORAGE_BLOCKS, Tags.Items.STORAGE_BLOCKS)
+        tag(Tags.BlockItems.STORAGE_BLOCKS.block(), Tags.BlockItems.STORAGE_BLOCKS.item())
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_NETHERWOOD_CHARCOAL)
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_BORT)
                 .addTag(SgTags.Blocks.STORAGE_BLOCKS_BLAZE_GOLD)
@@ -64,7 +64,7 @@ public abstract class ModBlockItemTagsProvider {
         tag(BlockTags.WOODEN_DOORS, ItemTags.WOODEN_DOORS).add(SgBlocks.NETHERWOOD_DOOR.get());
         tag(BlockTags.WOODEN_FENCES, ItemTags.WOODEN_FENCES).add(SgBlocks.NETHERWOOD_FENCE.get());
         tag(BlockTags.FENCE_GATES, ItemTags.FENCE_GATES).add(SgBlocks.NETHERWOOD_FENCE_GATE.get());
-        tag(Tags.Blocks.FENCE_GATES_WOODEN, Tags.Items.FENCE_GATES_WOODEN).add(SgBlocks.NETHERWOOD_FENCE_GATE.get());
+        tag(Tags.BlockItems.FENCE_GATES_WOODEN.block(), Tags.BlockItems.FENCE_GATES_WOODEN.item()).add(SgBlocks.NETHERWOOD_FENCE_GATE.get());
         tag(BlockTags.WOODEN_SLABS, ItemTags.WOODEN_SLABS).add(SgBlocks.NETHERWOOD_SLAB.get());
         tag(BlockTags.WOODEN_STAIRS, ItemTags.WOODEN_STAIRS).add(SgBlocks.NETHERWOOD_STAIRS.get());
         tag(BlockTags.WOODEN_TRAPDOORS, ItemTags.WOODEN_TRAPDOORS).add(SgBlocks.NETHERWOOD_TRAPDOOR.get());

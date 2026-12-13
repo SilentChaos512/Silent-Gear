@@ -9,7 +9,7 @@ import net.silentchaos512.gear.api.property.GearPropertyGroups;
 import net.silentchaos512.gear.setup.SgRegistries;
 
 public class GearTypes {
-    public static final DeferredRegister<GearType> REGISTRAR = DeferredRegister.create(SgRegistries.GEAR_TYPE, SilentGear.MOD_ID);
+    public static final DeferredRegister<GearType> REGISTRAR = DeferredRegister.create(SgRegistries.GEAR_TYPE.key(), SilentGear.MOD_ID);
 
     public static final DeferredHolder<GearType, GearType> NONE = REGISTRAR.register("none",
             () -> GearType.Builder.of()

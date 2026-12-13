@@ -49,7 +49,7 @@ public class MetalPressBlock extends ModContainerBlock<MetalPressBlockEntity> {
     protected void interactWith(Level level, BlockPos pos, Player player) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof MetalPressBlockEntity metalPress && player instanceof ServerPlayer) {
-            player.openMenu(metalPress, pos);
+            player.openMenu(metalPress);
         }
     }
 

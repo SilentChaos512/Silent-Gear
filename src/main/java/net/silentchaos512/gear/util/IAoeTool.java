@@ -278,7 +278,7 @@ public interface IAoeTool {
 
         private static boolean isOre(BlockState state) {
             // TODO: Add a tag specifically for hammers to filter blocks they consider "ores"?
-            return state.is(Tags.Blocks.ORES);
+            return state.is(Tags.BlockItems.ORES.block());
         }
 
         private static int guessHarvestLevel(BlockState state) {

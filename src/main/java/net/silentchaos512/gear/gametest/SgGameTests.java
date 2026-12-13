@@ -1512,8 +1512,7 @@ public final class SgGameTests {
      */
     private static void hammerBreaksAroundTheMinedBlock(GameTestHelper helper) {
         var level = helper.getLevel();
-        @SuppressWarnings("removal")
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         ItemStack hammer = createGear(helper, GearItemSets.HAMMER.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
         player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
@@ -1777,8 +1776,7 @@ public final class SgGameTests {
         }
 
         // Mined by a player, the way the game breaks blocks
-        @SuppressWarnings("removal")
-        ServerPlayer miner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer miner = makePlayerInLevel(helper);
         miner.setGameMode(GameType.SURVIVAL);
         miner.setItemInHand(InteractionHand.MAIN_HAND, shears.copy());
         var box = new net.minecraft.world.phys.AABB(pos).inflate(3);
@@ -1825,7 +1823,7 @@ public final class SgGameTests {
 
     private static void fastWeaponsScaleEnchantmentDamage(GameTestHelper helper) {
         var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
         var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 1));
         var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
         java.lang.reflect.Method getEnchantedDamage;
@@ -2065,7 +2063,8 @@ public final class SgGameTests {
         if (listed.size() != materials.size() || new HashSet<>(listed).size() != materials.size()) {
             failures.add(String.format("%d materials became %d entries", materials.size(), listed.size()));
         }
-        checkVariants(groups, "wood", Set.of("wood/acacia", "wood/birch", "wood/dark_oak", "wood/jungle", "wood/oak", "wood/spruce"), failures);
+        checkVariants(groups, "wood", Set.of("wood/acacia", "wood/birch", "wood/cherry", "wood/dark_oak", "wood/jungle",
+                "wood/mangrove", "wood/oak", "wood/pale_oak", "wood/poplar", "wood/spruce"), failures);
         checkVariants(groups, "stone", Set.of("stone/andesite", "stone/diorite", "stone/granite"), failures);
         checkVariants(groups, "sandstone", Set.of("sandstone/red"), failures);
         for (String name : List.of("netherwood", "wood/crimson", "wood/warped")) {
@@ -2086,6 +2085,15 @@ public final class SgGameTests {
             throw helper.assertionException(String.join("; ", failures));
         }
         helper.succeed();
+    }
+
+    /**
+     * A creative mode player with a network connection, for tests that mine blocks. Vanilla deprecated this helper with
+     * no replacement; {@code makeMockServerPlayer} has no connection, which breaking blocks needs.
+     */
+    @SuppressWarnings("removal")
+    private static ServerPlayer makePlayerInLevel(GameTestHelper helper) {
+        return helper.makeMockServerPlayerInLevel();
     }
 
     private static String materialPath(Material material) {

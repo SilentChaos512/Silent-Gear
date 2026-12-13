@@ -25,7 +25,7 @@ public final class MaterialSerializers {
             ByteBufCodecs.registry(SgRegistries.MATERIAL_SERIALIZER_KEY)
                     .dispatch(Material::getSerializer, MaterialSerializer::streamCodec);
 
-    public static final DeferredRegister<MaterialSerializer<?>> REGISTRAR = DeferredRegister.create(SgRegistries.MATERIAL_SERIALIZER, SilentGear.MOD_ID);
+    public static final DeferredRegister<MaterialSerializer<?>> REGISTRAR = DeferredRegister.create(SgRegistries.MATERIAL_SERIALIZER.key(), SilentGear.MOD_ID);
 
     public static final Supplier<SimpleMaterial.Serializer> SIMPLE = register(
             "simple",

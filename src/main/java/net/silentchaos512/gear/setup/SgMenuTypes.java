@@ -1,10 +1,11 @@
 package net.silentchaos512.gear.setup;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
@@ -20,7 +21,7 @@ import net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerMenu;
 import java.util.List;
 
 public final class SgMenuTypes {
-    public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, SilentGear.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, SilentGear.MOD_ID);
 
     public static final DeferredHolder<MenuType<?>, MenuType<GraderContainer>> MATERIAL_GRADER = register(
             "material_grader",
@@ -107,7 +108,7 @@ public final class SgMenuTypes {
     private SgMenuTypes() {
     }
 
-    private static <T extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<T>> register(String name, IContainerFactory<T> factory) {
+    private static <T extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<T>> register(String name, ExtendedMenuSupplier<T> factory) {
         return MENU_TYPES.register(name, () -> IMenuTypeExtension.create(factory));
     }
 

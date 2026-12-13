@@ -13,8 +13,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.minecraft.data.PackOutput;
+import java.util.concurrent.CompletableFuture;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.item.CraftingItems;
 import net.silentchaos512.gear.item.blueprint.AbstractBlueprintItem;
@@ -30,8 +30,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 
 public class ModItemTagsProvider extends LibItemTagsProvider {
-    public ModItemTagsProvider(GatherDataEvent event, BlockTagsProvider blocks) {
-        super(event.getGenerator().getPackOutput(), event.getWorldLookupProvider(), SilentGear.MOD_ID);
+    public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(output, lookupProvider);
     }
 
     @Override
@@ -56,9 +56,9 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
         builder(SgTags.Items.STORAGE_BLOCKS_RAW_CRIMSON_IRON, SgBlocks.RAW_CRIMSON_IRON_BLOCK);
         builder(SgTags.Items.STORAGE_BLOCKS_RAW_AZURE_SILVER, SgBlocks.RAW_AZURE_SILVER_BLOCK);
 
-        builder(Tags.Items.ORES_IN_GROUND_STONE, SgBlocks.BORT_ORE);
-        builder(Tags.Items.ORES_IN_GROUND_DEEPSLATE, SgBlocks.DEEPSLATE_BORT_ORE);
-        builder(Tags.Items.ORES_IN_GROUND_NETHERRACK, SgBlocks.CRIMSON_IRON_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_STONE.item(), SgBlocks.BORT_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_DEEPSLATE.item(), SgBlocks.DEEPSLATE_BORT_ORE);
+        builder(Tags.BlockItems.ORES_IN_GROUND_NETHERRACK.item(), SgBlocks.CRIMSON_IRON_ORE);
         builder(SgTags.Items.ORES_IN_GROUND_BLACKSTONE, SgBlocks.BLACKSTONE_CRIMSON_IRON_ORE);
         builder(SgTags.Items.ORES_IN_GROUND_END_STONE, SgBlocks.AZURE_SILVER_BLOCK);
 
@@ -391,7 +391,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
         tag(SgTags.Items.GREEDY_MAGNET_ATTRACTED)
                 .addTag(Tags.Items.GEMS)
                 .addTag(Tags.Items.RAW_MATERIALS)
-                .addTag(Tags.Items.ORES)
+                .addTag(Tags.BlockItems.ORES.item())
                 .addTag(Tags.Items.INGOTS)
                 .addTag(Tags.Items.NUGGETS)
                 .add(Items.ANCIENT_DEBRIS)

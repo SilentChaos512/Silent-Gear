@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.item.properties.conditional.ConditionalItem
 import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.block.alloymaker.screen.AlloyForgeScreen;
@@ -41,12 +41,12 @@ import net.silentchaos512.gear.setup.SgMenuTypes;
  * renderers, item model properties, tint sources, special model renderers) with vanilla client registries.
  */
 public final class SgClientRegistries {
-    public static final DeferredClientRegister.MenuScreen MENU_SCREENS =
-            new DeferredClientRegister.MenuScreen(SilentGear.MOD_ID);
-    public static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS =
-            new DeferredClientRegister.BlockEntityRenderers(SilentGear.MOD_ID);
-    public static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS =
-            new DeferredClientRegister.EntityRenderers(SilentGear.MOD_ID);
+    public static final DependentDeferredRegister.MenuScreen MENU_SCREENS =
+            DependentDeferredRegister.createMenuScreens(SilentGear.MOD_ID);
+    public static final DependentDeferredRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS =
+            DependentDeferredRegister.createBlockEntityRenderers(SilentGear.MOD_ID);
+    public static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS =
+            DependentDeferredRegister.createEntityRenderers(SilentGear.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends ItemTintSource>> ITEM_TINT_SOURCES =
             DeferredRegister.create(ClientRegistries.ITEM_TINT_SOURCE_TYPE, SilentGear.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends RangeSelectItemModelProperty>> RANGE_SELECT_PROPERTIES =

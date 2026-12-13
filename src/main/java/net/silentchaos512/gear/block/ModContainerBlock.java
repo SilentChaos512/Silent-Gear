@@ -34,7 +34,7 @@ public abstract class ModContainerBlock<T extends BlockEntity> extends BaseEntit
         if (!level.isClientSide()) {
             BlockEntity tile = level.getBlockEntity(pos);
             if (tile instanceof INamedContainerExtraData te && player instanceof ServerPlayer) {
-                player.openMenu(te, te::encodeExtraData);
+                player.openMenu(te);
             } else if (tile instanceof MenuProvider menuProvider) {
                 player.openMenu(menuProvider);
             }

@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.setup;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,7 +14,7 @@ import net.silentchaos512.gear.advancements.criterion.HasPartTrigger;
 import java.util.function.Supplier;
 
 public class SgCriteriaTriggers {
-    public static final DeferredRegister<CriterionTrigger<?>> TRIGGER_TYPES = DeferredRegister.create(BuiltInRegistries.TRIGGER_TYPES, SilentGear.MOD_ID);
+    public static final DeferredRegister<CriterionTrigger<?>> TRIGGER_TYPES = DeferredRegister.create(Registries.TRIGGER_TYPE, SilentGear.MOD_ID);
 
     public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> BRITTLE_DAMAGE = register("brittle_proc", PlayerTrigger::new);
     public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> CRAFTED_WITH_ROUGH_ROD = register("crafted_with_rough_rod", PlayerTrigger::new);

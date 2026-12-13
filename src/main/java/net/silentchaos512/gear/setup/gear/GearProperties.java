@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public class GearProperties {
-    public static final DeferredRegister<GearProperty<?, ?>> REGISTRAR = DeferredRegister.create(SgRegistries.GEAR_PROPERTY, SilentGear.MOD_ID);
+    public static final DeferredRegister<GearProperty<?, ?>> REGISTRAR = DeferredRegister.create(SgRegistries.GEAR_PROPERTY.key(), SilentGear.MOD_ID);
 
     public static final Supplier<BooleanProperty> ADDITIVE = REGISTRAR.register(
             "additive",
