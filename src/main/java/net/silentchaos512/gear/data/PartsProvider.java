@@ -196,6 +196,9 @@ public final class PartsProvider extends PartsProviderBase {
             .put(GearTypes.KATANA.get(), b -> b
                     .numberProperty(GearProperties.ATTACK_DAMAGE, 4, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.ATTACK_SPEED, 1.4f, NumberProperty.Operation.ADD)
+                    // Slow swings get less out of material and enchantment damage. These keep its DPS a bit above a sword's
+                    .numberProperty(GearProperties.ATTACK_DAMAGE, 0.15f, NumberProperty.Operation.MULTIPLY_BASE)
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, 0.25f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1f)
                     .numberProperty(GearProperties.DURABILITY, 0.125f, NumberProperty.Operation.MULTIPLY_BASE)
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, -0.1f, NumberProperty.Operation.MULTIPLY_BASE)
@@ -222,6 +225,9 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.HARVEST_SPEED, 0.4f, NumberProperty.Operation.MULTIPLY_BASE)
                     .numberProperty(GearProperties.ATTACK_DAMAGE, 2, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.ATTACK_SPEED, 1.8f, NumberProperty.Operation.ADD)
+                    // Utility first: these keep its DPS below a sword's, despite the faster swings
+                    .numberProperty(GearProperties.ATTACK_DAMAGE, -0.2f, NumberProperty.Operation.MULTIPLY_BASE)
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.25f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1f)
             )
             .put(GearTypes.MATTOCK.get(), b -> b
