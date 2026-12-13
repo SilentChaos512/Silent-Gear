@@ -914,6 +914,10 @@ public class MaterialsProvider extends MaterialsProviderBase {
         ret.add(wood("jungle", Items.JUNGLE_PLANKS, 0xB88764));
         ret.add(wood("oak", Items.OAK_PLANKS, 0xB8945F));
         ret.add(wood("spruce", Items.SPRUCE_PLANKS, 0x82613A));
+        ret.add(wood("cherry", Items.CHERRY_PLANKS, 0xE7C2BB));
+        ret.add(wood("pale_oak", Items.PALE_OAK_PLANKS, 0xFAEFEE));
+        ret.add(wood("mangrove", Items.MANGROVE_PLANKS, 0x7F4234));
+        ret.add(wood("poplar", Items.POPLAR_PLANKS, 0xA79B8C));
         ret.add(wood("crimson", Items.CRIMSON_PLANKS, 0x7E3A56)
                 .trait(PartTypes.MAIN, Const.Traits.JAGGED, 1)
                 .trait(PartTypes.ROD, Const.Traits.FLEXIBLE, 2)

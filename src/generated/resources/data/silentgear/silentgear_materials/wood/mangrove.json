@@ -1,0 +1,26 @@
+{
+  "type": "silentgear:simple",
+  "parent": "silentgear:wood",
+  "crafting": {
+    "can_salvage": true,
+    "categories": [],
+    "gear_type_blacklist": [],
+    "ingredient": "minecraft:mangrove_planks",
+    "part_substitutes": {}
+  },
+  "display": {
+    "color": "#FF7F4234",
+    "equippable": {
+      "always_use_tint": true,
+      "asset_id": "silentgear:generic_flat",
+      "compound_asset_id": "silentgear:generic_flat",
+      "equip_sound": "minecraft:item.armor.equip_generic"
+    },
+    "main_texture_type": "LOW_CONTRAST",
+    "name": {
+      "translate": "material.silentgear.wood.mangrove"
+    },
+    "name_prefix": ""
+  },
+  "properties": {}
+}
