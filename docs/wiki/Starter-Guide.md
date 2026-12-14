@@ -54,9 +54,11 @@ Stone tool rods are an option, and they do give a speed bonus, but are also some
 
 ### Repairs
 
-If your tools break at some point, you can repair them with a **repair kit**. Craft a **very crude repair kit** if you do not have iron yet, or a **crude repair kit** if you do. Some mod packs may also allow you to repair tools without one by simply placing the tool with one or more compatible materials into the crafting grid.
+Silent Gear tools, weapons and armor **don't disappear when they break**. A broken item stops working (and, since 4.4.4, looks broken) until you repair it. You can repair it with a **repair kit**. Craft a **very crude repair kit** if you do not have iron yet, or a **crude repair kit** if you do. Some mod packs may also allow you to repair tools without one by simply placing the tool with one or more compatible materials into the crafting grid.
 
 See [Repairing Gear](Repairing-Gear) for more information.
+
+If you want gear to break permanently like vanilla items, add a [Red Card](Parts#misc-upgrades).
 
 ## Diamonds
 
@@ -162,6 +164,8 @@ Many items also have a "quick recipe" that let's you craft the full item in a si
 
 Ranged weapons like bows are similar to tools, but also require a **cord** part. Cords are crafted with a **cord blueprint** and three (3) **cord materials**. Examples of cord materials include string, flax string, and sinew fibers. _Sinew is dropped occasionally by some animals when killed._
 
+Arrows also need a **fletching** part. Since 4.4.2 (MC 26.3), bow and crossbow damage is closer to vanilla: the best bows and arrows do about twice the damage of vanilla ones.
+
 ![](https://imgur.com/tYEqvd6.png)
 
 ## Armor
@@ -202,3 +206,10 @@ The previous best solution is the use the `/sgear_mats dump` command. This shoul
 ### In JEI
 
 In newer version, you can search JEI for "material" or a material category ("metal", "gem", etc.) to bring up materials. It may bring up other items as well however, so pay attention to the item tooltips.
+
+## Tools for later
+
+- The **[Material Book](Material-Book)**, which you spawn with, lists every material with its properties and traits. Use it to plan what to craft.
+- **[Compound materials](Compound-Materials)** mix materials into alloys. The crude mixer is the first machine you can build for this.
+- The **[Material Grader](Grades)** improves materials, and the **[Salvager](Salvager)** breaks old gear back down.
+- **[Paint](Paint-Mixer-and-Paint)** and the **[Mod Kit](Mod-Kit)** let you recolor gear and swap upgrades.
