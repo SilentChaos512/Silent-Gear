@@ -2,6 +2,11 @@ package net.silentchaos512.gear.gametest;
 
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipePropertySet;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
 import org.jetbrains.annotations.Nullable;
@@ -147,6 +152,7 @@ public final class SgGameTests {
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
+    private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
     private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
     private static final String UNKNOWN_MAIN_PART_KEEPS_PROPERTIES = "gear_with_unknown_main_part_keeps_its_properties";
@@ -190,6 +196,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
+        TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
         TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
         TEST_FUNCTIONS.register(UNKNOWN_MAIN_PART_KEEPS_PROPERTIES, () -> SgGameTests::gearWithUnknownMainPartKeepsItsProperties);
@@ -247,6 +254,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
+        registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
         registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
         registerFunctionTest(event, environment, UNKNOWN_MAIN_PART_KEEPS_PROPERTIES);
@@ -398,6 +406,47 @@ public final class SgGameTests {
         ItemStack result = GearPartSwapRecipe.INSTANCE.assemble(input);
         if (result.getCount() != 1) {
             throw helper.assertionException("Tipping arrows should make 1 arrow per craft, but made %s", result.getCount());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The smithing table only accepts items that are listed by its recipes' ingredients, so coating materials must be
+     * listed there. The coating recipe must also put the coating on the result, not on a throwaway copy.
+     */
+    private static void smithingTableAppliesCoating(GameTestHelper helper) {
+        ItemStack template = SgItems.COATING_SMITHING_TEMPLATE.toStack();
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack gold = new ItemStack(Items.GOLD_INGOT);
+
+        var recipeManager = helper.getLevel().getServer().getRecipeManager();
+        ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, SilentGear.getId("smithing/coating/sword"));
+        if (!(recipeManager.byKey(key).map(RecipeHolder::value).orElse(null) instanceof SmithingRecipe coatingRecipe)) {
+            throw helper.assertionException("Sword coating smithing recipe is not loaded");
+        }
+        Ingredient addition = coatingRecipe.additionIngredient()
+                .orElseThrow(() -> helper.assertionException("Coating recipe has no addition ingredient"));
+        if (addition.items().noneMatch(item -> item.value() == Items.GOLD_INGOT)) {
+            throw helper.assertionException("Coating ingredient should list gold ingots, or the smithing table won't accept them");
+        }
+        if (!recipeManager.propertySet(RecipePropertySet.SMITHING_ADDITION).test(gold)) {
+            throw helper.assertionException("The smithing table should accept gold ingots in its addition slot");
+        }
+
+        var input = new SmithingRecipeInput(template, sword, gold);
+        var recipe = recipeManager.getRecipeFor(RecipeType.SMITHING, input, helper.getLevel())
+                .orElseThrow(() -> helper.assertionException("No smithing recipe matches template + sword + gold"));
+        ItemStack result = recipe.value().assemble(input);
+
+        PartInstance coating = GearData.getPartOfType(result, PartTypes.COATING.get());
+        if (coating == null) {
+            throw helper.assertionException("Smithing a coating onto a sword should add a coating part");
+        }
+        if (!coating.getMaterials().stream().allMatch(m -> m.getId().equals(Const.Materials.GOLD.getId()))) {
+            throw helper.assertionException("The coating should be gold, but is %s", coating.getMaterials());
+        }
+        if (GearData.getPartOfType(sword, PartTypes.COATING.get()) != null) {
+            throw helper.assertionException("Smithing should not change the input sword");
         }
         helper.succeed();
     }

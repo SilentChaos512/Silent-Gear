@@ -13,7 +13,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.DisplayContentsFactory;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
@@ -204,8 +203,19 @@ public final class PartMaterialIngredient implements ICustomIngredient, IGearIng
 
     @Override
     public Stream<Holder<Item>> items() {
-        // FIXME: Remove this silliness
-        return Stream.of(Items.APPLE.builtInRegistryHolder());
+        // Used by vanilla to build slot filters (e.g. the smithing table's addition slot), so this must list real items
+        return matchingItems(this.partType, this.gearType, this.material, this.categories, this.notCategories).distinct();
+    }
+
+    private static Stream<Holder<Item>> matchingItems(PartType partType, GearType gearType, @Nullable DataResource<Material> material,
+                                                      Set<IMaterialCategory> categories, Set<IMaterialCategory> notCategories) {
+        return SgRegistries.MATERIAL.getValues(true).stream()
+                .map(MaterialInstance::of)
+                .filter(mat -> mat.get().isCraftingAllowed(mat, partType, gearType))
+                .filter(mat -> material == null || material.getId().equals(mat.getId()))
+                .filter(mat -> categories.isEmpty() || mat.hasAnyCategory(categories))
+                .filter(mat -> notCategories.isEmpty() || !mat.hasAnyCategory(notCategories))
+                .flatMap(mat -> mat.get().getIngredient().map(IngredientUtils::getItems).orElse(HolderSet.empty()).stream());
     }
 
     @Override
@@ -341,13 +351,7 @@ public final class PartMaterialIngredient implements ICustomIngredient, IGearIng
         @Override
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
             if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
-                return SgRegistries.MATERIAL.getValues(true).stream()
-                        .map(MaterialInstance::of)
-                        .filter(mat -> mat.get().isCraftingAllowed(mat, partType, gearType))
-                        .filter(mat -> this.material == null || this.material.getId().equals(mat.getId()))
-                        .filter(mat -> this.categories.isEmpty() || mat.hasAnyCategory(this.categories))
-                        .filter(mat -> this.notCategories.isEmpty() || !mat.hasAnyCategory(this.notCategories))
-                        .flatMap(mat -> mat.get().getIngredient().map(IngredientUtils::getItems).orElse(HolderSet.empty()).stream())
+                return matchingItems(this.partType, this.gearType, this.material, this.categories, this.notCategories)
                         .map(forStacks::forStack);
             }
             return Stream.of();
