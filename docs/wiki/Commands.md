@@ -1,95 +1,77 @@
-> **Not yet reviewed for Silent Gear 4.** Last updated November 2020; some details may be out of date.
->
-> This page describes commands from Silent Gear 1.x–2.x and is badly out of date. Run `/sgear help` in game to see current commands.
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). For older versions, see [Legacy: Commands (SG1–2)](Legacy-Commands-(SG1-2)).
 
-Silent Gear provides a number of commands, mostly for debugging and testing. There are commands for building and generating gear items, as well as commands for verifying data. Most commands are only available to those with OP permissions. Some commands, like `/sgear_parts show_gui` and `/sgear_traits describe` are available for all players to use.
+All Silent Gear commands start with `/sgear`. Run `/sgear help` in game for a summary, or `/sgear <command> help` for the details of one command.
 
-# Lock Stats
+Anyone can use the `mats`, `parts` and `traits` commands. The others need operator permissions (permission level 2), and most of them act on the item in your main hand.
 
-## `sgear_lock_stats`
+## Summary
 
-- `/sgear_lock_stats`
+| Command | Who can use it | What it does |
+| --- | --- | --- |
+| `/sgear mats list \| describe \| dump` | Everyone | List, describe or export materials |
+| `/sgear parts list \| describe \| dump` | Everyone | List, describe or export parts |
+| `/sgear traits list \| describe \| dump_md` | Everyone | List, describe or export traits |
+| `/sgear grade list \| set` | Operators | List grades, or set the grade of the held material |
+| `/sgear starcharged list \| set` | Operators | List starcharged levels, or set the level on the held material |
+| `/sgear damage <amount> \| max` | Operators | Set damage on the held gear |
+| `/sgear properties info \| recalculate` | Operators | Show where a gear item's properties come from, or recalculate them |
+| `/sgear random <players> <item> [tier]` | Operators | Give random gear to players |
 
-- Locks the stats of the gear item in your main hand. Locked items will never recalculate their stats or traits. This could be useful for providing custom reward items with modified stats and/or traits.
+## Materials
 
-- If the item is already locked, this will unlock it (assuming the item does not contain invalid parts)
+- **`/sgear mats list`** lists the IDs of all loaded materials.
+- **`/sgear mats describe <materialID>`** shows one material: its ID, parent material, type, categories, the part types it can be used for, and its traits for each part type.
+- **`/sgear mats dump [includeChildren]`** writes every material to `output/silentgear/material_export.tsv` in your game folder. The file opens in any spreadsheet program, and the path in chat can be clicked to open it. If `includeChildren` is `false`, child materials (such as most wood and wool variants) are left out. It defaults to `true`.
 
-# Materials
+## Parts
 
-Commands pertaining to the new material system (WIP) from newer builds.
+- **`/sgear parts list`** lists the IDs of all loaded parts.
+- **`/sgear parts describe <partID>`** shows one part: its ID, part type, gear type, whether it is visible, its materials and its traits.
+- **`/sgear parts dump`** writes every part to `output/silentgear/part_export.tsv`.
 
-## `sgear_mats dump`
+## Traits
 
-- `/sgear_mats dump [includeChildren]`
+- **`/sgear traits list`** lists the IDs of all loaded traits.
+- **`/sgear traits describe <traitID>`** shows one trait and describes its effects.
+- **`/sgear traits dump_md`** writes every trait, with its effects and materials, to `output/silentgear/traits_list.md`. The [Trait List](Trait-List) page is made with this command.
 
-- Dumps information on all loaded materials to a TSV file, which can be opened in any spreadsheet program. Includes all stats, traits, and rendering data. The output path is printed into your chat when the command is run. Clicking on it will open the file for you.
+## Grades
 
-- If `includeChildren` is false (defaults to true), all child materials will be excluded from the spreadsheet. This includes wood and wool variants by default, but not the base wood and wool materials. Child materials usually have the same stats and traits as their parent.
+- **`/sgear grade list`** lists the grades: NONE, E, D, C, B, A, S, SS, SSS and MAX.
+- **`/sgear grade set <grade>`** sets the grade of the material in your main hand. `NONE` removes the grade. See [Grades](Grades).
 
-# Parts
+## Starcharged
 
-## `sgear_parts add`
+- **`/sgear starcharged list`** lists the starcharged levels, from 0 to the number of [Starlight Charger](Starlight-Charger) tiers.
+- **`/sgear starcharged set <level>`** sets the starcharged level of the material in your main hand.
 
-- `/sgear_parts add <partID> [grade]`
+## Damage
 
-- Adds a part to the gear item held in your main hand. `partID` is the ID of the part. `grade` (Minecraft 1.14.4 only) allows you to set the grade on main parts.
+- **`/sgear damage <amount>`** sets the damage of the item in your main hand to `amount`, between 0 and its maximum.
+- **`/sgear damage max`** sets it to its maximum damage. Silent Gear items are left with 1 durability.
 
-## `sgear_parts remove`
+This works on any item that can be damaged, not only Silent Gear items. Silent Gear items recalculate their properties afterwards, so traits that depend on durability update at once.
 
-- `/sgear_parts remove <partID or partIndex>`
+## Properties
 
-- Removes a part from the gear item held in your main hand. `partID` is the ID of the part to remove. Or you can use the zero-based index of the part, though this may be less intuitive.
+- **`/sgear properties info [player]`** lists each property of the gear in the player's main hand (yours if no player is given), with the modifiers from each part that add up to its value.
+- **`/sgear properties recalculate <players>`** recalculates the properties of all gear in the players' inventories, for example if an item shows outdated values.
 
-## `sgear_parts list`
+## Random gear
 
-- `/sgear_parts list`
+- **`/sgear random <players> <item> [tier]`** gives each player a gear item of type `item` with random parts, for example `/sgear random @p silentgear:pickaxe`. The `tier` argument is accepted, but does not change the result in current versions.
 
-- Lists the ID's of all registered parts, as well as the counts of each type. Useful for checking if your data packs have loaded correctly.
+## Old command names
 
-## `sgear_parts dump`
+Each command can also be run by its older name.
 
-- `/sgear_parts dump`
-
-- Dumps information on all loaded parts to a TSV file, which can be opened in any spreadsheet program. Includes all stats, traits, and rendering data. The output path is printed into your chat when the command is run. Clicking on it will open the file for you.
-
-## `sgear_parts show_gui`
-
-- `/sgear_parts show_gui`
-
-- Shows the parts GUI, which can also be accessed in the crafting station. This command can be used by anyone, not just ops.
-
-# Random Gear
-
-## `sgear_random_gear`
-
-- `/sgear_random_gear <players> <item> [tier]`
-
-- Gives a randomized gear item to the selected player(s), complete with all parts required for the item to function and possibly some upgrades. Should work with items from add-on mods as well. If `tier` is omitted, tier 3 items are generated.
-
-# Recalculate
-
-## `sgear_recalculate`
-
-- `/sgear_recalculate <players>`
-
-- Forces gear recalculations for targeted players, causing items to recalculate their stats and traits. Possibly useful when designing a data pack.
-
-# Traits
-
-## `sgear_traits describe`
-
-- `/sgear_traits describe <traitID>`
-
-- Provides the short description of the trait (if available)
-
-## `sgear_trais dump_md`
-
-- `/sgear_traits dump_md`
-- Creates a markdown text file containing information on all loaded traits
-- The [Trait List page](Trait-List) is generated with this command
-
-## `sgear_traits list`
-
-- `/sgear_traits list`
-
-- Lists all currently registered traits
+| Old name | Same as |
+| --- | --- |
+| `/sgear_mats` | `/sgear mats` |
+| `/sgear_parts` | `/sgear parts` |
+| `/sgear_traits` | `/sgear traits` |
+| `/sgear_grade` | `/sgear grade` |
+| `/sgear_starcharged` | `/sgear starcharged` |
+| `/set_damage` | `/sgear damage` |
+| `/sgear_properties` | `/sgear properties` |
+| `/sgear_random_gear` | `/sgear random` |
