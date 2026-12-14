@@ -22,4 +22,4 @@ Since 4.4.3, curios in Curios slots drop on death like other curios, instead of 
 
 ## Older versions
 
-Before Silent Gear 4, jewelry settings were called **adornments**, and had their own part type (`silentgear:adornment`). The current part type is `silentgear:setting`. See also the old [Adornment](Adornment) and [Jeweler Tools](Jeweler-Tools) pages, which now point here.
+Before Silent Gear 4, jewelry settings were called **adornments**, and had their own part type (`silentgear:adornment`). The current part type is `silentgear:setting`. The old Adornment and Jeweler Tools pages now point here.

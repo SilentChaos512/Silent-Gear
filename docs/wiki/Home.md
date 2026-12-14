@@ -5,7 +5,7 @@ Use the **sidebar** to find any page. Not sure which pages apply to you? Check y
 # Where to start
 
 * **New to the mod?** Read the [Starter Guide](Starter-Guide). You may also have spawned with a [Blueprint Package](Blueprints-and-Templates#blueprint-package).
-* **Playing:** [Gear Classes](Gear-Classes), [Parts](Parts), [Stats](Stats) (worth at least a skim), [Traits](Traits), [Repairing Gear](Repairing-Gear), [Paint Mixer and Paint](Paint-Mixer-and-Paint)
+* **Playing:** [Gear Classes](Gear-Classes), [Parts](Parts), [Properties](Properties) (worth at least a skim), [Traits](Traits), [Compound Materials](Compound-Materials), [Repairing Gear](Repairing-Gear), [Curios](Curios), [World Resources](World-Resources)
 * **Making a data pack or mod pack:** [Materials](Materials), [Gear Types](Gear-Types), [Part Types](Parts#part-types), [Recipes and Ingredients](Recipes-and-Ingredients), [Loot Table Stuff](Loot-Table-Stuff)
 * **Making a mod:** [Developer notes](Developers)
 * **Something not working?** [Troubleshooting](Troubleshooting). Remember to **check the log file**: if Silent Gear can't read a file you created, it will tell you _why_.
