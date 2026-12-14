@@ -132,6 +132,17 @@ or...
 }
 ```
 
+#### Tags that might not exist
+
+Since 4.3.1 (MC 26.2), a material whose ingredient uses a tag that doesn't exist (for example, a tag from a mod that isn't installed) is skipped and reported in the log and chat, instead of breaking the game. If a tag might not exist, use the `silentgear:optional_tag` ingredient type:
+
+```json
+"ingredient": {
+  "neoforge:ingredient_type": "silentgear:optional_tag",
+  "tag": "#c:ingots/tin"
+}
+```
+
 ### `part_substitutes`
 
 A map of [Part Type](Parts#part-types) -> Ingredients that indicates items that can be substituted for parts made of this material. For example, the wood parent material contains sticks as a rod substitute for quicker early game gear crafting. Similarly, iron rods can be substituted for compound rods made of iron:
@@ -227,7 +238,7 @@ or you can add a prefix text component use the same format as `"name"` for speci
 
 ## `properties`
 
-A map of property maps which make up the real meat of the file. You can support as many part types as you want. Supported part types must be present in this map, but they need not contain any properties. The exception is `silentgear:main` parts, which must have either non-zero `durability` or `armor_durability` to be usable for crafting.
+A map of property maps which make up the real meat of the file. Every property, with its ID and what it does, is listed on [Properties](Properties). That includes newer ones such as `enchantment_damage` (4.4.3). You can support as many part types as you want. Supported part types must be present in this map, but they need not contain any properties. The exception is `silentgear:main` parts, which must have either non-zero `durability` or `armor_durability` to be usable for crafting.
 
 For each property, you can also add a "property/gear_type" key to override the property on specific gear types. This is frequently used to set armor protection values and sometimes used to set the attack speed of axes and hoes independently to match vanilla items.
 
