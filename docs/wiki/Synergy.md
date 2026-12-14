@@ -1,17 +1,37 @@
-> **Not yet reviewed for Silent Gear 4.** Last updated November 2020; some details may be out of date.
->
-> This page predates compound materials and the crude and super mixers. The basics still apply.
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Synergy worked differently before; see [Older versions](#older-versions).
 
-Synergy is a measure of how well the materials in a part are working together. The synergy value applies a multiplier to some of the part's stats. A single-material part will have 100% synergy, which adds no multiplier. By mixing materials, that value can be increased (or decreased if the materials are drastically different).
+Synergy measures how well the materials in a [compound material](Compound-Materials) (alloy) work together. It is shown as a percentage in the compound's tooltip. Above 100%, it raises some of the compound's [properties](Properties); below 100%, it lowers them. The Properties page lists which properties synergy affects.
 
-In older versions, synergy was calculated for the final gear item, based on the main parts only. In recent versions, synergy only applies to parts. The parts will contribute whatever stats they have to the final item (after synergy is applied).
+In Silent Gear 4, synergy only applies to compound materials. Gear and parts made from a single material have no synergy.
 
-# How Synergy is Calculated
+## How synergy is calculated
 
-Synergy is first based on the **number of unique materials** (as in different type, not the number of items used in crafting). This has diminishing returns. Second, synergy is _reduced_ based on the **differences in tier and rarity**, compared to the highest tier and rarity in the gear. With poorly matched parts, synergy can drop below 100%, weakening the crafted part.
+1. **Number of different materials.** More unique materials give a higher starting value, with diminishing returns:
 
-(TL;DR) In other words, **add different materials when crafting gear parts**, but try to pick materials with **similar tier and rarity**. Matching tiers is easy enough, but odds are you will not be able to match rarity exactly most of the time.
+   | Unique materials | Starting synergy |
+   | --- | --- |
+   | 2 | 119% |
+   | 3 | 128% |
+   | 4 | 134% |
+   | 6 | 141% |
+   | 8 | 144% |
 
-# Traits
+2. **Shared categories.** If the materials don't all share at least one category (such as metal or gem), synergy drops by 20 points. Each category shared by two or more materials adds a small bonus.
+3. **Rarity.** Synergy drops by 0.1 points for each point of [rarity](Properties#general) difference between each material and the first one.
+4. **Traits.** Some traits raise or lower synergy. Search the [Trait List](Trait-List) for `silentgear:synergy_multiplier`.
 
-Some traits may affect synergy, increasing or decreasing it depending on the value before traits are applied. Please see the [trait list page](Trait-List) and search for `silentgear:synergy` traits. Your mod pack's author may have provided a similar page on their own wiki. If not, they can easily generate one with a command.
+The result is limited to between 10% and 200%.
+
+In short: **mix several different materials** that **share a category** and have **similar rarity**.
+
+## How synergy changes a property
+
+A synergy of 120% raises each affected property by 20% of its value, and 80% lowers it by 20%. For example, an average durability of 500 becomes 600 at 120% synergy.
+
+## Older versions
+
+> This section describes Silent Gear 2–3 (last updated November 2020).
+
+In older versions, synergy applied to gear parts, and before that to the final gear item based on its main parts. The parts contributed whatever stats they had to the final item, after synergy was applied.
+
+Synergy was first based on the **number of unique materials**, with diminishing returns. It was then _reduced_ based on the **differences in tier and rarity**, compared to the highest tier and rarity in the gear. With poorly matched parts, synergy could drop below 100%, weakening the crafted part. Rarity differences counted five times as much as they do now.
