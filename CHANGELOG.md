@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [26.4-4.5.1] - Unreleased
+### Fixed
+- Smithing table recipes not working. Coating materials could not be placed in the smithing table, and coating or upgrading gear there gave back the item unchanged
+
 ## [26.4-4.5.0] - 2026-12-13
 ### Added
 - Missing wood variant materials
