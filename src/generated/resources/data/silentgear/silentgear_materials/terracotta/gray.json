@@ -11,7 +11,7 @@
     "part_substitutes": {}
   },
   "display": {
-    "color": "#FFD1B1A1",
+    "color": "#FF392A23",
     "main_texture_type": "LOW_CONTRAST",
     "name": {
       "translate": "material.silentgear.terracotta.gray"
