@@ -868,8 +868,8 @@ public class MaterialsProvider extends MaterialsProviderBase {
         ret.add(terracotta(sgTerracotta, "black", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("black_terracotta")).orElseThrow().value(), 0x251610));
         ret.add(terracotta(sgTerracotta, "blue", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("blue_terracotta")).orElseThrow().value(), 0x4A3B5B));
         ret.add(terracotta(sgTerracotta, "brown", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("brown_terracotta")).orElseThrow().value(), 0x4D3224));
-        ret.add(terracotta(sgTerracotta, "cyan", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("cyan_terracotta")).orElseThrow().value(), 0xD1B1A1));
-        ret.add(terracotta(sgTerracotta, "gray", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("gray_terracotta")).orElseThrow().value(), 0xD1B1A1));
+        ret.add(terracotta(sgTerracotta, "cyan", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("cyan_terracotta")).orElseThrow().value(), 0x565B5B));
+        ret.add(terracotta(sgTerracotta, "gray", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("gray_terracotta")).orElseThrow().value(), 0x392A23));
         ret.add(terracotta(sgTerracotta, "green", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("green_terracotta")).orElseThrow().value(), 0x4B522A));
         ret.add(terracotta(sgTerracotta, "light_blue", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("light_blue_terracotta")).orElseThrow().value(), 0x706C8A));
         ret.add(terracotta(sgTerracotta, "light_gray", BuiltInRegistries.BLOCK.get(Identifier.withDefaultNamespace("light_gray_terracotta")).orElseThrow().value(), 0x876A61));

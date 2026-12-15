@@ -9,7 +9,7 @@
     "part_substitutes": {}
   },
   "display": {
-    "color": "#FFD1B1A1",
+    "color": "#FF565B5B",
     "equippable": {
       "always_use_tint": true,
       "asset_id": "silentgear:generic_flat",
