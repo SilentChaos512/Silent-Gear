@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Broken prospector hammers still finding ores [#1019]
+- The Road Maker trait (excavator path upgrade) turning grass into a path under solid blocks, which vanilla doesn't allow [#1018]
+
 ## [1.20.1-3.6.8] - 2026-12-07
 ### Changed
 - The spear uses Better Combat's one-handed trident preset [#654]

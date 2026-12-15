@@ -33,6 +33,9 @@ public class GearProspectorHammerItem extends GearPickaxeItem {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (GearHelper.isBroken(context.getItemInHand()))
+            return InteractionResult.PASS;
+
         int range = Config.Common.prospectorHammerRange.get();
         Player player = context.getPlayer();
         Direction face = context.getClickedFace();

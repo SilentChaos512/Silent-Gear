@@ -469,6 +469,69 @@ public final class SgGameTests {
     }
 
     /**
+     * #1019: a broken prospector hammer must not prospect (or take more damage).
+     */
+    @GameTest(template = EMPTY)
+    public static void brokenProspectorHammerDoesNothing(GameTestHelper helper) {
+        BlockPos stone = new BlockPos(1, 2, 1);
+        helper.setBlock(stone, Blocks.STONE);
+        Player player = helper.makeMockSurvivalPlayer();
+        ItemStack hammer = createGear(SgItems.PROSPECTOR_HAMMER.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+        BlockPos absolute = helper.absolutePos(stone);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute).add(0.5, 0, 0), Direction.EAST, absolute, false);
+
+        var working = hammer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (working != net.minecraft.world.InteractionResult.SUCCESS) {
+            throw new GameTestAssertException("Prospector hammer should prospect when not broken, but returned " + working);
+        }
+
+        hammer.setDamageValue(hammer.getMaxDamage());
+        if (!GearHelper.isBroken(hammer)) {
+            throw new GameTestAssertException("Prospector hammer should be broken at damage "
+                    + hammer.getDamageValue() + " / " + hammer.getMaxDamage());
+        }
+        var broken = hammer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (broken != net.minecraft.world.InteractionResult.PASS) {
+            throw new GameTestAssertException("Broken prospector hammer should do nothing, but returned " + broken);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #1018: Road Maker must not turn grass into a path under a solid block, which vanilla never allows.
+     */
+    @GameTest(template = EMPTY)
+    public static void roadMakerSkipsCoveredGrass(GameTestHelper helper) {
+        if (!(TraitManager.get(Const.Traits.ROAD_MAKER.getId()) instanceof net.silentchaos512.gear.gear.trait.BlockFillerTrait roadMaker)) {
+            throw new GameTestAssertException("Road Maker should be a block filler trait");
+        }
+        BlockPos open = new BlockPos(1, 2, 1);
+        BlockPos covered = open.east();
+        helper.setBlock(open, Blocks.GRASS_BLOCK);
+        helper.setBlock(open.above(), Blocks.AIR);
+        helper.setBlock(covered, Blocks.GRASS_BLOCK);
+        helper.setBlock(covered.above(), Blocks.STONE);
+        Player player = helper.makeMockSurvivalPlayer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, createGear(SgItems.EXCAVATOR.get()));
+        BlockPos absolute = helper.absolutePos(open);
+        UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false));
+        var result = roadMaker.onItemUse(context, 1);
+
+        if (!helper.getBlockState(open).is(Blocks.DIRT_PATH)) {
+            throw new GameTestAssertException("Road Maker should make a path on open grass (result " + result
+                    + ", found " + helper.getBlockState(open) + ")");
+        }
+        if (!helper.getBlockState(covered).is(Blocks.GRASS_BLOCK)) {
+            throw new GameTestAssertException("Road Maker should leave grass under stone alone, but found "
+                    + helper.getBlockState(covered));
+        }
+        helper.setBlock(covered.above(), Blocks.AIR);
+        helper.succeed();
+    }
+
+    /**
      * #938: a dispenser with Silent Gear shears shears a sheep in front of it, like vanilla shears, instead of
      * spitting the shears out.
      */

@@ -117,9 +117,14 @@ public class BlockFillerTrait extends SimpleTrait {
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = world.getBlockState(pos);
 
-                    if (canReplace(state) && (replaceTileEntities || world.getBlockEntity(pos) == null)) {
+                    BlockState newState = fillBlock.defaultBlockState();
+
+                    // canSurvive stops paths under solid blocks, which vanilla removes again (#1018)
+                    if (canReplace(state)
+                            && (replaceTileEntities || world.getBlockEntity(pos) == null)
+                            && newState.canSurvive(world, pos)) {
                         if (!simulate) {
-                            world.setBlock(pos, fillBlock.defaultBlockState(), 11);
+                            world.setBlock(pos, newState, 11);
                         }
                         ++count;
                     }
