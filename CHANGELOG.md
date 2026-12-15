@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [26.4-4.5.1] - Unreleased
 ### Fixed
 - Smithing table recipes not working. Coating materials could not be placed in the smithing table, and coating or upgrading gear there gave back the item unchanged
+- Broken prospector hammers still finding ores [#1019]
+- The Road Maker trait (excavator path upgrade) turning grass into a path under solid blocks, which vanilla doesn't allow [#1018]
+- Missing names and descriptions for the Dulling and Flutter traits, and missing JEI descriptions for the trident and mace [#1021] (thanks MikeFTV)
 
 ## [26.4-4.5.0] - 2026-12-13
 ### Added

@@ -25,6 +25,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.util.Mth;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -191,6 +192,8 @@ public final class SgGameTests {
     private static final String ALLOY_GEAR_NAMES_INCLUDE_MATERIAL = "alloy_gear_names_include_material";
     private static final String CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART = "charger_does_not_charge_the_original_part";
     private static final String DATA_RESOURCES_COMPARE_BY_ID_AND_KIND = "data_resources_compare_by_id_and_kind";
+    private static final String BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING = "broken_prospector_hammer_does_nothing";
+    private static final String ROAD_MAKER_SKIPS_COVERED_GRASS = "road_maker_skips_covered_grass";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -235,6 +238,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ALLOY_GEAR_NAMES_INCLUDE_MATERIAL, () -> SgGameTests::alloyGearNamesIncludeMaterial);
         TEST_FUNCTIONS.register(CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART, () -> SgGameTests::chargerDoesNotChargeTheOriginalPart);
         TEST_FUNCTIONS.register(DATA_RESOURCES_COMPARE_BY_ID_AND_KIND, () -> SgGameTests::dataResourcesCompareByIdAndKind);
+        TEST_FUNCTIONS.register(BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING, () -> SgGameTests::brokenProspectorHammerDoesNothing);
+        TEST_FUNCTIONS.register(ROAD_MAKER_SKIPS_COVERED_GRASS, () -> SgGameTests::roadMakerSkipsCoveredGrass);
     }
 
     private SgGameTests() {}
@@ -293,6 +298,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ALLOY_GEAR_NAMES_INCLUDE_MATERIAL);
         registerFunctionTest(event, environment, CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART);
         registerFunctionTest(event, environment, DATA_RESOURCES_COMPARE_BY_ID_AND_KIND);
+        registerFunctionTest(event, environment, BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING);
+        registerFunctionTest(event, environment, ROAD_MAKER_SKIPS_COVERED_GRASS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1386,6 +1393,64 @@ public final class SgGameTests {
         if (!level.getBlockState(stone.above()).is(Blocks.FIRE)) {
             throw helper.assertionException("Ignite did not place fire (result " + result + ", found "
                     + level.getBlockState(stone.above()) + ")");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #1019: a broken prospector hammer must not prospect (or take more damage).
+     */
+    private static void brokenProspectorHammerDoesNothing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack hammer = createGear(helper, GearItemSets.PROSPECTOR_HAMMER.gearItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+        BlockPos stone = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        var hit = new BlockHitResult(Vec3.atCenterOf(stone).add(0.5, 0, 0), Direction.EAST, stone, false);
+
+        var working = hammer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (working != InteractionResult.SUCCESS) {
+            throw helper.assertionException("Prospector hammer should prospect when not broken, but returned %s", working);
+        }
+
+        hammer.setDamageValue(hammer.getMaxDamage());
+        if (!GearHelper.isBroken(hammer)) {
+            throw helper.assertionException("Prospector hammer should be broken at damage %s / %s",
+                    hammer.getDamageValue(), hammer.getMaxDamage());
+        }
+        var broken = hammer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (broken != InteractionResult.PASS) {
+            throw helper.assertionException("Broken prospector hammer should do nothing, but returned %s", broken);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #1018: Road Maker must not turn grass into a path under a solid block, which vanilla never allows.
+     */
+    private static void roadMakerSkipsCoveredGrass(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, createGear(helper, GearItemSets.EXCAVATOR.gearItem()));
+        BlockPos open = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos covered = open.east();
+        for (BlockPos pos : List.of(open, covered)) {
+            level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        }
+        level.setBlockAndUpdate(covered.above(), Blocks.STONE.defaultBlockState());
+
+        var hit = new BlockHitResult(Vec3.atCenterOf(open).add(0, 0.5, 0), Direction.UP, open, false);
+        var result = Const.Traits.ROAD_MAKER.get().onItemUse(new UseOnContext(player, InteractionHand.MAIN_HAND, hit), 1);
+
+        if (!level.getBlockState(open).is(Blocks.DIRT_PATH)) {
+            throw helper.assertionException("Road Maker should make a path on open grass (result %s, found %s)",
+                    result, level.getBlockState(open));
+        }
+        if (!level.getBlockState(covered).is(Blocks.GRASS_BLOCK)) {
+            throw helper.assertionException("Road Maker should leave grass under stone alone, but found %s",
+                    level.getBlockState(covered));
         }
         helper.succeed();
     }
