@@ -132,9 +132,14 @@ public class BlockFillerTraitEffect extends TraitEffect {
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = world.getBlockState(pos);
 
-                    if (targetBlock.test(state) && (fillProperties.replaceBlockEntities || world.getBlockEntity(pos) == null)) {
+                    BlockState newState = fillProperties.block.defaultBlockState();
+
+                    // canSurvive stops paths under solid blocks, which vanilla removes again (#1018)
+                    if (targetBlock.test(state)
+                            && (fillProperties.replaceBlockEntities || world.getBlockEntity(pos) == null)
+                            && newState.canSurvive(world, pos)) {
                         if (!simulate) {
-                            world.setBlock(pos, fillProperties.block.defaultBlockState(), 11);
+                            world.setBlock(pos, newState, 11);
                         }
                         ++count;
                     }

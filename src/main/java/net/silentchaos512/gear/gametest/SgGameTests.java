@@ -1107,6 +1107,66 @@ public final class SgGameTests {
     }
 
     /**
+     * #1019: a broken prospector hammer must not prospect (or take more damage).
+     */
+    @GameTest(template = EMPTY)
+    public static void brokenProspectorHammerDoesNothing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack hammer = createGear(GearItemSets.PROSPECTOR_HAMMER.gearItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+        BlockPos stone = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(stone).add(0.5, 0, 0), Direction.EAST, stone, false);
+
+        var working = hammer.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (working != net.minecraft.world.InteractionResult.SUCCESS) {
+            throw new GameTestAssertException("Prospector hammer should prospect when not broken, but returned " + working);
+        }
+
+        hammer.setDamageValue(hammer.getMaxDamage());
+        if (!GearHelper.isBroken(hammer)) {
+            throw new GameTestAssertException("Prospector hammer should be broken at damage "
+                    + hammer.getDamageValue() + " / " + hammer.getMaxDamage());
+        }
+        var broken = hammer.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        if (broken != net.minecraft.world.InteractionResult.PASS) {
+            throw new GameTestAssertException("Broken prospector hammer should do nothing, but returned " + broken);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #1018: Road Maker must not turn grass into a path under a solid block, which vanilla never allows.
+     */
+    @GameTest(template = EMPTY)
+    public static void roadMakerSkipsCoveredGrass(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, createGear(GearItemSets.EXCAVATOR.gearItem()));
+        BlockPos open = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos covered = open.east();
+        for (BlockPos pos : List.of(open, covered)) {
+            level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        }
+        level.setBlockAndUpdate(covered.above(), Blocks.STONE.defaultBlockState());
+
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(open).add(0, 0.5, 0), Direction.UP, open, false);
+        var result = Const.Traits.ROAD_MAKER.get().onItemUse(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit), 1);
+
+        if (!level.getBlockState(open).is(Blocks.DIRT_PATH)) {
+            throw new GameTestAssertException("Road Maker should make a path on open grass (result " + result
+                    + ", found " + level.getBlockState(open) + ")");
+        }
+        if (!level.getBlockState(covered).is(Blocks.GRASS_BLOCK)) {
+            throw new GameTestAssertException("Road Maker should leave grass under stone alone, but found "
+                    + level.getBlockState(covered));
+        }
+        helper.succeed();
+    }
+
+    /**
      * #854: boots with the Snow Walker trait let players walk on powder snow.
      */
     @GameTest(template = EMPTY)
