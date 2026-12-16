@@ -45,6 +45,7 @@ import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.api.part.GearPart;
+import net.silentchaos512.gear.gear.material.MaterialManager;
 import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
@@ -788,6 +789,97 @@ public final class SgGameTests {
         }
         if (manager.stream().findAny().isEmpty()) {
             throw new GameTestAssertException("Traits should be loaded after the second reload");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #682: materials and parts are found from an item through a lookup instead of testing every one. The result must be
+     * the same as testing each in load order, for every item and for every item a material or part lists, including
+     * the custom alloy items that differ only by data components.
+     */
+    @GameTest(template = EMPTY)
+    public static void itemLookupMatchesTestingEachInOrder(GameTestHelper helper) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            stacks.add(new ItemStack(item));
+        }
+        SgRegistries.MATERIAL.forEach(material -> Collections.addAll(stacks, material.getIngredient().getItems()));
+        SgRegistries.PART.forEach(part -> Collections.addAll(stacks, part.getIngredient().getItems()));
+
+        List<String> failures = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (stack.isEmpty()) continue;
+
+            // The old way: test every material, and prefer a child material when there is more than one match
+            List<Material> materialMatches = new ArrayList<>();
+            for (Material material : SgRegistries.MATERIAL) {
+                if (material.getIngredient().test(stack)) {
+                    materialMatches.add(material);
+                }
+            }
+            Material expectedMaterial = materialMatches.isEmpty() ? null : materialMatches.getFirst();
+            if (materialMatches.size() > 1) {
+                for (Material material : materialMatches) {
+                    if (material.getParent() != null) {
+                        expectedMaterial = material;
+                        break;
+                    }
+                }
+            }
+            Material material = SgRegistries.MATERIAL.fromItem(stack);
+            if (material != expectedMaterial && failures.size() < 10) {
+                failures.add(stack + " " + stack.getComponentsPatch() + ": material " + material + ", expected " + expectedMaterial);
+            }
+
+            GearPart expectedPart = null;
+            for (GearPart part : SgRegistries.PART) {
+                if (part.getIngredient().test(stack)) {
+                    expectedPart = part;
+                    break;
+                }
+            }
+            GearPart part = SgRegistries.PART.fromItem(stack);
+            if (part != expectedPart && failures.size() < 10) {
+                failures.add(stack + " " + stack.getComponentsPatch() + ": part " + part + ", expected " + expectedPart);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        if (SgRegistries.MATERIAL.fromItem(new ItemStack(Items.IRON_INGOT)) == null) {
+            throw new GameTestAssertException("Iron ingots should be a material");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #682: the item lookup is cached, so it must be rebuilt when materials are reloaded.
+     */
+    @GameTest(template = EMPTY)
+    public static void itemLookupSeesReloadedMaterials(GameTestHelper helper) {
+        var base = helper.getLevel().getServer().getResourceManager();
+        var id = SilentGear.getId("bedrock_material_for_testing");
+        String flint = readResource(base, SilentGear.getId("silentgear_materials/flint.json"));
+        String json = flint.replace("\"minecraft:flint\"", "\"minecraft:bedrock\"");
+        if (json.equals(flint)) {
+            throw new GameTestAssertException("Could not change the test material's ingredient:\n" + flint);
+        }
+        var bedrock = new ItemStack(Items.BEDROCK);
+
+        var manager = new MaterialManager();
+        manager.onResourceManagerReload(base);
+        if (manager.fromItem(bedrock) != null) {
+            throw new GameTestAssertException("Bedrock should not be a material before the reload");
+        }
+        manager.onResourceManagerReload(withExtraResource(base, SilentGear.getId("silentgear_materials/" + id.getPath() + ".json"), json));
+        var material = manager.fromItem(bedrock);
+        if (material == null || !id.equals(manager.getKey(material))) {
+            throw new GameTestAssertException("Bedrock should be " + id + " after the reload, got " + material);
+        }
+        manager.onResourceManagerReload(base);
+        if (manager.fromItem(bedrock) != null) {
+            throw new GameTestAssertException("Bedrock should not be a material after reloading without it");
         }
         helper.succeed();
     }

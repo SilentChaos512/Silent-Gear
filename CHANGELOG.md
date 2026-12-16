@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Katanas now get 15% more damage from their main material and 25% more from enchantments like Sharpness, so they out-damage swords at every tier
 - Machetes now get 20% less damage from their main material and 25% less from enchantments like Sharpness. They are utility tools first, but could out-damage swords when enchanted
+- Faster world loading and joining with many materials: finding the material or part for an item no longer tests every material and part [#682] (thanks mibac138)
 
 ### Fixed
 - The Aquatic trait dealing extra damage to mobs that can drown instead of to aquatic mobs. It now uses the `minecraft:aquatic` entity tag

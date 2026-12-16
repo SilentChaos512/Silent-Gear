@@ -135,13 +135,8 @@ public class MaterialManager extends DataResourceManager<Material> {
     public Material fromItem(ItemStack stack) {
         if (stack.isEmpty() || isReloading()) return null;
 
-        var matches = new ArrayList<Material>();
-
-        for (Material material : this) {
-            if (material.getIngredient().test(stack)) {
-                matches.add(material);
-            }
-        }
+        // Same matches as testing every material in order, but much faster with many materials
+        List<Material> matches = getItemLookup(Material::getIngredient).findAll(stack);
 
         // Try to find child materials before parents
         if (matches.size() > 1) {

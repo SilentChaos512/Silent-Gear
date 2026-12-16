@@ -41,13 +41,7 @@ public final class PartManager extends DataResourceManager<GearPart> {
     public GearPart fromItem(ItemStack stack) {
         if (stack.isEmpty()) return null;
 
-        // We can't reliably keep an IItemProvider -> IGearPart map anymore
-        for (GearPart part : this) {
-            if (part.getIngredient().test(stack)) {
-                return part;
-            }
-        }
-
-        return null;
+        // Same result as testing every part in order, but much faster with many parts
+        return getItemLookup(GearPart::getIngredient).find(stack);
     }
 }

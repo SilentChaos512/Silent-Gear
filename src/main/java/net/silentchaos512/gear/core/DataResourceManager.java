@@ -15,9 +15,11 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.silentchaos512.gear.gear.GearJsonException;
 import net.silentchaos512.gear.network.payload.server.DataResourcesPayload;
+import net.silentchaos512.gear.util.IngredientLookup;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
@@ -30,6 +32,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -49,6 +52,8 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
     private volatile Snapshot<T> snapshot = Snapshot.empty();
     private volatile List<ResourceLocation> errorList = List.of();
     private volatile boolean reloading = false;
+    // Built from the snapshot's values when first needed, and rebuilt when the snapshot is replaced or tags change
+    private volatile IngredientLookup<T> itemLookup = null;
 
     public DataResourceManager(Codec<T> codec, JsonExceptionFactory<?> exceptionFactory, String typeName, String dataPath, String logMarkerName, Logger logger) {
         this.codec = codec;
@@ -266,6 +271,31 @@ public class DataResourceManager<T> implements ResourceManagerReloadListener, It
 
     public Stream<T> stream() {
         return this.snapshot.values().stream();
+    }
+
+    /**
+     * Gets a lookup that finds values by their ingredient without testing every value (#682). It is rebuilt when data
+     * is reloaded or synced, and after {@link #clearItemLookup()}.
+     *
+     * @param ingredientGetter Gets the ingredient of a value. Must be the same function on every call.
+     * @return The lookup for the current values
+     */
+    protected IngredientLookup<T> getItemLookup(Function<T, Ingredient> ingredientGetter) {
+        List<T> values = this.snapshot.values();
+        IngredientLookup<T> current = this.itemLookup;
+        if (current == null || !current.isFor(values)) {
+            current = IngredientLookup.of(values, ingredientGetter);
+            this.itemLookup = current;
+        }
+        return current;
+    }
+
+    /**
+     * Clears the item lookup, so it is rebuilt when next needed. Call this when tags change, since tags decide which
+     * items many ingredients match.
+     */
+    public void clearItemLookup() {
+        this.itemLookup = null;
     }
 
     private record Snapshot<T>(
