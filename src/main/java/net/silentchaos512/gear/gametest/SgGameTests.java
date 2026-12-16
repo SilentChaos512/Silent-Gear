@@ -76,6 +76,9 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.GearPart;
+import net.silentchaos512.gear.gear.material.MaterialManager;
+import net.silentchaos512.gear.gear.material.CustomCompoundMaterial;
+import net.silentchaos512.gear.item.CustomMaterialItem;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
@@ -194,6 +197,8 @@ public final class SgGameTests {
     private static final String DATA_RESOURCES_COMPARE_BY_ID_AND_KIND = "data_resources_compare_by_id_and_kind";
     private static final String BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING = "broken_prospector_hammer_does_nothing";
     private static final String ROAD_MAKER_SKIPS_COVERED_GRASS = "road_maker_skips_covered_grass";
+    private static final String ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER = "item_lookup_matches_testing_each_in_order";
+    private static final String ITEM_LOOKUP_SEES_RELOADED_MATERIALS = "item_lookup_sees_reloaded_materials";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -240,6 +245,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(DATA_RESOURCES_COMPARE_BY_ID_AND_KIND, () -> SgGameTests::dataResourcesCompareByIdAndKind);
         TEST_FUNCTIONS.register(BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING, () -> SgGameTests::brokenProspectorHammerDoesNothing);
         TEST_FUNCTIONS.register(ROAD_MAKER_SKIPS_COVERED_GRASS, () -> SgGameTests::roadMakerSkipsCoveredGrass);
+        TEST_FUNCTIONS.register(ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER, () -> SgGameTests::itemLookupMatchesTestingEachInOrder);
+        TEST_FUNCTIONS.register(ITEM_LOOKUP_SEES_RELOADED_MATERIALS, () -> SgGameTests::itemLookupSeesReloadedMaterials);
     }
 
     private SgGameTests() {}
@@ -300,6 +307,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, DATA_RESOURCES_COMPARE_BY_ID_AND_KIND);
         registerFunctionTest(event, environment, BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING);
         registerFunctionTest(event, environment, ROAD_MAKER_SKIPS_COVERED_GRASS);
+        registerFunctionTest(event, environment, ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER);
+        registerFunctionTest(event, environment, ITEM_LOOKUP_SEES_RELOADED_MATERIALS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1076,6 +1085,110 @@ public final class SgGameTests {
         }
         if (manager.stream().findAny().isEmpty()) {
             throw helper.assertionException("Traits should be loaded after the second reload");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #682: materials and parts are found from an item through a lookup instead of testing every one. The result must be
+     * the same as testing each in load order, for every item and for every item a material or part lists, including
+     * the custom alloy items that differ only by data components.
+     */
+    private static void itemLookupMatchesTestingEachInOrder(GameTestHelper helper) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            stacks.add(new ItemStack(item));
+        }
+        for (Material material : SgRegistries.MATERIAL) {
+            material.getIngredient().ifPresent(ingredient -> ingredient.items().forEach(item -> stacks.add(new ItemStack(item))));
+            if (material instanceof CustomCompoundMaterial) {
+                for (Item item : BuiltInRegistries.ITEM) {
+                    if (item instanceof CustomMaterialItem customItem) {
+                        stacks.add(customItem.create(MaterialInstance.of(material)));
+                    }
+                }
+            }
+        }
+        for (GearPart part : SgRegistries.PART) {
+            part.getIngredient().ifPresent(ingredient -> ingredient.items().forEach(item -> stacks.add(new ItemStack(item))));
+        }
+
+        List<String> failures = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (stack.isEmpty()) continue;
+
+            // The old way: test every material, and prefer a child material when there is more than one match
+            List<Material> materialMatches = new ArrayList<>();
+            for (Material material : SgRegistries.MATERIAL) {
+                var ingredient = material.getIngredient();
+                if (ingredient.isPresent() && ingredient.get().test(stack)) {
+                    materialMatches.add(material);
+                }
+            }
+            Material expectedMaterial = materialMatches.isEmpty() ? null : materialMatches.getFirst();
+            if (materialMatches.size() > 1) {
+                for (Material material : materialMatches) {
+                    if (material.getParent() != null) {
+                        expectedMaterial = material;
+                        break;
+                    }
+                }
+            }
+            Material material = SgRegistries.MATERIAL.fromItem(stack);
+            if (material != expectedMaterial && failures.size() < 10) {
+                failures.add(stack + " " + stack.getComponentsPatch() + ": material " + material + ", expected " + expectedMaterial);
+            }
+
+            GearPart expectedPart = null;
+            for (GearPart part : SgRegistries.PART) {
+                var ingredient = part.getIngredient();
+                if (ingredient.isPresent() && ingredient.get().test(stack)) {
+                    expectedPart = part;
+                    break;
+                }
+            }
+            GearPart part = SgRegistries.PART.fromItem(stack);
+            if (part != expectedPart && failures.size() < 10) {
+                failures.add(stack + " " + stack.getComponentsPatch() + ": part " + part + ", expected " + expectedPart);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        if (SgRegistries.MATERIAL.fromItem(new ItemStack(Items.IRON_INGOT)) == null) {
+            throw helper.assertionException("Iron ingots should be a material");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #682: the item lookup is cached, so it must be rebuilt when materials are reloaded.
+     */
+    private static void itemLookupSeesReloadedMaterials(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var base = server.getResourceManager();
+        var id = SilentGear.getId("bedrock_material_for_testing");
+        String flint = readResource(helper, base, SilentGear.getId("silentgear_materials/flint.json"));
+        String json = flint.replace("\"minecraft:flint\"", "\"minecraft:bedrock\"");
+        if (json.equals(flint)) {
+            throw helper.assertionException("Could not change the test material's ingredient:\n" + flint);
+        }
+        var bedrock = new ItemStack(Items.BEDROCK);
+
+        var manager = new MaterialManager();
+        manager.injectContext(ICondition.IContext.EMPTY, server.registryAccess());
+        manager.onResourceManagerReload(base);
+        if (manager.fromItem(bedrock) != null) {
+            throw helper.assertionException("Bedrock should not be a material before the reload");
+        }
+        manager.onResourceManagerReload(withExtraResource(base, SilentGear.getId("silentgear_materials/" + id.getPath() + ".json"), json));
+        var material = manager.fromItem(bedrock);
+        if (material == null || !id.equals(manager.getKey(material))) {
+            throw helper.assertionException("Bedrock should be " + id + " after the reload, got " + material);
+        }
+        manager.onResourceManagerReload(base);
+        if (manager.fromItem(bedrock) != null) {
+            throw helper.assertionException("Bedrock should not be a material after reloading without it");
         }
         helper.succeed();
     }

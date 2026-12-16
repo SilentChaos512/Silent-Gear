@@ -17,6 +17,7 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.RegisterCauldronInteractionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -87,6 +88,7 @@ class SideProxy implements IProxy {
 
         NeoForge.EVENT_BUS.addListener(SgCommands::registerAll);
         NeoForge.EVENT_BUS.addListener(SideProxy::onAddReloadListeners);
+        NeoForge.EVENT_BUS.addListener(SideProxy::onTagsUpdated);
         NeoForge.EVENT_BUS.addListener(SideProxy::serverStarted);
         NeoForge.EVENT_BUS.addListener(SideProxy::serverStopping);
     }
@@ -142,6 +144,12 @@ class SideProxy implements IProxy {
     }
 
     private static void imcProcess(InterModProcessEvent event) {
+    }
+
+    private static void onTagsUpdated(TagsUpdatedEvent event) {
+        // Tags decide which items many ingredients match, so the item lookups must be rebuilt
+        SgRegistries.MATERIAL.clearItemLookup();
+        SgRegistries.PART.clearItemLookup();
     }
 
     private static void onAddReloadListeners(AddServerReloadListenersEvent event) {

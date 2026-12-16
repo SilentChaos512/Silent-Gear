@@ -26,6 +26,7 @@ import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.lib.resource.DataResourceManager;
 import net.silentchaos512.gear.gear.MaterialJsonException;
 import net.silentchaos512.gear.setup.SgRegistries;
+import net.silentchaos512.gear.util.IngredientLookup;
 import net.silentchaos512.gear.util.TextUtil;
 
 import javax.annotation.Nullable;
@@ -173,6 +174,8 @@ public class MaterialManager extends DataResourceManager<Material> {
         }
     }
 
+    // Built when first needed, and rebuilt after reloads, syncs and tag updates
+    private volatile IngredientLookup<Material> itemLookup = null;
     private static List<Material> GET_VALUES_CACHE_WITH_CHILDREN = List.of();
     private static List<Material> GET_VALUES_CACHE_WITHOUT_CHILDREN = List.of();
 
@@ -236,14 +239,8 @@ public class MaterialManager extends DataResourceManager<Material> {
     public Material fromItem(ItemStack stack) {
         if (stack.isEmpty() || isReloading()) return null;
 
-        var matches = new ArrayList<Material>();
-
-        for (Material material : this) {
-            var ingredient = material.getIngredient();
-            if (ingredient.isPresent() && ingredient.get().test(stack)) {
-                matches.add(material);
-            }
-        }
+        // Same matches as testing every material in order, but much faster with many materials
+        List<Material> matches = getItemLookup().findAll(stack);
 
         // Try to find child materials before parents
         if (matches.size() > 1) {
@@ -259,6 +256,25 @@ public class MaterialManager extends DataResourceManager<Material> {
             return matches.getFirst();
         }
         return null;
+    }
+
+    private IngredientLookup<Material> getItemLookup() {
+        // The map is replaced, not changed, when data is reloaded or synced, so the lookup is rebuilt then
+        var map = copyOfMap();
+        var current = this.itemLookup;
+        if (current == null || !current.isFor(map)) {
+            current = IngredientLookup.of(map, List.copyOf(map.values()), Material::getIngredient);
+            this.itemLookup = current;
+        }
+        return current;
+    }
+
+    /**
+     * Clears the item lookup, so it is rebuilt when next needed. Call this when tags change, since tags decide which
+     * items many ingredients match.
+     */
+    public void clearItemLookup() {
+        this.itemLookup = null;
     }
 
     @Override
