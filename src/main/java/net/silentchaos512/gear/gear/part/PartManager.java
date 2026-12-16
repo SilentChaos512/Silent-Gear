@@ -21,6 +21,7 @@ import net.silentchaos512.gear.api.part.IGearPart;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.gear.PartJsonException;
 import net.silentchaos512.gear.network.SyncGearPartsPacket;
+import net.silentchaos512.gear.util.IngredientLookup;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.MarkerManager;
@@ -43,6 +44,9 @@ public final class PartManager implements ResourceManagerReloadListener {
     private static final Map<ResourceLocation, IGearPart> MAP = Collections.synchronizedMap(new LinkedHashMap<>());
     private static int highestMainPartTier = 0;
     private static final Collection<String> ERROR_LIST = new ArrayList<>();
+    // Rebuilt when needed after the parts or their ingredients change. Null means it must be rebuilt.
+    private static volatile List<IGearPart> valuesSnapshot = null;
+    private static volatile IngredientLookup<IGearPart> lookup = null;
 
     private PartManager() {}
 
@@ -95,6 +99,7 @@ public final class PartManager implements ResourceManagerReloadListener {
                 }
             }
 
+            onIngredientsChanged();
             SilentGear.LOGGER.info(MARKER, "Registered {} parts", MAP.size());
         }
     }
@@ -117,10 +122,35 @@ public final class PartManager implements ResourceManagerReloadListener {
         }
     }
 
+    /**
+     * Gets all parts. The collection is a snapshot that cannot be modified. It is safe to iterate while parts are
+     * reloaded or synced (#926), and it is not copied on every call.
+     *
+     * @return All parts, in load order
+     */
     public static Collection<IGearPart> getValues() {
+        return getSnapshot();
+    }
+
+    private static List<IGearPart> getSnapshot() {
+        List<IGearPart> ret = valuesSnapshot;
+        if (ret == null) {
+            synchronized (MAP) {
+                ret = List.copyOf(MAP.values());
+                valuesSnapshot = ret;
+            }
+        }
+        return ret;
+    }
+
+    /**
+     * Clears the cached part list and item lookup. Call this after parts or their ingredients change, including when
+     * tags are reloaded.
+     */
+    public static void onIngredientsChanged() {
         synchronized (MAP) {
-            // A copy, so it can be iterated while parts are reloaded or synced (#926)
-            return new ArrayList<>(MAP.values());
+            valuesSnapshot = null;
+            lookup = null;
         }
     }
 
@@ -157,14 +187,14 @@ public final class PartManager implements ResourceManagerReloadListener {
     public static IGearPart from(ItemStack stack) {
         if (stack.isEmpty()) return null;
 
-        // We can't reliable keep an IItemProvider -> IGearPart map anymore
-        for (IGearPart part : getValues()) {
-            if (part.getIngredient().test(stack)) {
-                return part;
-            }
+        // Same result as testing every part in order, but much faster with many parts
+        List<IGearPart> values = getSnapshot();
+        IngredientLookup<IGearPart> current = lookup;
+        if (current == null || !current.isFor(values)) {
+            current = IngredientLookup.of(values, IGearPart::getIngredient);
+            lookup = current;
         }
-
-        return null;
+        return current.find(stack);
     }
 
     public static void handlePartSyncPacket(SyncGearPartsPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -175,6 +205,7 @@ public final class PartManager implements ResourceManagerReloadListener {
                 part.retainData(oldParts.get(part.getId()));
                 MAP.put(part.getId(), part);
             }
+            onIngredientsChanged();
             SilentGear.LOGGER.info("Read {} parts from server", MAP.size());
         }
         context.get().setPacketHandled(true);

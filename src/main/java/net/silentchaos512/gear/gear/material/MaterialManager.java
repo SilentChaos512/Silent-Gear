@@ -20,6 +20,7 @@ import net.silentchaos512.gear.api.material.IMaterial;
 import net.silentchaos512.gear.gear.GearJsonException;
 import net.silentchaos512.gear.gear.MaterialJsonException;
 import net.silentchaos512.gear.network.SyncMaterialsPacket;
+import net.silentchaos512.gear.util.IngredientLookup;
 import net.silentchaos512.gear.util.TextUtil;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.Marker;
@@ -44,6 +45,9 @@ public class MaterialManager implements ResourceManagerReloadListener {
     private static final Map<ResourceLocation, IMaterial> MATERIALS = Collections.synchronizedMap(new LinkedHashMap<>());
     private static final Collection<String> ERROR_LIST = new ArrayList<>();
     private static final Collection<String> INGREDIENT_CONFLICT_LIST = new ArrayList<>();
+    // Rebuilt when needed after the materials or their ingredients change. Null means it must be rebuilt.
+    private static volatile List<IMaterial> valuesSnapshot = null;
+    private static volatile IngredientLookup<IMaterial> lookup = null;
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
@@ -86,6 +90,7 @@ public class MaterialManager implements ResourceManagerReloadListener {
                     }
                 }
             }
+            onIngredientsChanged();
         }
 
         checkForIngredientConflicts(ingredientConflicts);
@@ -131,19 +136,44 @@ public class MaterialManager implements ResourceManagerReloadListener {
         }
     }
 
+    /**
+     * Gets all materials. The list is a snapshot that cannot be modified. It is safe to iterate while materials are
+     * reloaded or synced (#926), and it is not copied on every call.
+     *
+     * @return All materials, in load order
+     */
     public static List<IMaterial> getValues() {
-        return getValues(true);
+        List<IMaterial> ret = valuesSnapshot;
+        if (ret == null) {
+            synchronized (MATERIALS) {
+                ret = List.copyOf(MATERIALS.values());
+                valuesSnapshot = ret;
+            }
+        }
+        return ret;
     }
 
     public static List<IMaterial> getValues(boolean includeChildren) {
-        synchronized (MATERIALS) {
-            List<IMaterial> list = new ArrayList<>();
-            for (IMaterial m : MATERIALS.values()) {
-                if (includeChildren || m.getParent() == null) {
-                    list.add(m);
-                }
+        if (includeChildren) {
+            return getValues();
+        }
+        List<IMaterial> list = new ArrayList<>();
+        for (IMaterial m : getValues()) {
+            if (m.getParent() == null) {
+                list.add(m);
             }
-            return list;
+        }
+        return list;
+    }
+
+    /**
+     * Clears the cached material list and item lookup. Call this after materials or their ingredients change,
+     * including when tags are reloaded.
+     */
+    public static void onIngredientsChanged() {
+        synchronized (MATERIALS) {
+            valuesSnapshot = null;
+            lookup = null;
         }
     }
 
@@ -172,13 +202,14 @@ public class MaterialManager implements ResourceManagerReloadListener {
     public static IMaterial from(ItemStack stack) {
         if (stack.isEmpty()) return null;
 
-        for (IMaterial material : getValues()) {
-            if (material.getIngredient().test(stack)) {
-                return material;
-            }
+        // Same result as testing every material in order, but much faster with many materials
+        List<IMaterial> values = getValues();
+        IngredientLookup<IMaterial> current = lookup;
+        if (current == null || !current.isFor(values)) {
+            current = IngredientLookup.of(values, IMaterial::getIngredient);
+            lookup = current;
         }
-
-        return null;
+        return current.find(stack);
     }
 
     public static void handleSyncPacket(SyncMaterialsPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -189,6 +220,7 @@ public class MaterialManager implements ResourceManagerReloadListener {
                 mat.retainData(oldMaterials.get(mat.getId()));
                 MATERIALS.put(mat.getId(), mat);
             }
+            onIngredientsChanged();
             SilentGear.LOGGER.info("Read {} materials from server", MATERIALS.size());
         }
         ctx.get().setPacketHandled(true);

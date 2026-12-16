@@ -58,6 +58,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.ICoreItem;
 import net.silentchaos512.gear.api.material.IMaterial;
+import net.silentchaos512.gear.api.part.IGearPart;
 import net.silentchaos512.gear.api.part.IPartData;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
@@ -663,6 +664,94 @@ public final class SgGameTests {
         if (errorMessages.get().isEmpty()) {
             failures.add("The invalid " + typeName + " should be reported to players");
         }
+    }
+
+    /**
+     * #682: materials and parts are found from an item through a lookup instead of testing every one. The result must be
+     * the same as testing each in load order, for every item and for every item a material or part lists, including
+     * the custom alloy items that differ only by NBT.
+     */
+    @GameTest(template = EMPTY)
+    public static void itemLookupMatchesTestingEachInOrder(GameTestHelper helper) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Item item : ForgeRegistries.ITEMS) {
+            stacks.add(new ItemStack(item));
+        }
+        for (IMaterial material : MaterialManager.getValues()) {
+            Collections.addAll(stacks, material.getIngredient().getItems());
+        }
+        for (IGearPart part : PartManager.getValues()) {
+            Collections.addAll(stacks, part.getIngredient().getItems());
+        }
+
+        List<String> failures = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (stack.isEmpty()) continue;
+
+            IMaterial expectedMaterial = null;
+            for (IMaterial material : MaterialManager.getValues()) {
+                if (material.getIngredient().test(stack)) {
+                    expectedMaterial = material;
+                    break;
+                }
+            }
+            IMaterial material = MaterialManager.from(stack);
+            if (material != expectedMaterial && failures.size() < 10) {
+                failures.add(stack + " " + stack.getTag() + ": material " + material + ", expected " + expectedMaterial);
+            }
+
+            IGearPart expectedPart = null;
+            for (IGearPart part : PartManager.getValues()) {
+                if (part.getIngredient().test(stack)) {
+                    expectedPart = part;
+                    break;
+                }
+            }
+            IGearPart part = PartManager.from(stack);
+            if (part != expectedPart && failures.size() < 10) {
+                failures.add(stack + " " + stack.getTag() + ": part " + part + ", expected " + expectedPart);
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        if (MaterialManager.from(new ItemStack(Items.IRON_INGOT)) == null) {
+            throw new GameTestAssertException("Iron ingots should be a material");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #682: the item lookup is cached, so it must be rebuilt when materials are reloaded.
+     */
+    @GameTest(template = EMPTY)
+    public static void itemLookupSeesReloadedMaterials(GameTestHelper helper) {
+        ResourceManager base = helper.getLevel().getServer().getResourceManager();
+        ResourceLocation id = SilentGear.getId("bedrock_material_for_testing");
+        ResourceLocation file = new ResourceLocation(id.getNamespace(), "silentgear_materials/" + id.getPath() + ".json");
+        String json = "{\"type\": \"silentgear:standard\", \"harvest_tier\": \"minecraft:wood\", \"name\": {\"text\": \"Test\"},"
+                + " \"crafting_items\": {\"main\": {\"item\": \"minecraft:bedrock\"}}}";
+        ItemStack bedrock = new ItemStack(Items.BEDROCK);
+        int count = MaterialManager.getValues().size();
+        try {
+            if (MaterialManager.from(bedrock) != null) {
+                throw new GameTestAssertException("Bedrock should not be a material before the reload");
+            }
+            MaterialManager.INSTANCE.onResourceManagerReload(withExtraResource(base, file, json));
+            IMaterial material = MaterialManager.from(bedrock);
+            if (material == null || !material.getId().equals(id)) {
+                throw new GameTestAssertException("Bedrock should be " + id + " after the reload, got " + material);
+            }
+            if (MaterialManager.getValues().size() != count + 1) {
+                throw new GameTestAssertException("Expected " + (count + 1) + " materials, got " + MaterialManager.getValues().size());
+            }
+        } finally {
+            MaterialManager.INSTANCE.onResourceManagerReload(base);
+        }
+        if (MaterialManager.from(bedrock) != null) {
+            throw new GameTestAssertException("Bedrock should not be a material after reloading the real data");
+        }
+        helper.succeed();
     }
 
     /**

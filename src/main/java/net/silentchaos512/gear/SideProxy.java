@@ -13,6 +13,7 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -90,6 +91,7 @@ class SideProxy implements IProxy {
 
         MinecraftForge.EVENT_BUS.addListener(SgCommands::registerAll);
         MinecraftForge.EVENT_BUS.addListener(SideProxy::onAddReloadListeners);
+        MinecraftForge.EVENT_BUS.addListener(SideProxy::onTagsUpdated);
         MinecraftForge.EVENT_BUS.addListener(SideProxy::serverStarted);
         MinecraftForge.EVENT_BUS.addListener(SideProxy::serverStopping);
     }
@@ -143,6 +145,12 @@ class SideProxy implements IProxy {
         if (ModList.get().isLoaded("gamestages")) {
             event.addListener(GameStagesCompat.INSTANCE);
         }
+    }
+
+    private static void onTagsUpdated(TagsUpdatedEvent event) {
+        // Tags decide which items many ingredients match, so the item lookups must be rebuilt
+        PartManager.onIngredientsChanged();
+        MaterialManager.onIngredientsChanged();
     }
 
     private static void serverStarted(ServerStartedEvent event) {

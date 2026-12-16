@@ -57,6 +57,7 @@ public class SyncGearCraftingItemsPacket {
                 ((AbstractGearPart) part).updateCraftingItems(ingredient);
             }
         });
+        PartManager.onIngredientsChanged();
         context.get().setPacketHandled(true);
     }
 }
