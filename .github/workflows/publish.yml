@@ -1,0 +1,109 @@
+# Builds the mod and publishes it to Modrinth, CurseForge, and the GitHub release.
+#
+# Normal use: create a GitHub release (e.g. tag v26.4-4.5.1). This workflow then builds
+# the jar and uploads it to all three places.
+#
+# Manual use (Actions tab -> Publish -> Run workflow): builds the jar and saves it as a
+# workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
+#
+# Version, release type, project IDs, and the changelog all come from gradle.properties
+# and CHANGELOG.md, so a release only needs those files updated.
+#
+# Required repository secrets:
+#   MODRINTH_TOKEN   - Modrinth personal access token with the "Create versions" scope
+#   CURSEFORGE_TOKEN - CurseForge upload API token (account settings -> API Tokens)
+
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to Modrinth and CurseForge (otherwise only build)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # attach the jar to the GitHub release
+  packages: read   # Silent Lib is downloaded from GitHub Packages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read mod properties
+        id: props
+        run: |
+          prop() { grep -E "^\s*$1\s*=" gradle.properties | head -1 | cut -d= -f2- | xargs; }
+          mc=$(prop minecraft_version)
+          version=$(prop mod_version)
+          {
+            echo "mc_version=$mc"
+            echo "mod_version=$version"
+            echo "full_version=$mc-$version"
+            echo "release_type=$(prop release_type)"
+            echo "cf_id=$(prop cf_project_id)"
+            echo "mr_id=$(prop mr_project_id)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Extract changelog for this version
+        run: |
+          # Takes the "## [<mc>-<version>]" section of CHANGELOG.md, without its heading.
+          awk -v hdr="## [${{ steps.props.outputs.full_version }}]" '
+            index($0, hdr) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-changelog.md
+          if [ ! -s release-changelog.md ]; then
+            echo "No CHANGELOG.md section for ${{ steps.props.outputs.full_version }}" > release-changelog.md
+            echo "::warning::No CHANGELOG.md section found for ${{ steps.props.outputs.full_version }}"
+          fi
+          cat release-changelog.md
+
+      - name: Build
+        run: ./gradlew build -Pgpr.username=${{ github.actor }} -Pgpr.token=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Save jar as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silent-gear-${{ steps.props.outputs.full_version }}
+          path: build/libs/*.jar
+
+      - name: Publish
+        if: github.event_name == 'release' || inputs.publish
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ steps.props.outputs.mr_id }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ steps.props.outputs.cf_id }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          # Only attach to GitHub when a release started this run.
+          github-token: ${{ github.event_name == 'release' && secrets.GITHUB_TOKEN || '' }}
+
+          files: build/libs/!(*-@(dev|sources|javadoc|all)).jar
+          name: Silent Gear ${{ steps.props.outputs.full_version }}
+          version: ${{ steps.props.outputs.full_version }}
+          version-type: ${{ steps.props.outputs.release_type }}
+          changelog-file: release-changelog.md
+
+          loaders: neoforge
+          game-versions: ${{ steps.props.outputs.mc_version }}
+          java: 25
+          dependencies: |
+            silent-lib(required){modrinth:silent-lib}{curseforge:silent-lib}
+            jei(optional){modrinth:jei}{curseforge:jei}
+            curios(optional){modrinth:curios}{curseforge:curios}
+
+          retry-attempts: 2
+          retry-delay: 10000
