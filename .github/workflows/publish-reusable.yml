@@ -64,13 +64,18 @@ jobs:
         id: props
         run: |
           prop() { grep -E "^\s*$1\s*=" gradle.properties | head -1 | cut -d= -f2- | xargs; }
-          mc=$(prop minecraft_version)
+          # Older branches (1.20.x) call these mc_version and cf_release_type.
+          mc=$(prop minecraft_version); [ -n "$mc" ] || mc=$(prop mc_version)
+          release_type=$(prop release_type); [ -n "$release_type" ] || release_type=$(prop cf_release_type)
           version=$(prop mod_version)
+          [ -n "$mc" ] || { echo "::error::gradle.properties has no minecraft_version (or mc_version)"; exit 1; }
+          [ -n "$version" ] || { echo "::error::gradle.properties has no mod_version"; exit 1; }
+          [ -n "$release_type" ] || { echo "::error::gradle.properties has no release_type (or cf_release_type)"; exit 1; }
           {
             echo "mc_version=$mc"
             echo "mod_version=$version"
             echo "full_version=$mc-$version"
-            echo "release_type=$(prop release_type)"
+            echo "release_type=$release_type"
             echo "cf_id=$(prop cf_project_id)"
             echo "mr_id=$(prop mr_project_id)"
           } >> "$GITHUB_OUTPUT"
