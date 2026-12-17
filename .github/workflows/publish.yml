@@ -39,7 +39,7 @@ jobs:
     uses: SilentChaos512/Silent-Gear/.github/workflows/publish-reusable.yml@master
     secrets: inherit
     with:
-      publish: ${{ github.event_name == 'release' || inputs.publish }}
+      publish: ${{ github.event_name == 'release' || inputs.publish == true }}
       java-version: '17'
       loaders: forge
       dependencies: |
