@@ -1,0 +1,41 @@
+# Publishes this branch's mod to Modrinth, CurseForge, and the GitHub release.
+# The steps live in publish-reusable.yml on master; this file only says what is specific
+# to the 1.20.x branch (Forge, Java 17, Caelus).
+#
+# Normal use: set mod_version in gradle.properties, rename "## [Unreleased]" in CHANGELOG.md
+# to "## [1.20.1-<mod_version>] - <date>", then create a GitHub release from this branch with
+# the tag v1.20.1-<mod_version> (e.g. v1.20.1-3.6.9). This builds the jar and uploads it to
+# all three places.
+#
+# Manual use (Actions tab -> Publish -> Run workflow, branch 1.20.x): builds the jar and
+# saves it as a workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
+
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to Modrinth and CurseForge (otherwise only build)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # attach the jar to the GitHub release
+  packages: read   # Silent Lib is downloaded from GitHub Packages
+
+jobs:
+  publish:
+    uses: SilentChaos512/Silent-Gear/.github/workflows/publish-reusable.yml@master
+    secrets: inherit
+    with:
+      publish: ${{ github.event_name == 'release' || inputs.publish }}
+      java-version: '17'
+      loaders: forge
+      dependencies: |
+        silent-lib(required){modrinth:silent-lib}{curseforge:silent-lib}
+        jei(optional){modrinth:jei}{curseforge:jei}
+        curios(optional){modrinth:curios}{curseforge:curios}
+        caelus(optional){modrinth:caelus}{curseforge:caelus}

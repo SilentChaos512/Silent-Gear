@@ -272,7 +272,9 @@ artifacts {
 }
 
 curseforge {
-    if (project.hasProperty('cf_project_id') && project.hasProperty('cf_release_type') && project.hasProperty('cf_changelog_filename') &&
+    // Skipped without an API key, as in the GitHub publish workflow (which uploads with mc-publish).
+    if (project.hasProperty('curseforge.apiKey') &&
+            project.hasProperty('cf_project_id') && project.hasProperty('cf_release_type') && project.hasProperty('cf_changelog_filename') &&
             ((project.cf_release_type == 'alpha') || (project.cf_release_type == 'beta') || (project.cf_release_type == 'release'))) {
         apiKey = property('curseforge.apiKey')
         project {
@@ -314,26 +316,16 @@ publishing {
 
 // Version stuff
 
+// The version comes from mod_version in gradle.properties, not from Git tags: a release
+// made on GitHub creates a lightweight tag, which `git describe` doesn't see.
 def getModVersion() {
+    def hash
     try {
-        return getGitVersion()
+        hash = getGitHash()
     } catch (Exception ex) {
-        System.out.println("Git version failed, falling back to gradle.properties")
-        return makeVersionMap(project.build_version + '-' + getGitHash())
+        hash = 'nogit'
     }
-}
-
-def getGitVersion() {
-    // Call git command
-    def outStream = new ByteArrayOutputStream()
-    def result = exec {
-        executable = 'git'
-        args = ['describe', '--long']
-        standardOutput = outStream
-    }
-
-    def fullVersion = outStream.toString()
-    return makeVersionMap(fullVersion)
+    return makeVersionMap(project.mod_version + '-' + hash)
 }
 
 def getGitHash() {
