@@ -1,7 +1,9 @@
 # Builds the mod and publishes it to Modrinth, CurseForge, and the GitHub release.
 #
 # Normal use: create a GitHub release (e.g. tag v26.4-4.5.1). This workflow then builds
-# the jar and uploads it to all three places.
+# the jar and uploads it to all three places. The run fails before building if the tag is
+# not v<minecraft_version>-<mod_version> from gradle.properties, or if that version's
+# CHANGELOG.md heading still says "Unreleased".
 #
 # Manual use (Actions tab -> Publish -> Run workflow): builds the jar and saves it as a
 # workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
@@ -56,6 +58,33 @@ jobs:
             echo "cf_id=$(prop cf_project_id)"
             echo "mr_id=$(prop mr_project_id)"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Check the release matches gradle.properties and CHANGELOG.md
+        env:
+          FULL_VERSION: ${{ steps.props.outputs.full_version }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUBLISHING: ${{ github.event_name == 'release' || inputs.publish }}
+        run: |
+          failed=0
+
+          # A release's tag must name the version being built, so an old version is never re-uploaded.
+          if [ -n "$RELEASE_TAG" ] && [ "$RELEASE_TAG" != "v$FULL_VERSION" ] && [ "$RELEASE_TAG" != "$FULL_VERSION" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match gradle.properties (expected 'v$FULL_VERSION')"
+            failed=1
+          fi
+
+          # The changelog heading must have its release date, not "Unreleased".
+          heading=$(grep -F -m1 "## [$FULL_VERSION]" CHANGELOG.md || true)
+          if printf '%s' "$heading" | grep -qi 'unreleased'; then
+            if [ "$PUBLISHING" = "true" ]; then
+              echo "::error::CHANGELOG.md still marks $FULL_VERSION as Unreleased: '$heading'"
+              failed=1
+            else
+              echo "::warning::CHANGELOG.md still marks $FULL_VERSION as Unreleased (fine for a build-only run)"
+            fi
+          fi
+
+          exit $failed
 
       - name: Extract changelog for this version
         run: |
