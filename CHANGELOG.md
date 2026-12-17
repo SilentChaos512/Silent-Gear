@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.21.1-4.2.7] - 2026-12-16
 ### Changed
 - Katanas now get 15% more damage from their main material and 25% more from enchantments like Sharpness, so they out-damage swords at every tier
 - Machetes now get 20% less damage from their main material and 25% less from enchantments like Sharpness. They are utility tools first, but could out-damage swords when enchanted
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Broken prospector hammers still finding ores [#1019]
 - The Road Maker trait (excavator path upgrade) turning grass into a path under solid blocks, which vanilla doesn't allow [#1018]
 - Missing names and descriptions for the Dulling and Flutter traits, and missing JEI descriptions for the trident and mace [#1021] (thanks MikeFTV)
+- Cyan and gray terracotta materials using white terracotta's color
 
 ## [1.21.1-4.2.6] - 2026-12-06
 ### Fixed
