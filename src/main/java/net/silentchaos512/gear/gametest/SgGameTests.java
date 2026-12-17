@@ -956,7 +956,10 @@ public final class SgGameTests {
     @GameTest(template = EMPTY)
     public static void netherwoodSaplingGrows(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos soil = helper.absolutePos(new BlockPos(1, 1, 1)).above(120);
+        // The test server's world has real terrain, and the tests run at a random spot, so a fixed height above the
+        // test can be inside a hill. Grow the tree near the top of the world, where there is only air.
+        BlockPos testPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos soil = new BlockPos(testPos.getX(), level.getMaxBuildHeight() - 20, testPos.getZ());
         BlockPos saplingPos = soil.above();
         level.setBlockAndUpdate(soil, Blocks.NETHERRACK.defaultBlockState());
         level.setBlockAndUpdate(saplingPos, SgBlocks.NETHERWOOD_SAPLING.get().defaultBlockState());
@@ -965,7 +968,15 @@ public final class SgGameTests {
                 SgBlocks.NETHERWOOD_SAPLING.get().advanceTree(level, saplingPos, level.getBlockState(saplingPos), level.getRandom());
             }
             if (!level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_LOG.get())) {
-                throw new GameTestAssertException("Netherwood sapling did not grow, found " + level.getBlockState(saplingPos));
+                // Report anything in the space the tree needs, so a failure says what blocked it
+                List<String> blocking = new ArrayList<>();
+                for (BlockPos pos : BlockPos.betweenClosed(saplingPos.offset(-2, 1, -2), saplingPos.offset(2, 10, 2))) {
+                    if (!level.getBlockState(pos).isAir() && blocking.size() < 10) {
+                        blocking.add(level.getBlockState(pos) + " at " + pos.subtract(saplingPos).toShortString());
+                    }
+                }
+                throw new GameTestAssertException("Netherwood sapling did not grow, found " + level.getBlockState(saplingPos)
+                        + " at y=" + saplingPos.getY() + (blocking.isEmpty() ? ", nothing in the way" : ", in the way: " + String.join(", ", blocking)));
             }
         } finally {
             for (BlockPos pos : BlockPos.betweenClosed(soil.offset(-4, 0, -4), soil.offset(4, 12, 4))) {
