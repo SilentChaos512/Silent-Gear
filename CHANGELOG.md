@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.20.1-3.6.9] - 2026-12-16
 ### Changed
 - Faster world loading and joining with many materials: finding the material or part for an item no longer tests every material and part [#682] (thanks mibac138)
 - `MaterialManager.getValues()` and `PartManager.getValues()` return a list that cannot be modified, instead of a new copy on every call
