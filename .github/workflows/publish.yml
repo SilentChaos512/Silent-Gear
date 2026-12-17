@@ -1,0 +1,34 @@
+# Publishes this branch's mod to Modrinth, CurseForge, and the GitHub release.
+# The steps live in publish-reusable.yml on master; this file only says what is specific
+# to the 1.21.1 branch.
+#
+# Normal use: create a GitHub release from this branch with the tag
+# v<minecraft_version>-<mod_version> (e.g. v1.21.1-4.2.7). This builds the jar and uploads
+# it to all three places. Rename "## [Unreleased]" in CHANGELOG.md to that version first.
+#
+# Manual use (Actions tab -> Publish -> Run workflow, branch 1.21.1): builds the jar and
+# saves it as a workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
+
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to Modrinth and CurseForge (otherwise only build)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # attach the jar to the GitHub release
+  packages: read   # Silent Lib is downloaded from GitHub Packages
+
+jobs:
+  publish:
+    uses: SilentChaos512/Silent-Gear/.github/workflows/publish-reusable.yml@master
+    secrets: inherit
+    with:
+      publish: ${{ github.event_name == 'release' || inputs.publish }}
+      java-version: '21'
