@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [26.4-4.5.1] - Unreleased
+## [26.4-4.5.1] - 2026-12-16
 ### Changed
 - Improved knife textures: new highlights, cleaner splotches, and new broken-state textures and tips [#1017] (thanks 12lewisFTW)
 - Faster world loading and joining with many materials: finding the material or part for an item no longer tests every material and part [#682] (thanks mibac138)
@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Broken prospector hammers still finding ores [#1019]
 - The Road Maker trait (excavator path upgrade) turning grass into a path under solid blocks, which vanilla doesn't allow [#1018]
 - Missing names and descriptions for the Dulling and Flutter traits, and missing JEI descriptions for the trident and mace [#1021] (thanks MikeFTV)
+- Cyan and gray terracotta materials using white terracotta's color
 
 ## [26.4-4.5.0] - 2026-12-13
 ### Added
