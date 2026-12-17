@@ -6,6 +6,9 @@
 # v<minecraft_version>-<mod_version> (e.g. v1.21.1-4.2.7). This builds the jar and uploads
 # it to all three places. Rename "## [Unreleased]" in CHANGELOG.md to that version first.
 #
+# Every push to 1.21.1 and every pull request into it builds the jar and runs the game
+# tests, without publishing.
+#
 # Manual use (Actions tab -> Publish -> Run workflow, branch 1.21.1): builds the jar and
 # saves it as a workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
 
@@ -14,6 +17,11 @@ name: Publish
 on:
   release:
     types: [published]
+  # Build check: build and run the game tests, without publishing.
+  push:
+    branches: [1.21.1]
+  pull_request:
+    branches: [1.21.1]
   workflow_dispatch:
     inputs:
       publish:
