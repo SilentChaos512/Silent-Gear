@@ -7,6 +7,9 @@
 # the tag v1.20.1-<mod_version> (e.g. v1.20.1-3.6.9). This builds the jar and uploads it to
 # all three places.
 #
+# Every push to 1.20.x and every pull request into it builds the jar and runs the game
+# tests, without publishing.
+#
 # Manual use (Actions tab -> Publish -> Run workflow, branch 1.20.x): builds the jar and
 # saves it as a workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
 
@@ -15,6 +18,11 @@ name: Publish
 on:
   release:
     types: [published]
+  # Build check: build and run the game tests, without publishing.
+  push:
+    branches: [1.20.x]
+  pull_request:
+    branches: [1.20.x]
   workflow_dispatch:
     inputs:
       publish:
