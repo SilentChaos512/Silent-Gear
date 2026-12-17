@@ -1,0 +1,161 @@
+# Shared build-and-publish steps, called by each branch's publish.yml.
+#
+# A release only runs the workflows in the commit its tag points to, so every branch that
+# should publish needs its own small publish.yml. That file passes in what differs between
+# branches (Java version, loader, dependencies) and calls this one from master:
+#
+#   uses: SilentChaos512/Silent-Gear/.github/workflows/publish-reusable.yml@master
+#
+# This workflow checks out the caller's commit (the release tag), so it builds that branch's
+# code. Version, release type, project IDs, and the changelog come from that commit's
+# gradle.properties and CHANGELOG.md.
+#
+# Before building, the run fails if:
+#   - a release started it and the tag is not v<minecraft_version>-<mod_version>
+#   - it will publish and CHANGELOG.md has no "## [<mc>-<version>]" section, or that
+#     heading still says "Unreleased" (a build-only run only warns)
+#
+# The caller must pass `secrets: inherit`. Required repository secrets:
+#   MODRINTH_TOKEN   - Modrinth personal access token with the "Create versions" scope
+#   CURSEFORGE_TOKEN - CurseForge upload API token (account settings -> API Tokens)
+
+name: Publish (shared)
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Upload to Modrinth and CurseForge. The jar also goes to the GitHub release when a release started the run.
+        type: boolean
+        default: false
+      java-version:
+        description: JDK to build with, and the Java version listed on Modrinth and CurseForge
+        type: string
+        required: true
+      loaders:
+        description: Mod loaders to list, one per line or space-separated
+        type: string
+        default: neoforge
+      dependencies:
+        description: mc-publish dependency list
+        type: string
+        default: |
+          silent-lib(required){modrinth:silent-lib}{curseforge:silent-lib}
+          jei(optional){modrinth:jei}{curseforge:jei}
+          curios(optional){modrinth:curios}{curseforge:curios}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # attach the jar to the GitHub release
+      packages: read   # Silent Lib is downloaded from GitHub Packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read mod properties
+        id: props
+        run: |
+          prop() { grep -E "^\s*$1\s*=" gradle.properties | head -1 | cut -d= -f2- | xargs; }
+          mc=$(prop minecraft_version)
+          version=$(prop mod_version)
+          {
+            echo "mc_version=$mc"
+            echo "mod_version=$version"
+            echo "full_version=$mc-$version"
+            echo "release_type=$(prop release_type)"
+            echo "cf_id=$(prop cf_project_id)"
+            echo "mr_id=$(prop mr_project_id)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check the release matches gradle.properties and CHANGELOG.md
+        env:
+          FULL_VERSION: ${{ steps.props.outputs.full_version }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUBLISHING: ${{ inputs.publish }}
+        run: |
+          failed=0
+
+          # A release's tag must name the version being built, so an old version is never re-uploaded.
+          if [ -n "$RELEASE_TAG" ] && [ "$RELEASE_TAG" != "v$FULL_VERSION" ] && [ "$RELEASE_TAG" != "$FULL_VERSION" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match gradle.properties (expected 'v$FULL_VERSION')"
+            failed=1
+          fi
+
+          # The changelog needs a section for this version, and its heading must have its
+          # release date, not "Unreleased".
+          heading=$(grep -F -m1 "## [$FULL_VERSION]" CHANGELOG.md || true)
+          problem=""
+          if [ -z "$heading" ]; then
+            problem="CHANGELOG.md has no '## [$FULL_VERSION]' section (rename '## [Unreleased]' to it)"
+          elif printf '%s' "$heading" | grep -qi 'unreleased'; then
+            problem="CHANGELOG.md still marks $FULL_VERSION as Unreleased: '$heading'"
+          fi
+          if [ -n "$problem" ]; then
+            if [ "$PUBLISHING" = "true" ]; then
+              echo "::error::$problem"
+              failed=1
+            else
+              echo "::warning::$problem (fine for a build-only run)"
+            fi
+          fi
+
+          exit $failed
+
+      - name: Extract changelog for this version
+        env:
+          FULL_VERSION: ${{ steps.props.outputs.full_version }}
+        run: |
+          # Takes the "## [<mc>-<version>]" section of CHANGELOG.md, without its heading.
+          awk -v hdr="## [$FULL_VERSION]" '
+            index($0, hdr) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-changelog.md
+          if [ ! -s release-changelog.md ]; then
+            echo "No CHANGELOG.md section for $FULL_VERSION" > release-changelog.md
+          fi
+          cat release-changelog.md
+
+      - name: Build
+        run: |
+          chmod +x gradlew  # some branches don't store gradlew as executable
+          ./gradlew build -Pgpr.username=${{ github.actor }} -Pgpr.token=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Save jar as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silent-gear-${{ steps.props.outputs.full_version }}
+          path: build/libs/*.jar
+
+      - name: Publish
+        if: inputs.publish
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ steps.props.outputs.mr_id }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ steps.props.outputs.cf_id }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          # Only attach to GitHub when a release started this run.
+          github-token: ${{ github.event_name == 'release' && secrets.GITHUB_TOKEN || '' }}
+
+          files: build/libs/!(*-@(dev|sources|javadoc|api|all)).jar
+          name: Silent Gear ${{ steps.props.outputs.full_version }}
+          version: ${{ steps.props.outputs.full_version }}
+          version-type: ${{ steps.props.outputs.release_type }}
+          changelog-file: release-changelog.md
+
+          loaders: ${{ inputs.loaders }}
+          game-versions: ${{ steps.props.outputs.mc_version }}
+          java: ${{ inputs.java-version }}
+          dependencies: ${{ inputs.dependencies }}
+
+          retry-attempts: 2
+          retry-delay: 10000
