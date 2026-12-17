@@ -39,5 +39,5 @@ jobs:
     uses: ./.github/workflows/publish-reusable.yml
     secrets: inherit
     with:
-      publish: ${{ github.event_name == 'release' || inputs.publish }}
+      publish: ${{ github.event_name == 'release' || inputs.publish == true }}
       java-version: '25'
