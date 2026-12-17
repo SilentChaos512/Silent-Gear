@@ -15,6 +15,13 @@
 #   - it will publish and CHANGELOG.md has no "## [<mc>-<version>]" section, or that
 #     heading still says "Unreleased" (a build-only run only warns)
 #
+# After building, it runs the game tests (runGameTestServer) and fails unless the log says
+# "All N required tests passed". It checks the log because on some branches a mod loading
+# failure still exits 0. Nothing is uploaded unless the build and the tests pass.
+#
+# Each branch's publish.yml also calls this on pushes and pull requests, with publish off,
+# as a build check.
+#
 # The caller must pass `secrets: inherit`. Required repository secrets:
 #   MODRINTH_TOKEN   - Modrinth personal access token with the "Create versions" scope
 #   CURSEFORGE_TOKEN - CurseForge upload API token (account settings -> API Tokens)
@@ -134,6 +141,23 @@ jobs:
           chmod +x gradlew  # some branches don't store gradlew as executable
           ./gradlew build -Pgpr.username=${{ github.actor }} -Pgpr.token=${{ secrets.GITHUB_TOKEN }}
 
+      - name: Run game tests
+        run: |
+          set +e
+          ./gradlew runGameTestServer -Pgpr.username=${{ github.actor }} -Pgpr.token=${{ secrets.GITHUB_TOKEN }} 2>&1 | tee gametest-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          # The server's log goes to Gradle's output and to a latest.log whose folder differs
+          # by branch (runs/gameTestServer/logs, run/logs). This runner starts clean, so any
+          # latest.log is from this run.
+          logs=$(find . -path ./build -prune -o -path '*/logs/latest.log' -print)
+          passed=$(grep -h -o -E 'All [0-9]+ required tests passed' gametest-output.txt $logs 2>/dev/null | head -1 || true)
+          if [ "$status" -ne 0 ] || [ -z "$passed" ]; then
+            echo "::error::Game tests failed or did not finish (Gradle exit code $status). See the log above."
+            exit 1
+          fi
+          echo "$passed"
+
       - name: Save jar as workflow artifact
         uses: actions/upload-artifact@v4
         with:
@@ -142,7 +166,9 @@ jobs:
 
       - name: Publish
         if: inputs.publish
-        uses: Kir-Antipov/mc-publish@v3.3
+        # Pinned to a commit: this action gets the Modrinth and CurseForge tokens, and a tag
+        # can be moved to other code. To update, look up the new release's commit SHA.
+        uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419  # v3.3.2
         with:
           modrinth-id: ${{ steps.props.outputs.mr_id }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}

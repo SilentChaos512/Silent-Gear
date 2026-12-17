@@ -4,6 +4,9 @@
 # Normal use: create a GitHub release with the tag v<minecraft_version>-<mod_version>
 # (e.g. v26.4-4.5.1). This builds the jar and uploads it to all three places.
 #
+# Every push to master and every pull request into it builds the jar and runs the game
+# tests, without publishing.
+#
 # Manual use (Actions tab -> Publish -> Run workflow): builds the jar and saves it as a
 # workflow artifact. Tick "publish" to also upload it to Modrinth and CurseForge.
 #
@@ -15,6 +18,11 @@ name: Publish
 on:
   release:
     types: [published]
+  # Build check: build and run the game tests, without publishing.
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
     inputs:
       publish:
