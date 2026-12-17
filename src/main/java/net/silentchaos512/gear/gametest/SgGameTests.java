@@ -961,11 +961,21 @@ public final class SgGameTests {
         level.setBlockAndUpdate(soil, Blocks.NETHERRACK.defaultBlockState());
         level.setBlockAndUpdate(saplingPos, SgBlocks.NETHERWOOD_SAPLING.get().defaultBlockState());
         try {
-            for (int i = 0; i < 2 && level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_SAPLING.get()); ++i) {
+            // Tree growth is random (height, branches), and a sapling that fails to grow is put back, like bone meal
+            // that does nothing. Try several times so one unlucky roll doesn't fail the build.
+            for (int i = 0; i < 20 && level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_SAPLING.get()); ++i) {
                 SgBlocks.NETHERWOOD_SAPLING.get().advanceTree(level, saplingPos, level.getBlockState(saplingPos), level.getRandom());
             }
             if (!level.getBlockState(saplingPos).is(SgBlocks.NETHERWOOD_LOG.get())) {
-                throw new GameTestAssertException("Netherwood sapling did not grow, found " + level.getBlockState(saplingPos));
+                // Report anything in the space the tree needs, so a failure says what blocked it
+                List<String> blocking = new ArrayList<>();
+                for (BlockPos pos : BlockPos.betweenClosed(saplingPos.offset(-2, 1, -2), saplingPos.offset(2, 10, 2))) {
+                    if (!level.getBlockState(pos).isAir() && blocking.size() < 10) {
+                        blocking.add(level.getBlockState(pos) + " at " + pos.subtract(saplingPos).toShortString());
+                    }
+                }
+                throw new GameTestAssertException("Netherwood sapling did not grow after 20 tries, found " + level.getBlockState(saplingPos)
+                        + " at y=" + saplingPos.getY() + (blocking.isEmpty() ? ", nothing in the way" : ", in the way: " + String.join(", ", blocking)));
             }
         } finally {
             for (BlockPos pos : BlockPos.betweenClosed(soil.offset(-4, 0, -4), soil.offset(4, 12, 4))) {
