@@ -27,7 +27,7 @@ The color of the paint is stored in the `silentgear:paint_color` data component 
 
 Gear can be painted in three ways:
 
-- Crafting a gear item with **paint or dyes** will paint the main part only
+- Crafting a gear item with **paint or dyes** will paint its coating if it has one, otherwise the main part
 - Crafting a gear item with a **[mod kit](Mod-Kit)** plus **paint or dyes** will paint the part specified by the mod kit
 - Crafting a _part item_ with **paint or dyes** will paint the part
 

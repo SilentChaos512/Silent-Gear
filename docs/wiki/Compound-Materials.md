@@ -30,7 +30,7 @@ A compound's properties are the average of its materials' properties, adjusted b
 - **Super alloys** have no penalty.
 - **Additive materials** (such as crushed shulker shell) can't be crafted into parts by themselves, only mixed into compounds. See `additive` on [Properties](Properties).
 
-A compound can only repair gear made from the same compound, with the same materials (since 4.4.1).
+A compound can only repair gear made from the same compound, with the same materials.
 
 ## Fixed alloy recipes
 

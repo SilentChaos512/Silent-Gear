@@ -18,8 +18,6 @@ A jewelry setting is crafted from jeweler tools, a bort and one setting material
 
 A setting can be removed with a [mod kit](Mod-Kit).
 
-Since 4.4.3, curios in Curios slots drop on death like other curios, instead of always staying with the player.
-
 ## Older versions
 
 Before Silent Gear 4, jewelry settings were called **adornments**, and had their own part type (`silentgear:adornment`). The current part type is `silentgear:setting`. The old Adornment and Jeweler Tools pages now point here.

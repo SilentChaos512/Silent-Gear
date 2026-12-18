@@ -14,7 +14,7 @@ This lovely bug is caused when something goes wrong when loading data files, usu
 
 ## Invalid data pack files
 
-Since 4.4.2, a material, part or trait file that Silent Gear can't read is skipped instead of stopping the rest of the data pack from loading. The skipped files are listed in chat when you join a world, and the reason is in the log.
+A material, part or trait file that Silent Gear can't read is skipped, and the rest of the data pack still loads. The skipped files are listed in chat when you join a world, and the reason is in the log.
 
 Since 4.3.1, a material whose ingredient uses a tag that doesn't exist (for example, from a mod that isn't installed) is removed and reported in the log and chat, instead of disconnecting players. If a tag might not exist, use the `silentgear:optional_tag` ingredient type; see [Materials](Materials#tags-that-might-not-exist).
 
