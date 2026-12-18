@@ -1,4 +1,4 @@
-> **Not yet reviewed for Silent Gear 4.** Last updated November 2022; some details may be out of date.
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Some descriptions date from November 2022; version-specific changes are noted.
 
 # Harvest Tools
 
@@ -19,24 +19,26 @@ Most tools require only a **tool head** and a **tool rod** to function, but supp
 
 Like harvest tools, these require a head (blade, etc.) and a rod to function. Upgrade support is also very similar to harvest tools.
 
-- **Dagger** - Low damage, very high attack speed. Reduces the invincibility time of the target.
-- **Katana** - Slightly slower but stronger than swords. ~~In earlier versions, they are faster and weaker.~~
-- **Knife** - Similar to daggers. Has higher durability, but less damage and speed.
-- **Machete** - Slightly faster and weaker than swords (~~slower but stronger in earlier versions~~). Can chop wood like an axe, but slower. Can clear small areas of plants, similar to sickles, but with a smaller area of effect.
-- **Spear** - Weaker than swords, but has a longer attack reach.
+- **Dagger** - Low damage, very high attack speed. Reduces the invincibility time of the target. Since 4.4.3, gets 43% less extra damage from enchantments like Sharpness, so its fast attacks don't multiply the bonus.
+- **Katana** - Slightly slower but stronger than swords. Since 4.5.0, gets 15% more damage from its main material and 25% more from enchantments like Sharpness, so it out-damages swords at every tier. (In early versions, katanas were faster and weaker.)
+- **Knife** - Similar to daggers. Has higher durability, but less damage and speed. Since 4.4.3, gets 33% less extra damage from enchantments like Sharpness.
+- **Machete** - Slightly faster and weaker than swords. Since 4.5.0, gets 20% less damage from its main material and 25% less from enchantments like Sharpness. (In early versions, machetes were slower and stronger.) Can chop wood like an axe, but slower. Can clear small areas of plants, similar to sickles, but with a smaller area of effect.
+- **Mace** - Works like the vanilla mace, including the smash attack.
+- **Spear** - Works like vanilla spears since 4.1.0 (MC 1.21.11). On MC 1.21.1, spears are weaker than swords but have a longer attack reach. Spearheads were called spear tips before 4.1.0.
 - **Sword** - Just like vanilla swords, with similar damage and speed.
+- **Trident** - Works like the vanilla trident and can be thrown. Thrown damage, charge time and speed come from its ranged weapon and projectile properties.
 
 # Ranged Weapons
 
-Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a **bowstring** to function. Upgrade support is similar to other tools.
+Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a **cord** (formerly called a bowstring) to function. Upgrade support is similar to other tools.
 
-- **Bow** - Similar to vanilla bows.
+- **Bow** - Similar to vanilla bows. Since 4.4.2 (MC 26.3), the best bows and arrows do about twice the damage of vanilla ones; before that, up to four times.
 - **Crossbow** - Similar to vanilla crossbows.
 - **Slingshot** - Fast draw speed, low damage. Can only fire pebbles right now, but will support custom bullets soon.
 
 # Projectiles
 
-- **Arrow** - Works with bows and crossbows. **Do not use with vanilla crossbows** until [issue #270](https://github.com/SilentChaos512/Silent-Gear/issues/270) is fixed.
+- **Arrow** - Works with bows and crossbows. ([Issue #270](https://github.com/SilentChaos512/Silent-Gear/issues/270), where vanilla crossbows destroyed Silent Gear arrows, is closed.)
   - Crafting requires an **arrow head** (the "main part" or "head" of the arrows), a **tool rod**, and a **fletching part**.
 
 # Other Tools
@@ -50,14 +52,11 @@ Armor calculates its durability based on the **armor durability** stat. Only mat
 
 - **Helmet**, **Chestplate**, **Leggings**, **Boots** - Can equip in normal armor slots.
   - Armor is crafted by first making **armor plates** using a blueprint. The plates can then be placed into a crafted grid (either alone, or with an armor lining) to craft the armor item.
-- **Elytra** - Flies like vanilla elytra. **Requires Caelus API to use.**
+- **Elytra** - Flies like vanilla elytra. On MC 1.21.1, the Caelus API mod is needed to fly; newer versions don't need it. With Curios installed, it can also be worn in the back slot.
   - Crafting requires **elytra wings** (1) and a **binding**. Elytra wings can only be crafted with main materials that have armor durability and have the "cloth" category (ie, wool, leather, and phantom membranes). Durability is balanced around phantom membranes, with wool and leather being worse than vanilla elytra.
 
 # Curios
 
-Curios require only a **main part** (ring shank, bracelet band, etc.) to function, but provide the most benefits with an **adornment** installed. The main part can only be crafted with **materials in the "metal" category** (eg ingots). The blueprint will first craft the main part, then that can be crafted into the final item with jeweler tools. The adornment can be added during the second step or later. Adornments can be swapped out like any other part.
+Rings, bracelets and necklaces. They require only a **main part** (ring shank, bracelet band or necklace chain) made from **metal** materials, and get most of their benefits from a **jewelry setting**. The Curios mod is needed to equip them; Silent Gear adds one ring, one bracelet and one necklace slot (other mods may add more). See [Curios](Curios).
 
-Curios API is required to equip curios. The slot counts provided by Silent Gear are given below. These numbers may be higher if other mods are installed.
-
-- **Bracelet** - Two slots, crafted with a **bracelet band**.
-- **Ring** - Two slots, crafted with a **ring shank**.
+Before Silent Gear 4, jewelry settings were called adornments, and Silent Gear added two ring and two bracelet slots.

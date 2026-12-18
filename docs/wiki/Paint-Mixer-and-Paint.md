@@ -27,7 +27,14 @@ The color of the paint is stored in the `silentgear:paint_color` data component 
 
 Gear can be painted in three ways:
 
-- Crafting a gear item with **paint or dyes** will paint the main part only
-- Crafting a gear item with a **mod kit** plus **paint or dyes** will paint the part specified by the mod kit
+- Crafting a gear item with **paint or dyes** will paint its coating if it has one, otherwise the main part
+- Crafting a gear item with a **[mod kit](Mod-Kit)** plus **paint or dyes** will paint the part specified by the mod kit
 - Crafting a _part item_ with **paint or dyes** will paint the part
+
+## Removing Paint
+
+Since 4.4.1, paint can be removed again:
+
+- Use a painted gear item or part on a **water cauldron** to wash off all its paint. This uses one level of water.
+- Craft a gear item with a **mod kit** and a **water bucket** to remove paint from the part type selected on the [mod kit](Mod-Kit) only.
 

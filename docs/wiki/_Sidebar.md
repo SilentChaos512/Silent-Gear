@@ -2,20 +2,29 @@
 
 **Getting started**
 - [Starter Guide](Starter-Guide)
+- [Material Book](Material-Book)
 - [Blueprints and Templates](Blueprints-and-Templates)
 
 **Gear and parts**
 - [Gear Classes](Gear-Classes)
 - [Parts](Parts)
-- [Adornments](Adornment) · [Jeweler Tools](Jeweler-Tools)
+- [Curios](Curios)
 - [Repairing Gear](Repairing-Gear)
+- [Mod Kit](Mod-Kit)
 - [Paint Mixer and Paint](Paint-Mixer-and-Paint)
 
 **Materials and traits**
-- [Stats](Stats) · [Synergy](Synergy) · [Grades](Grades)
+- [Properties](Properties)
 - [Traits](Traits) · [Trait List](Trait-List)
+- [Compound Materials](Compound-Materials) · [Synergy](Synergy)
+- [Grades](Grades)
+- [World Resources](World-Resources)
 
 **Machines**
+- [Alloy machines and mixers](Compound-Materials)
+- [Material Grader](Grades#material-grader)
+- [Metal Press](Metal-Press)
+- [Salvager](Salvager)
 - [Starlight Charger](Starlight-Charger)
 - [Stone Anvil](Stone-Anvil)
 

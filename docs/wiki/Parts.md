@@ -17,6 +17,8 @@ These parts are always required to craft a gear item (assuming the recipes are n
 - **Cord** (formerly called Bowstring)
   - Crafted with a blueprint, like all parts. There are no substitute items by default.
   - Required by ranged weapons and fishing rods
+- **Fletching**
+  - Required by arrows
 
 ### Special Cases
 
@@ -51,6 +53,20 @@ The purpose of optional parts is to enhance gear items with stat bonuses and new
   - Often increases harvest level. Iron- and Diamond-Tipped pickaxes can be used to skip iron and diamond pickaxes in the early game, saving on resources.
   - Trivia: One of the oldest upgrade parts. Tip upgrades date all the way back to earlier versions of Silent's Gems
 
+- **Jewelry Setting**
+  - Can be added to rings, bracelets and necklaces. See [Curios](Curios).
+  - Usually adds a single trait.
+
+### Misc upgrades
+
+These upgrade items each add a special ability. Add one to a gear item in a crafting grid, like other upgrades. They can be removed with a [mod kit](Mod-Kit).
+
+- **Magnetic Upgrade** - Adds the Magnetic trait (level 5), which pulls nearby items toward you.
+- **Red Card** - Lets tools and armor break permanently like vanilla items, instead of becoming a "broken" item that can be repaired. A red card can't be recovered by [salvaging](Salvager).
+- **Road Maker Upgrade** - Lets excavators make dirt paths in 3x3 patches.
+- **Spoon Upgrade** - Lets pickaxes work as shovels.
+- **Wide Plate Upgrade** - Increases the area of hammers and excavators by 1 block in each direction (not stackable).
+
 ## Part Types
 
 Updated for Silent Gear 4.1.7 (MC 26.1).
@@ -67,6 +83,9 @@ This is a list of all part types added by Silent Gear. These are used in some JS
     * `silentgear:grip` - Optional upgrade for all tools and weapons
     * `silentgear:lining` - Optional upgrade for armor
     * `silentgear:main` - Tool heads, blades, bow limbs, armor body, etc. Every item requires at least a main part.
+    * `silentgear:fletching` - Required by arrows
+    * `silentgear:setting` - Optional upgrade for curios (jewelry settings). Called `adornment` before Silent Gear 4
+    * `silentgear:misc_upgrade` - Special upgrades such as the red card and spoon upgrade
     * `silentgear:rod` - Required by all tools and weapons
     * `silentgear:tip` - Optional upgrade for tools and weapons
 
