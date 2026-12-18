@@ -60,5 +60,6 @@ When you review a page against the current version, replace its banner with the 
 - Start each page with one or two sentences saying what the thing is and what it's for, then how to get it and how to use it.
 - Use Silent Gear 4 words: "properties" rather than "stats", "material grader" rather than "part analyzer".
 - Show recipes and machine screens with a screenshot or a pointer to JEI/EMI rather than typing out grids.
+- Describe how things work, not bug fixes. Version notes are for real changes in behavior or balance, not for things that were broken before.
 - Link to source files at a release tag or a commit, not a branch, so the link keeps showing the file it describes.
 - Lists of traits and materials should be generated from the mod's data where possible, not edited by hand.
