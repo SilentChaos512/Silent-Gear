@@ -1405,12 +1405,29 @@ public final class SgGameTests {
     /**
      * Puts a fresh iron golem in the arrow's path and lets the arrow fly into it (without a critical hit). Returns the
      * damage dealt, after damage events.
+     * <p>
+     * Game tests run at a random spot, and only the test's own chunk is sure to tick entities. A golem in the next
+     * chunk is invisible to the arrow, which then misses. So the shot is turned in steps of 90 degrees, keeping its
+     * speed, until the golem fits inside entity-ticking chunks.
      */
     private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow) {
         arrow.setCritArrow(false);
-        var direction = arrow.getDeltaMovement().normalize();
-        // The arrow's path goes through the middle of the golem, 2 blocks ahead
-        var golemPos = arrow.position().add(direction.scale(2)).subtract(0, 1.3, 0);
+        var level = helper.getLevel();
+        var motion = arrow.getDeltaMovement();
+        Vec3 golemPos = null;
+        for (int turn = 0; turn < 4 && golemPos == null; ++turn) {
+            // The arrow's path goes through the middle of the golem, 2 blocks ahead
+            var candidate = arrow.position().add(motion.normalize().scale(2)).subtract(0, 1.3, 0);
+            if (isEntityTicking(level, EntityTypes.IRON_GOLEM.getDimensions().makeBoundingBox(candidate).inflate(0.5))) {
+                golemPos = candidate;
+            } else {
+                motion = new Vec3(-motion.z, motion.y, motion.x);
+            }
+        }
+        if (golemPos == null) {
+            throw helper.assertionException("No entity-ticking space for a target around the arrow at " + arrow.position());
+        }
+        arrow.setDeltaMovement(motion);
         var golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, helper.relativeVec(golemPos));
         golem.snapTo(golemPos);
         float before = golem.getHealth();
@@ -1420,6 +1437,15 @@ public final class SgGameTests {
         float dealt = before - golem.getHealth();
         golem.discard();
         return dealt;
+    }
+
+    private static boolean isEntityTicking(ServerLevel level, net.minecraft.world.phys.AABB box) {
+        for (double x : new double[]{box.minX, box.maxX}) {
+            for (double z : new double[]{box.minZ, box.maxZ}) {
+                if (!level.isPositionEntityTicking(BlockPos.containing(x, box.minY, z))) return false;
+            }
+        }
+        return true;
     }
 
     private static int fullChargeTicks(ItemStack weapon, Player player) {
