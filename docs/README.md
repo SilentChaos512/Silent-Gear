@@ -8,6 +8,7 @@
 - One file per page. The file name is the page name with spaces replaced by `-`, for example `Repairing-Gear.md` for "Repairing Gear".
 - Link to other pages by page name: `[Repairing Gear](Repairing-Gear)`.
 - `_Sidebar.md` and `_Footer.md` appear on every page. Add every new page to the sidebar.
+- `Trait-List.md` is generated from the mod's data files by `docs/scripts/generate_trait_list.py`. Don't edit it by hand: the sync workflow regenerates it whenever trait, material or part data changes. To update the copy in this folder, run `python3 docs/scripts/generate_trait_list.py` (no extra packages needed).
 - The workflow only adds and updates pages. To remove a page, delete the file here and delete the page on the wiki by hand.
 
 ## Versions

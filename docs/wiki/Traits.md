@@ -6,7 +6,7 @@ Traits are unique abilities or properties of materials. Some will increase or de
 
 ## List of traits
 
-The [Trait List](Trait-List) lists every trait in Silent Gear 4, with what it does and which materials have it. It is generated in game, so it can fall behind new releases.
+The [Trait List](Trait-List) lists every trait in Silent Gear 4, with what it does and which materials have it. It is generated automatically from the mod's data files, so it stays current with the mod.
 
 ## Conditional Traits
 
