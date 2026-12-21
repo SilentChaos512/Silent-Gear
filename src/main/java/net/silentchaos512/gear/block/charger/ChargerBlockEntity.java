@@ -239,6 +239,10 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
             //sendUpdate();
         }
 
+        if (blockEntity.haveWorkInputsChanged(0, 1)) {
+            blockEntity.progress = 0;
+        }
+
         ItemStack input = blockEntity.getItem(0);
         ItemStack catalyst = blockEntity.getItem(1);
         if (input.isEmpty() || catalyst.isEmpty()) {
@@ -373,11 +377,6 @@ public class ChargerBlockEntity<T extends ChargedMaterialModifier> extends SgCon
         return slot == 2;
     }
 
-    @Override
-    public void setChanged() {
-        this.progress = 0;
-        super.setChanged();
-    }
 
     @Override
     protected void loadAdditional(ValueInput input) {

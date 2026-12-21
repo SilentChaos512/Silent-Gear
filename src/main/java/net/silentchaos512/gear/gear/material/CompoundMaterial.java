@@ -78,11 +78,6 @@ public class CompoundMaterial extends AbstractMaterial {
     }
 
     @Override
-    public boolean canSalvage() {
-        return false;
-    }
-
-    @Override
     public Set<PartType> getPartTypes(MaterialInstance material) {
         List<MaterialInstance> subMaterials = getSubMaterials(material).stream()
                 .filter(MaterialInstance::isValid)
