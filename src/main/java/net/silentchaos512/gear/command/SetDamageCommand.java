@@ -133,7 +133,7 @@ public final class SetDamageCommand {
 
             stack.setDamageValue(clamped);
 
-            if (stack.getItem() instanceof GearItem) {
+            if (GearHelper.isGear(stack)) {
                 GearData.recalculateGearData(stack, playerMP);
             }
 

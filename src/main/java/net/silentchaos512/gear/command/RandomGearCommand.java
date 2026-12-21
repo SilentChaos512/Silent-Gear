@@ -22,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.util.GearGenerator;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TextUtil;
 import net.silentchaos512.lib.util.NameUtils;
 import net.silentchaos512.lib.util.PlayerUtils;
@@ -29,10 +30,15 @@ import net.silentchaos512.lib.util.PlayerUtils;
 import java.util.Collection;
 
 public final class RandomGearCommand {
-    private static final SuggestionProvider<CommandSourceStack> itemIdSuggestions = SuggestionProviders.serverOnly((server, context, builder) ->
-            SuggestionContext.suggestResource(BuiltInRegistries.ITEM.stream().filter(item -> item instanceof GearItem).map(NameUtils::fromItem), builder));
+    private static final SuggestionProvider<CommandSourceStack> itemIdSuggestions =
+            SuggestionProviders.serverOnly((server, context, builder) ->
+                    SuggestionContext.suggestResource(BuiltInRegistries.ITEM.stream()
+                            .filter(GearHelper::isStandardGear)
+                            .map(NameUtils::fromItem), builder)
+            );
 
-    private RandomGearCommand() {}
+    private RandomGearCommand() {
+    }
 
     /**
      * Creates the subcommand for use with the unified /sgear command.
@@ -85,7 +91,7 @@ public final class RandomGearCommand {
 
     private static int run(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, Identifier itemId, int tier) throws CommandSyntaxException {
         Item item = BuiltInRegistries.ITEM.get(itemId).orElseThrow().value();
-        if (!(item instanceof GearItem)) {
+        if (!GearHelper.isStandardGear(item)) {
             context.getSource().sendFailure(Component.translatable("command.silentgear.randomGear.invalidItem"));
             return 0;
         }

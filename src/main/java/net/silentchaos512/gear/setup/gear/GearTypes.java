@@ -6,6 +6,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.property.GearPropertyGroups;
+import net.silentchaos512.gear.item.gear.GearArrowItem;
 import net.silentchaos512.gear.setup.SgRegistries;
 
 public class GearTypes {
@@ -265,6 +266,7 @@ public class GearTypes {
     // Projectiles
     public static final DeferredHolder<GearType, GearType> ARROW = REGISTRAR.register("arrow",
             () -> GearType.Builder.of(PROJECTILE)
+                    .craftedStackCount(GearArrowItem::getStackCount)
                     .build()
     );
 

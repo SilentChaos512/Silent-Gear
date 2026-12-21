@@ -94,13 +94,13 @@ public final class PropertiesCommand {
                 true
         );
 
-        GearItem item = (GearItem) stack.getItem();
+        var gearType = GearHelper.getType(stack);
         PartList parts = GearData.getConstruction(stack).parts();
         ComputeContext.Gear computeContext = ComputeContext.gear(stack, parts);
-        GearPropertyMap properties = parts.getPropertyModifiersFromParts(item.getGearType());
+        GearPropertyMap properties = parts.getPropertyModifiersFromParts(gearType);
 
         for (var property : SgRegistries.GEAR_PROPERTY) {
-            var key = PropertyKey.of(property, item.getGearType());
+            var key = PropertyKey.of(property, gearType);
             Collection<GearPropertyValue<?>> mods = properties.get(key);
 
             if (!mods.isEmpty()) {

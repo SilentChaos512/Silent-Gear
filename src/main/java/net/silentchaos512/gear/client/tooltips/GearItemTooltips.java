@@ -73,7 +73,7 @@ public class GearItemTooltips {
 
         if (!Config.Client.vanillaStyleTooltips.get()) {
             // Properties
-            addPropertiesInfo(stack, newLines, flag, item);
+            addPropertiesInfo(stack, newLines, flag);
         }
 
         // Tool construction
@@ -94,7 +94,7 @@ public class GearItemTooltips {
         return Component.translatable("misc.silentgear." + key, formatArgs);
     }
 
-    public static void addPropertiesInfo(ItemStack stack, List<Component> tooltip, GearTooltipFlag flag, GearItem item) {
+    public static void addPropertiesInfo(ItemStack stack, List<Component> tooltip, GearTooltipFlag flag) {
         var gearProperties = GearData.getProperties(stack);
         if (!KeyTracker.isDisplayPropertiesDown()) {
             var value = gearProperties.getOrDefault(GearProperties.TRAITS.get(), TraitListPropertyValue.empty());

@@ -15,6 +15,7 @@ import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.item.MainPartItem;
 import net.silentchaos512.gear.setup.SgRecipes;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.collection.StackList;
 
 import java.util.*;
@@ -25,11 +26,11 @@ public class GearPartSwapRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingInput inv, Level worldIn) {
         StackList list = StackList.from(inv);
-        ItemStack gear = list.uniqueOfType(GearItem.class);
+        ItemStack gear = list.uniqueMatch(GearHelper::isGear);
         if (gear.isEmpty()) return false;
 
         GearItem item = (GearItem) gear.getItem();
-        Collection<ItemStack> others = list.allMatches(stack -> !(stack.getItem() instanceof GearItem));
+        Collection<ItemStack> others = list.allMatches(stack -> !GearHelper.isGear(stack));
         if (others.isEmpty()) return false;
 
         Map<PartType, Integer> typeCounts = new HashMap<>();
@@ -54,7 +55,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
         ItemStack gear = list.uniqueOfType(GearItem.class);
         if (gear.isEmpty()) return ItemStack.EMPTY;
 
-        Collection<ItemStack> others = list.allMatches(stack -> !(stack.getItem() instanceof GearItem));
+        Collection<ItemStack> others = list.allMatches(stack -> !GearHelper.isGear(stack));
         if (others.isEmpty()) return ItemStack.EMPTY;
 
         // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
@@ -93,7 +94,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         NonNullList<ItemStack> list = NonNullList.withSize(inv.size(), ItemStack.EMPTY);
-        ItemStack gear = StackList.from(inv).uniqueMatch(s -> s.getItem() instanceof GearItem);
+        ItemStack gear = StackList.from(inv).uniqueMatch(GearHelper::isGear);
         PartList oldParts = GearData.getConstruction(gear).parts();
         Map<PartType, Integer> removedCount = new HashMap<>();
         // One set of parts makes a whole batch of arrows, so returning a part for each arrow would duplicate parts
@@ -102,7 +103,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
         for (int i = 0; i < list.size(); ++i) {
             ItemStack stack = inv.getItem(i);
 
-            if (stack.getItem() instanceof GearItem) {
+            if (GearHelper.isGear(stack)) {
                 list.set(i, ItemStack.EMPTY);
             } else {
                 PartInstance newPart = PartInstance.from(stack);

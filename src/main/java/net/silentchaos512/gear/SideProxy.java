@@ -34,6 +34,7 @@ import net.silentchaos512.gear.gear.part.PartSerializers;
 import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.*;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.event.Greetings;
 import net.silentchaos512.lib.event.InitialSpawnItems;
 
@@ -136,7 +137,7 @@ class SideProxy implements IProxy {
     private static void registerCauldronInteractions(RegisterCauldronInteractionEvent.Interaction event) {
         // Wash paint off gear and parts in a water cauldron
         var water = Identifier.withDefaultNamespace("water");
-        SgItems.getItems(item -> item instanceof GearItem || item instanceof CompoundPartItem)
+        SgItems.getItems(item -> GearHelper.isStandardGear(item) || item instanceof CompoundPartItem)
                 .forEach(item -> event.register(water, item, PaintUtils::washPaintInCauldron));
     }
 

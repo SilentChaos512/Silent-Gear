@@ -32,6 +32,7 @@ import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TextUtil;
 
 import java.io.*;
@@ -261,7 +262,7 @@ public final class PartsCommand {
     private static ItemStack getGear(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         if (ctx.getSource().getEntity() instanceof ServerPlayer) {
             ItemStack gear = ctx.getSource().getPlayerOrException().getMainHandItem();
-            if (gear.getItem() instanceof GearItem) {
+            if (GearHelper.isGear(gear)) {
                 return gear;
             }
         } else {

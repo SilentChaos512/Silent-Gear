@@ -50,7 +50,7 @@ public final class SalvagingRecipeBuilder<R extends SalvagingRecipe> implements 
         return new SalvagingRecipeBuilder<>(SalvagingRecipe::new, "salvaging", ingredient, true);
     }
 
-    public static SalvagingRecipeBuilder<GearSalvagingRecipe> gearBuilder(GearItem item) {
+    public static SalvagingRecipeBuilder<GearSalvagingRecipe> gearBuilder(ItemLike item) {
         return new SalvagingRecipeBuilder<>((ingredient, __) -> new GearSalvagingRecipe(ingredient), "salvaging/gear", Ingredient.of(item), false);
     }
 

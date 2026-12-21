@@ -7,6 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.silentchaos512.gear.api.property.GearProperty;
@@ -21,6 +22,7 @@ import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public record GearType(
@@ -29,7 +31,8 @@ public record GearType(
         Set<ItemAbility> itemAbilities,
         float armorDurabilityMultiplier,
         Supplier<NumberProperty> durabilityStat,
-        Set<GearPropertyGroup> relevantPropertyGroups
+        Set<GearPropertyGroup> relevantPropertyGroups,
+        Function<ItemInstance, Integer> craftedStackCount
 ) {
     public static final Codec<GearType> CODEC = CodecUtils.byModNameCodec(SgRegistries.GEAR_TYPE);
     public static final StreamCodec<RegistryFriendlyByteBuf, GearType> STREAM_CODEC = ByteBufCodecs.registry(SgRegistries.GEAR_TYPE_KEY);
@@ -42,7 +45,8 @@ public record GearType(
             Set<ItemAbility> itemAbilities,
             float armorDurabilityMultiplier,
             Supplier<NumberProperty> durabilityStat,
-            Set<GearPropertyGroup> relevantPropertyGroups
+            Set<GearPropertyGroup> relevantPropertyGroups,
+            Function<ItemInstance, Integer> craftedStackCount
     ) {
         this.parent = parent;
         this.animationFrames = animationFrames;
@@ -50,6 +54,7 @@ public record GearType(
         this.armorDurabilityMultiplier = armorDurabilityMultiplier;
         this.durabilityStat = durabilityStat;
         this.relevantPropertyGroups = ImmutableSet.copyOf(relevantPropertyGroups);
+        this.craftedStackCount = craftedStackCount;
     }
 
     @Nullable
@@ -133,8 +138,12 @@ public record GearType(
                 .toList();
     }
 
+    public int getCraftedStackCount(ItemStack gear) {
+        return this.craftedStackCount.apply(gear);
+    }
+
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) return true;
         if (obj == null || obj.getClass() != this.getClass()) return false;
         var thisKey = Objects.requireNonNull(SgRegistries.GEAR_TYPE.getKey(this));
@@ -161,6 +170,7 @@ public record GearType(
         private float armorDurabilityMultiplier = 1f;
         private Set<ItemAbility> toolActions = Collections.emptySet();
         private final Set<GearPropertyGroup> relevantPropertyGroups = new LinkedHashSet<>();
+        private Function<ItemInstance, Integer> craftedStackCount = stack -> 1;
 
         private Builder(@Nullable Supplier<GearType> parent) {
             this.parent = parent;
@@ -180,7 +190,8 @@ public record GearType(
                     toolActions,
                     armorDurabilityMultiplier,
                     durabilityStat,
-                    relevantPropertyGroups
+                    relevantPropertyGroups,
+                    craftedStackCount
             );
         }
 
@@ -215,6 +226,11 @@ public record GearType(
 
         public Builder relevantPropertyGroups(Collection<GearPropertyGroup> propertyGroups) {
             this.relevantPropertyGroups.addAll(propertyGroups);
+            return this;
+        }
+
+        public Builder craftedStackCount(Function<ItemInstance, Integer> craftedStackCount) {
+            this.craftedStackCount = craftedStackCount;
             return this;
         }
     }

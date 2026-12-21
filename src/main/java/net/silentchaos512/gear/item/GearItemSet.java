@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.item;
 
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -7,15 +9,19 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
+import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.core.BuiltinMaterials;
+import net.silentchaos512.gear.core.component.GearTypeRef;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.item.blueprint.BlueprintType;
 import net.silentchaos512.gear.item.blueprint.GearBlueprintItem;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
+import net.silentchaos512.gear.util.GearData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -114,7 +120,13 @@ public final class GearItemSet<I extends Item & GearItem> {
 
     public void registerGearItem(DeferredRegister.Items registrar) {
         checkNotRegistered(this.gearItemFactory, "gear item");
-        this.gearItem = registrar.registerItem(name(), this.gearItemFactory, this.gearItemProperties);
+        var gearTypeRef = new GearTypeRef(ResourceKey.create(SgRegistries.GEAR_TYPE_KEY, this.type.getId()));
+        var properties = this.gearItemProperties;
+        this.gearItem = registrar.registerItem(
+                name(),
+                this.gearItemFactory,
+                p -> properties.apply(p).component(SgDataComponents.GEAR_TYPE, gearTypeRef)
+        );
         this.gearItemFactory = null;
         this.gearItemProperties = null;
     }
@@ -146,7 +158,7 @@ public final class GearItemSet<I extends Item & GearItem> {
 
     public ItemStack constructBasicItem(BuiltinMaterials builtinMaterial) {
         GearItem item = gearItem();
-        List<PartInstance> parts = new ArrayList<>();
+        PartList parts = PartList.mutable();
         parts.add(PartInstance.from(mainPart().create(MaterialInstance.of(builtinMaterial.getMaterial()))));
         if (item.requiresPartOfType(PartTypes.ROD.get())) {
             parts.add(PartInstance.from(SgItems.ROD.get().create(MaterialInstance.of(Const.Materials.WOOD))));
@@ -160,7 +172,7 @@ public final class GearItemSet<I extends Item & GearItem> {
         if (item.requiresPartOfType(PartTypes.SETTING.get())) {
             parts.add(PartInstance.from(SgItems.SETTING.get().create(MaterialInstance.of(Const.Materials.DIAMOND))));
         }
-        var result = item.construct(parts);
+        var result = GearData.construct(null, item, this.type.get(), parts);
         result.setCount(1); // Creative tabs don't like stack counts >1
         return result;
     }

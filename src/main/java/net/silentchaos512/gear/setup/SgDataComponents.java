@@ -16,10 +16,7 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.part.MaterialGrade;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
-import net.silentchaos512.gear.core.component.GearConstructionData;
-import net.silentchaos512.gear.core.component.GearPropertiesData;
-import net.silentchaos512.gear.core.component.RepairKitCodecs;
-import net.silentchaos512.gear.core.component.TraitAddedEnchantments;
+import net.silentchaos512.gear.core.component.*;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.util.TextUtil;
 import net.silentchaos512.lib.util.Color;
@@ -42,6 +39,12 @@ public class SgDataComponents {
             builder -> builder
                     .persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
+    );
+    public static final Supplier<DataComponentType<GearTypeRef>> GEAR_TYPE = REGISTRAR.registerComponentType(
+            "gear_type",
+            builder -> builder
+                    .persistent(GearTypeRef.CODEC)
+                    .networkSynchronized(GearTypeRef.STREAM_CODEC)
     );
     public static final Supplier<DataComponentType<GearConstructionData>> GEAR_CONSTRUCTION = REGISTRAR.registerComponentType(
             "construction",

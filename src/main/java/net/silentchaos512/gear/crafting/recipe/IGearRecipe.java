@@ -6,17 +6,19 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.material.Material;
+import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 
 import java.util.*;
 
 interface IGearRecipe {
-    GearItem getOutputItem();
+    GearType getGearType();
 
-    default Collection<PartInstance> getParts(CraftingInput inv) {
+    default PartList getParts(CraftingInput inv) {
         List<MaterialInstance> materials = new ArrayList<>();
         Material first = null;
         List<PartInstance> parts = new ArrayList<>();
@@ -28,11 +30,11 @@ interface IGearRecipe {
                 MaterialInstance mat = MaterialInstance.from(stack);
 
                 if (mat != null) {
-                    // If classic mixing is disabled, all materials must be the same
+                    // Classic mixing is no more, all materials must be the same
                     if (first == null) {
                         first = mat.get();
                     } else if (first != mat.get()) {
-                        return Collections.emptyList();
+                        return PartList.empty();
                     }
 
                     materials.add(mat);
@@ -47,10 +49,10 @@ interface IGearRecipe {
 
         if (!materials.isEmpty()) {
             // Construct a tool head
-            createToolHead(this.getOutputItem().getGearType(), materials).ifPresent(parts::addFirst);
+            createToolHead(this.getGearType(), materials).ifPresent(parts::addFirst);
         }
 
-        return parts;
+        return PartList.immutable(parts);
     }
 
     /**

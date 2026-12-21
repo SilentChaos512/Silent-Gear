@@ -83,14 +83,10 @@ public class GearArrowItem extends ArrowItem implements GearItem {
         return GearItem.super.supportsPart(gear, part) && SUPPORTED_PARTS.get().contains(part.getType());
     }
 
-    @Override
-    public ItemStack construct(Collection<PartInstance> parts) {
-        ItemStack result = GearItem.super.construct(parts);
+    public static int getStackCount(ItemInstance result) {
+        // Determine stack count for newly crafted arrows
         float durability = GearData.getProperties(result).getNumber(GearProperties.DURABILITY);
-        int stackCount = MathUtils.clamp(Math.round(durability / 32.5f), 1, 64);
-        result.setCount(stackCount);
-        GearData.recalculateGearData(result, CommonHooks.getCraftingPlayer());
-        return result;
+        return MathUtils.clamp(Math.round(durability / 32.5f), 1, 64);
     }
 
     @Override

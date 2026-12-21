@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.util;
 
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.level.ItemLike;
 import net.silentchaos512.lib.util.MathUtils;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.item.component.CookingFuel;
@@ -9,7 +11,6 @@ import net.minecraft.ReportedException;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +34,7 @@ import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.compat.curios.CuriosCompat;
 import net.silentchaos512.gear.core.component.GearConstructionData;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
+import net.silentchaos512.gear.core.component.GearTypeRef;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.ItemComponentsSetup;
 import net.silentchaos512.gear.setup.SgDataComponents;
@@ -48,6 +50,28 @@ import java.util.function.Predicate;
 public final class GearData {
     private GearData() {
         throw new IllegalAccessError("Utility class");
+    }
+
+    public static ItemStack construct(@Nullable Player player, ItemLike item, GearType gearType, PartList parts) {
+        ItemStack result = new ItemStack(item);
+        // Must be set first: isGear checks for this component
+        result.set(SgDataComponents.GEAR_TYPE, GearTypeRef.of(gearType));
+        writeConstructionParts(result, parts);
+        recalculateGearData(result, null);
+        parts.forEach(part -> part.onAddToGear(result));
+        setStackCount(player, gearType, result);
+        // Allow traits to make any needed changes (must be done after a recalculate)
+        TraitHelper.getTraits(result).forEach(trait -> trait.onGearCrafted(player, result));
+        return result;
+    }
+
+    private static void setStackCount(@Nullable Player player, GearType gearType, ItemStack newlyCraftedGear) {
+        // Allows items like arrows to set their stack count when crafted
+        int count = gearType.getCraftedStackCount(newlyCraftedGear);
+        if (count > 1) {
+            newlyCraftedGear.setCount(count);
+            recalculateGearData(newlyCraftedGear, player);
+        }
     }
 
     public static GearPropertiesData getProperties(ItemInstance instance) {
@@ -607,12 +631,9 @@ public final class GearData {
         }
     }
 
+    @Deprecated
     private static boolean checkNonGearItem(ItemInstance instance, String methodName) {
-        if (GearHelper.isGear(instance)) return false;
-
-        SilentGear.LOGGER.error("Called {} on non-gear item, {}", methodName, instance);
-        SilentGear.LOGGER.catching(new IllegalArgumentException());
-        return true;
+        return false;
     }
 
     public static void setExampleTag(ItemStack result, boolean value) {
@@ -628,7 +649,7 @@ public final class GearData {
         public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
             Player player = event.getEntity();
             for (ItemStack stack : player.getInventory()) {
-                if (stack.getItem() instanceof GearItem) {
+                if (GearHelper.isGear(stack) || GearHelper.isStandardGear(stack.getItem())) {
                     recalculateGearData(stack, player);
                 }
             }

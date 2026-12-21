@@ -46,6 +46,7 @@ import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.data.recipe.ExtendedShapedRecipeBuilder;
 import net.silentchaos512.lib.data.recipe.ExtendedShapelessRecipeBuilder;
 import net.silentchaos512.lib.data.recipe.LibRecipeProvider;
@@ -1347,7 +1348,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void registerSmithing() {
-        SgItems.getItems(item -> item instanceof GearItem).forEach(item -> {
+        SgItems.getItems(GearHelper::isStandardGear).forEach(item -> {
             if (((GearItem) item).getGearType() != GearTypes.ELYTRA.get()) {
                 GearSmithingRecipeBuilder.coating(item).save(this.output);
             }
@@ -1373,8 +1374,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void registerSalvaging() {
-        SgItems.getItems(item -> item instanceof GearItem).forEach(item ->
-                gearSalvage((GearItem) item));
+        SgItems.getItems(GearHelper::isStandardGear).forEach(this::gearSalvage);
 
         vanillaSalvage(Items.NETHERITE_SWORD, Items.DIAMOND, 2, 1, Items.NETHERITE_INGOT);
         vanillaSalvage(Items.NETHERITE_PICKAXE, Items.DIAMOND, 3, 2, Items.NETHERITE_INGOT);
@@ -1658,8 +1658,8 @@ public class ModRecipesProvider extends LibRecipeProvider {
         builderTemplate.save(this.output);
     }
 
-    private ShapelessConversionBuilder shapelessConversion(RecipeCategory category, GearItem result, List<PartInstance> parts) {
-        return new ShapelessConversionBuilder(this.items, category, result, parts);
+    private ShapelessConversionBuilder shapelessConversion(RecipeCategory category, GearItemSet<?> itemSet, List<PartInstance> parts) {
+        return new ShapelessConversionBuilder(this.items, category, itemSet.gearItem(), parts, itemSet.type());
     }
 
     private void gearConversionRecipe(
@@ -1672,7 +1672,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void gearConversionRecipe(
-            GearItemSet<? extends GearItem> itemSet,
+            GearItemSet<?> itemSet,
             Item input,
             int mainCount,
             DataResource<Material> mainMaterial,
@@ -1682,14 +1682,14 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void gearConversionRecipe(
-            GearItemSet<? extends GearItem> itemSet,
+            GearItemSet<?> itemSet,
             Item input,
             int mainCount,
             DataResource<Material> mainMaterial,
             @Nullable DataResource<Material> rodMaterial,
             @Nullable DataResource<Material> coatingMaterial
     ) {
-        shapelessConversion(RecipeCategory.MISC, itemSet.gearItem(),
+        shapelessConversion(RecipeCategory.MISC, itemSet,
                 buildConversionParts(
                         itemSet.type(),
                         DataResource.part(itemSet.partName()),
@@ -1702,7 +1702,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(this.output, modId("gear/convert/" + NameUtils.fromItem(input).getPath()));
     }
 
-    private void gearSalvage(GearItem item) {
+    private void gearSalvage(ItemLike item) {
         if (item == GearItemSets.ARROW.gearItem()) return;
 
         SalvagingRecipeBuilder.gearBuilder(item)

@@ -14,7 +14,8 @@ import java.util.Collection;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class CuriosCompat {
-    private CuriosCompat() {}
+    private CuriosCompat() {
+    }
 
     public static int getHighestTraitLevel(LivingEntity entity, DataResource<Trait> trait) {
         AtomicInteger max = new AtomicInteger();
@@ -23,9 +24,7 @@ public final class CuriosCompat {
                 var stacks = slotInventory.getStacks();
                 for (int i = 0; i < stacks.getSlots(); ++i) {
                     var stack = stacks.getStackInSlot(i);
-                    if (stack.getItem() instanceof GearItem) {
-                        max.set(Math.max(max.get(), TraitHelper.getTraitLevel(stack, trait)));
-                    }
+                    max.set(Math.max(max.get(), TraitHelper.getTraitLevel(stack, trait)));
                 }
             });
         });
@@ -40,9 +39,7 @@ public final class CuriosCompat {
                 var stacks = slotInventory.getStacks();
                 for (int i = 0; i < stacks.getSlots(); ++i) {
                     var stack = stacks.getStackInSlot(i);
-                    if (stack.getItem() instanceof GearItem) {
-                        ret.add(stack);
-                    }
+                    ret.add(stack);
                 }
             });
         });

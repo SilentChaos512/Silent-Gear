@@ -38,7 +38,6 @@ public final class SetPartsFunction extends LootItemConditionalFunction {
 
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
-        if (!(stack.getItem() instanceof GearItem)) return stack;
         ItemStack result = stack.copy();
         GearData.writeConstructionParts(result, this.parts);
         GearData.recalculateGearData(result, null);

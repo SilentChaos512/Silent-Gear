@@ -13,11 +13,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.silentchaos512.gear.Config;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.lib.crafting.recipe.ExtendedShapelessRecipe;
 import net.silentchaos512.lib.util.NameUtils;
 
@@ -45,16 +49,10 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
     );
 
     private final Result result;
-    private final GearItem item;
 
     public ConversionRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, Result result, List<Ingredient> ingredients) {
         super(commonInfo, bookInfo, new ItemStackTemplate(result.item), ingredients);
         this.result = result;
-
-        if (!(this.result.item instanceof GearItem)) {
-            throw new JsonParseException("result is not a gear item: " + NameUtils.fromItem(this.result.item));
-        }
-        this.item = (GearItem) this.result.item;
     }
 
     @Override
@@ -73,13 +71,13 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
 
     @Override
     public ItemStack assemble(CraftingInput inv) {
-        ItemStack result = item.construct(getParts());
+        ItemStack resultStack = GearData.construct(CommonHooks.getCraftingPlayer(), this.result.item, this.result.gearType, getParts());
         ItemStack original = findOriginalItem(inv);
         if (!original.isEmpty()) {
             // Copy data components
-            result.applyComponents(original.getComponents());
+            resultStack.applyComponents(original.getComponents());
         }
-        return result;
+        return resultStack;
     }
 
     private static ItemStack findOriginalItem(CraftingInput inv) {
@@ -93,7 +91,7 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
         return ItemStack.EMPTY;
     }
 
-    private Collection<PartInstance> getParts() {
+    private PartList getParts() {
         PartList ret = PartList.mutable();
         this.result.parts.forEach(part -> {
             if (part.isValid()) {
@@ -108,11 +106,12 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
         return true;
     }
 
-    public record Result(Item item, List<PartInstance> parts) {
+    public record Result(Item item, List<PartInstance> parts, GearType gearType) {
         public static final Codec<Result> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
                         BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(r -> r.item),
-                        Codec.list(PartInstance.CODEC).fieldOf("parts").forGetter(r -> r.parts)
+                        Codec.list(PartInstance.CODEC).fieldOf("parts").forGetter(r -> r.parts),
+                        GearType.CODEC.fieldOf("gear_type").forGetter(r -> r.gearType)
                 ).apply(instance, Result::new)
         );
 
@@ -128,13 +127,15 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
             for (int i = 0; i < partListSize; ++i) {
                 parts.add(PartInstance.STREAM_CODEC.decode(buf));
             }
-            return new Result(item, parts);
+            GearType gearType = GearType.STREAM_CODEC.decode(buf);
+            return new Result(item, parts, gearType);
         }
 
         public void toNetwork(RegistryFriendlyByteBuf buf) {
             buf.writeIdentifier(BuiltInRegistries.ITEM.getKey(item));
             buf.writeByte(parts.size());
             parts.forEach(part -> PartInstance.STREAM_CODEC.encode(buf, part));
+            GearType.STREAM_CODEC.encode(buf, gearType);
         }
     }
 }

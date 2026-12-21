@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearItem;
+import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -32,7 +33,7 @@ public abstract class GearSmithingRecipe implements SmithingRecipe {
 
     @Override
     public boolean matches(SmithingRecipeInput input, Level level) {
-        boolean isGearItem = input.base().getItem() instanceof GearItem;
+        boolean isGearItem = GearHelper.isGear(input.base());
         return isGearItem && SmithingRecipe.super.matches(input, level);
     }
 

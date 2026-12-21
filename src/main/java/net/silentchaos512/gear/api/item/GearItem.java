@@ -2,12 +2,14 @@ package net.silentchaos512.gear.api.item;
 
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.ItemLike;
+import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.property.NumberProperty;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
@@ -25,6 +27,7 @@ import java.util.function.Supplier;
 /**
  * Interface for all equipment items, including tools and armor.
  */
+@Deprecated
 public interface GearItem extends ItemLike {
     Supplier<Collection<PartType>> REQUIRED_PARTS = Suppliers.memoize(() -> ImmutableList.of(
             PartTypes.MAIN.get()
@@ -32,6 +35,10 @@ public interface GearItem extends ItemLike {
 
     //region Item properties and construction
 
+    /***
+     * @deprecated Use {@link GearData#construct(Player, ItemLike, GearType, PartList)} instead
+     */
+    @Deprecated(forRemoval = true)
     default ItemStack construct(Collection<PartInstance> parts) {
         ItemStack result = new ItemStack(this);
         GearData.writeConstructionParts(result, parts);

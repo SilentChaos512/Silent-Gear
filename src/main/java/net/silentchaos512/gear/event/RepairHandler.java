@@ -15,6 +15,7 @@ import net.silentchaos512.gear.gear.part.RepairContext;
 import net.silentchaos512.gear.gear.part.UpgradeGearPart;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 
 @EventBusSubscriber(modid = SilentGear.MOD_ID)
 public final class RepairHandler {
@@ -22,7 +23,7 @@ public final class RepairHandler {
 
     @SubscribeEvent
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
-        if (event.getLeft().getItem() instanceof GearItem) {
+        if (GearHelper.isGear(event.getLeft())) {
             MaterialInstance material = MaterialInstance.from(event.getRight());
             PartInstance part = PartInstance.from(event.getRight());
 

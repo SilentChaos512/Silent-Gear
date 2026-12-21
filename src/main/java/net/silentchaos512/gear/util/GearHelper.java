@@ -1,6 +1,8 @@
 package net.silentchaos512.gear.util;
 
 import com.google.common.collect.Sets;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.BlockTransformer;
@@ -79,6 +81,7 @@ public final class GearHelper {
     private GearHelper() {
     }
 
+    @Deprecated
     public static Optional<GearItem> getItem(ItemInstance instance) {
         var item = instance.typeHolder().value();
         return item instanceof GearItem gearItem ? Optional.of(gearItem) : Optional.empty();
@@ -91,7 +94,7 @@ public final class GearHelper {
      * @return True if {@code instance} is a gear item
      */
     public static boolean isGear(ItemInstance instance) {
-        return instance.typeHolder().value() instanceof GearItem;
+        return instance.has(SgDataComponents.GEAR_TYPE);
     }
 
     /**
@@ -102,7 +105,7 @@ public final class GearHelper {
      */
     public static boolean isValidGear(ItemInstance instance) {
         var item = instance.typeHolder().value();
-        if (!(item instanceof GearItem gearItem)) return false;
+        if (!isGear(instance)) return false;
 
         for (PartType type : gearItem.getRequiredParts()) {
             if (!GearData.hasPartOfType(instance, type)) {
@@ -111,6 +114,25 @@ public final class GearHelper {
         }
 
         return true;
+    }
+
+    public static boolean isStandardGear(ItemLike item) {
+        return item.asItem().components().has(SgDataComponents.GEAR_TYPE);
+    }
+
+    public static Stream<Holder<Item>> filterStandardGearItemsFromRegistry() {
+        return filterStandardGearItemsFromRegistry(_ -> true);
+    }
+
+    public static Stream<Holder<Item>> filterStandardGearItemsFromRegistry(GearType exactType) {
+        return filterStandardGearItemsFromRegistry(type -> type.equals(exactType));
+    }
+
+    public static Stream<Holder<Item>> filterStandardGearItemsFromRegistry(Predicate<GearType> type) {
+        return BuiltInRegistries.ITEM.stream()
+                .filter(GearHelper::isStandardGear)
+                .filter(item -> type.test(getType(item)))
+                .map(Holder::direct);
     }
 
     public static boolean isAttackingItem(ItemInstance instance) {
@@ -128,7 +150,7 @@ public final class GearHelper {
      * @return The new enchanted damage
      */
     public static float scaleEnchantedDamage(ItemStack weapon, float baseDamage, float enchantedDamage) {
-        if (!(weapon.getItem() instanceof GearItem) || enchantedDamage <= baseDamage) {
+        if (!isGear(weapon) || enchantedDamage <= baseDamage) {
             return enchantedDamage;
         }
         float scale = 1f + GearData.getProperties(weapon).getNumber(GearProperties.ENCHANTMENT_DAMAGE);
@@ -204,7 +226,7 @@ public final class GearHelper {
     }
 
     public static NumberProperty getDurabilityProperty(ItemInstance instance) {
-        return getItem(instance).map(GearItem::getDurabilityStat).map(Supplier::get).orElse(GearProperties.DURABILITY.get());
+        return getType(instance).durabilityStat().get();
     }
 
     public static float getRepairModifier(ItemInstance gear) {
@@ -430,8 +452,8 @@ public final class GearHelper {
     }
 
     public static GearType getType(ItemInstance gear, GearType defaultType) {
-        var item = gear.typeHolder().value();
-        return item instanceof GearItem gearItem ? gearItem.getGearType() : defaultType;
+        var gearType = gear.get(SgDataComponents.GEAR_TYPE);
+        return gearType != null ? gearType.resolveOrElse(defaultType) : defaultType;
     }
 
     public static GearType getType(ItemLike item) {
@@ -582,7 +604,7 @@ public final class GearHelper {
         return event.getPrefixes();
     }
 
-    public static Collection<PartInstance> getExamplePartsFromRecipe(GearType gearType, Iterable<Ingredient> ingredients) {
+    public static PartList getExamplePartsFromRecipe(GearType gearType, Iterable<Ingredient> ingredients) {
         Map<PartType, PartInstance> map = new LinkedHashMap<>();
 
         var mainType = PartTypes.MAIN.get();
@@ -595,7 +617,7 @@ public final class GearHelper {
             }
         }
 
-        return map.values();
+        return PartList.immutable(map.values());
     }
 
     public static Set<ItemAbility> makeItemAbilitySet(ItemAbility... actions) {

@@ -201,7 +201,7 @@ public final class GearEvents {
         final Player player = event.getEntity();
         ItemStack tool = player.getMainHandItem();
 
-        if (tool.getItem() instanceof GearItem) {
+        if (GearHelper.isGear(tool)) {
             final BlockState state = event.getState();
 
             if (tool.isCorrectToolForDrops(state)) {

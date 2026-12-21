@@ -12,6 +12,7 @@ import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.item.ModKitItem;
 import net.silentchaos512.gear.setup.SgRecipes;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.collection.StackList;
 
 public class ModKitRemovePartRecipe extends ModKitRecipe {
@@ -52,7 +53,7 @@ public class ModKitRemovePartRecipe extends ModKitRecipe {
         for (int i = 0; i < list.size(); ++i) {
             ItemStack stack = inv.getItem(i);
 
-            if (stack.getItem() instanceof GearItem) {
+            if (GearHelper.isGear(stack)) {
                 list.set(i, returnPart ? part.copyItem() : ItemStack.EMPTY);
             } else {
                 var craftingRemainder = stack.getCraftingRemainder();

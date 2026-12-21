@@ -10,6 +10,7 @@ import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.core.BuiltinMaterials;
 import net.silentchaos512.gear.item.ItemWithSubItems;
+import net.silentchaos512.gear.util.GearHelper;
 
 public class SgCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilentGear.MOD_ID);
@@ -21,7 +22,7 @@ public class SgCreativeTabs {
                     .displayItems((itemDisplayParameters, output) ->
                             SgItems.ITEMS.getEntries()
                                     .stream()
-                                    .filter(item -> !(item instanceof GearItem))
+                                    .filter(item -> !GearHelper.isStandardGear(item.get()))
                                     .forEach(item -> addSubItems(item.get(), output))
                     )
                     .build()

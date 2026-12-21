@@ -7,7 +7,9 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
@@ -17,24 +19,28 @@ import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.crafting.recipe.ExtendedShapedRecipe;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 
 public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGearRecipe {
-    private final GearItem item;
+    private final ItemLike item;
+    private final GearType gearType;
     private final Lazy<ItemStack> exampleOutput;
 
-    public ShapedGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result) {
+    public ShapedGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result, GearType gearType) {
         super(commonInfo, bookInfo, pattern, result);
 
-        if (!(result.item().value() instanceof GearItem gearItem)) {
-            throw new JsonParseException("result is not a gear item: " + result);
-        }
-        this.item = gearItem;
+        this.item = result.item().value();
+        this.gearType = gearType;
 
         this.exampleOutput = Lazy.of(() -> {
             // Create an example item, so we're not just showing a broken item
-            ItemStack exampleItem = item.construct(GearHelper.getExamplePartsFromRecipe(this.item.getGearType(), getPresentIngredients()));
+            var ingredients = this.pattern.ingredients().stream()
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .collect(Collectors.toList());
+            var exampleParts = GearHelper.getExamplePartsFromRecipe(gearType, ingredients);
+            ItemStack exampleItem = GearData.construct(null, this.item, gearType, exampleParts);
             GearData.setExampleTag(exampleItem, true);
             return exampleItem;
         });
@@ -55,7 +61,7 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
         var baseInput = withoutExtraUpgrades(input, getPresentIngredients());
         if (baseInput.isEmpty() || !super.matches(baseInput.get(), worldIn)) return false;
 
-        GearType gearType = item.getGearType();
+        GearType gearType = this.gearType;
         for (PartInstance part : getParts(input)) {
             if (!part.isCraftingAllowed(gearType, input)) {
                 return false;
@@ -66,12 +72,7 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
 
     @Override
     public ItemStack assemble(CraftingInput input) {
-        return item.construct(getParts(input));
-    }
-
-    @Override
-    public GearItem getOutputItem() {
-        return item;
+        return GearData.construct(CommonHooks.getCraftingPlayer(), this.item, this.gearType, getParts(input));
     }
 
     @Override
@@ -82,5 +83,10 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
     @Override
     public boolean isSpecial() {
         return true;
+    }
+
+    @Override
+    public GearType getGearType() {
+        return this.gearType;
     }
 }
