@@ -10,6 +10,7 @@ import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class RepairKitCodecs {
@@ -68,7 +69,8 @@ public class RepairKitCodecs {
                         });
                     },
                     buf -> {
-                        var result = new HashMap<MaterialInstance, Float>();
+                        // Keep wire order: the persistent codec hashes material_storage as a list.
+                        var result = new LinkedHashMap<MaterialInstance, Float>();
                         int size = buf.readVarInt();
                         for (int i = 0; i < size; ++i) {
                             var material = MaterialInstance.STREAM_CODEC.decode(buf);
