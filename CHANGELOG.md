@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- A ghost repair kit staying on the cursor after moving a kit holding more than one material, on dedicated servers [#1033] (thanks ForAnything47)
+
 ## [26.4-4.5.1] - 2026-12-16
 ### Changed
 - Improved knife textures: new highlights, cleaner splotches, and new broken-state textures and tips [#1017] (thanks 12lewisFTW)
