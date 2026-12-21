@@ -1659,7 +1659,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private ShapelessConversionBuilder shapelessConversion(RecipeCategory category, GearItemSet<?> itemSet, List<PartInstance> parts) {
-        return new ShapelessConversionBuilder(this.items, category, itemSet.gearItem(), parts, itemSet.type());
+        return new ShapelessConversionBuilder(this.items, category, itemSet.gearItem(), parts);
     }
 
     private void gearConversionRecipe(

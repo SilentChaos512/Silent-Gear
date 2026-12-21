@@ -1,6 +1,8 @@
 package net.silentchaos512.gear.crafting.recipe;
 
+import com.google.gson.JsonParseException;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.silentchaos512.gear.api.item.GearItem;
@@ -10,13 +12,37 @@ import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgItems;
+import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 
 import java.util.*;
 
 interface IGearRecipe {
     GearType getGearType();
+
+    /**
+     * Reads the gear type from the result's {@code silentgear:gear_type} component. Gear items have it as a default,
+     * and a recipe can also set it in the result's components.
+     */
+    static GearType gearTypeFromResult(ItemStackTemplate result) {
+        var gearType = result.get(SgDataComponents.GEAR_TYPE);
+        if (gearType == null) {
+            throw new JsonParseException("result is not a gear item: " + result);
+        }
+        return gearType.resolveOrElse(GearTypes.NONE.get());
+    }
+
+    /**
+     * Fails the recipe if its result has no gear type. Skipped while item components are not bound yet, which is the
+     * case during data generation.
+     */
+    static void validateResult(ItemStackTemplate result) {
+        if (result.item().areComponentsBound()) {
+            gearTypeFromResult(result);
+        }
+    }
 
     default PartList getParts(CraftingInput inv) {
         List<MaterialInstance> materials = new ArrayList<>();

@@ -104,10 +104,13 @@ public final class GearHelper {
      * @return True if {@code instance} is a gear item with no missing required parts
      */
     public static boolean isValidGear(ItemInstance instance) {
-        var item = instance.typeHolder().value();
         if (!isGear(instance)) return false;
 
-        for (PartType type : gearItem.getRequiredParts()) {
+        // TODO: Move required parts to the gear type, so items without GearItem can define them
+        var requiredParts = getItem(instance)
+                .map(GearItem::getRequiredParts)
+                .orElseGet(GearItem.REQUIRED_PARTS);
+        for (PartType type : requiredParts) {
             if (!GearData.hasPartOfType(instance, type)) {
                 return false;
             }
@@ -117,7 +120,12 @@ public final class GearHelper {
     }
 
     public static boolean isStandardGear(ItemLike item) {
-        return item.asItem().components().has(SgDataComponents.GEAR_TYPE);
+        var holder = item.asItem().builtInRegistryHolder();
+        if (!holder.areComponentsBound()) {
+            // Default components are not bound during data generation
+            return item instanceof GearItem;
+        }
+        return holder.components().has(SgDataComponents.GEAR_TYPE);
     }
 
     public static Stream<Holder<Item>> filterStandardGearItemsFromRegistry() {

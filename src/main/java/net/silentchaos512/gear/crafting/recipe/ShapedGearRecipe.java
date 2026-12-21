@@ -24,14 +24,14 @@ import java.util.Optional;
 
 public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGearRecipe {
     private final ItemLike item;
-    private final GearType gearType;
     private final Lazy<ItemStack> exampleOutput;
 
-    public ShapedGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result, GearType gearType) {
+    public ShapedGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result) {
         super(commonInfo, bookInfo, pattern, result);
 
         this.item = result.item().value();
-        this.gearType = gearType;
+        // Validates the result: fails the recipe if it has no gear type
+        IGearRecipe.validateResult(result);
 
         this.exampleOutput = Lazy.of(() -> {
             // Create an example item, so we're not just showing a broken item
@@ -39,8 +39,8 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
                     .filter(Optional::isPresent)
                     .map(Optional::get)
                     .collect(Collectors.toList());
-            var exampleParts = GearHelper.getExamplePartsFromRecipe(gearType, ingredients);
-            ItemStack exampleItem = GearData.construct(null, this.item, gearType, exampleParts);
+            var exampleParts = GearHelper.getExamplePartsFromRecipe(getGearType(), ingredients);
+            ItemStack exampleItem = GearData.construct(null, this.item, getGearType(), exampleParts);
             GearData.setExampleTag(exampleItem, true);
             return exampleItem;
         });
@@ -61,7 +61,7 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
         var baseInput = withoutExtraUpgrades(input, getPresentIngredients());
         if (baseInput.isEmpty() || !super.matches(baseInput.get(), worldIn)) return false;
 
-        GearType gearType = this.gearType;
+        GearType gearType = getGearType();
         for (PartInstance part : getParts(input)) {
             if (!part.isCraftingAllowed(gearType, input)) {
                 return false;
@@ -72,7 +72,7 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
 
     @Override
     public ItemStack assemble(CraftingInput input) {
-        return GearData.construct(CommonHooks.getCraftingPlayer(), this.item, this.gearType, getParts(input));
+        return GearData.construct(CommonHooks.getCraftingPlayer(), this.item, getGearType(), getParts(input));
     }
 
     @Override
@@ -87,6 +87,6 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
 
     @Override
     public GearType getGearType() {
-        return this.gearType;
+        return IGearRecipe.gearTypeFromResult(this.result);
     }
 }

@@ -53,6 +53,12 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
     public ConversionRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, Result result, List<Ingredient> ingredients) {
         super(commonInfo, bookInfo, new ItemStackTemplate(result.item), ingredients);
         this.result = result;
+        // Validates the result: fails the recipe if it has no gear type
+        IGearRecipe.validateResult(super.result);
+    }
+
+    private GearType getGearType() {
+        return IGearRecipe.gearTypeFromResult(super.result);
     }
 
     @Override
@@ -71,7 +77,7 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
 
     @Override
     public ItemStack assemble(CraftingInput inv) {
-        ItemStack resultStack = GearData.construct(CommonHooks.getCraftingPlayer(), this.result.item, this.result.gearType, getParts());
+        ItemStack resultStack = GearData.construct(CommonHooks.getCraftingPlayer(), this.result.item, getGearType(), getParts());
         ItemStack original = findOriginalItem(inv);
         if (!original.isEmpty()) {
             // Copy data components
@@ -106,12 +112,11 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
         return true;
     }
 
-    public record Result(Item item, List<PartInstance> parts, GearType gearType) {
+    public record Result(Item item, List<PartInstance> parts) {
         public static final Codec<Result> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
                         BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(r -> r.item),
-                        Codec.list(PartInstance.CODEC).fieldOf("parts").forGetter(r -> r.parts),
-                        GearType.CODEC.fieldOf("gear_type").forGetter(r -> r.gearType)
+                        Codec.list(PartInstance.CODEC).fieldOf("parts").forGetter(r -> r.parts)
                 ).apply(instance, Result::new)
         );
 
@@ -127,15 +132,13 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
             for (int i = 0; i < partListSize; ++i) {
                 parts.add(PartInstance.STREAM_CODEC.decode(buf));
             }
-            GearType gearType = GearType.STREAM_CODEC.decode(buf);
-            return new Result(item, parts, gearType);
+            return new Result(item, parts);
         }
 
         public void toNetwork(RegistryFriendlyByteBuf buf) {
             buf.writeIdentifier(BuiltInRegistries.ITEM.getKey(item));
             buf.writeByte(parts.size());
             parts.forEach(part -> PartInstance.STREAM_CODEC.encode(buf, part));
-            GearType.STREAM_CODEC.encode(buf, gearType);
         }
     }
 }

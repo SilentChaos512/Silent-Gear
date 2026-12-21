@@ -24,19 +24,19 @@ import java.util.List;
 
 public final class ShapelessGearRecipe extends ExtendedShapelessRecipe implements IGearRecipe {
     private final ItemLike item;
-    private final GearType gearType;
     private final Lazy<ItemStack> exampleOutput;
 
-    public ShapelessGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ItemStackTemplate result, List<Ingredient> ingredients, GearType gearType) {
+    public ShapelessGearRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ItemStackTemplate result, List<Ingredient> ingredients) {
         super(commonInfo, bookInfo, result, ingredients);
 
         this.item = result.item().value();
-        this.gearType = gearType;
+        // Validates the result: fails the recipe if it has no gear type
+        IGearRecipe.validateResult(result);
 
         this.exampleOutput = Lazy.of(() -> {
             // Create an example item, so we're not just showing a broken item
-            var exampleParts = GearHelper.getExamplePartsFromRecipe(gearType, this.ingredients);
-            ItemStack exampleItem = GearData.construct(null, this.item, gearType, exampleParts);
+            var exampleParts = GearHelper.getExamplePartsFromRecipe(getGearType(), this.ingredients);
+            ItemStack exampleItem = GearData.construct(null, this.item, getGearType(), exampleParts);
             GearData.setExampleTag(exampleItem, true);
             return exampleItem;
         });
@@ -53,7 +53,7 @@ public final class ShapelessGearRecipe extends ExtendedShapelessRecipe implement
         var baseInput = withoutExtraUpgrades(input, this.ingredients);
         if (baseInput.isEmpty() || !super.matches(baseInput.get(), worldIn)) return false;
 
-        GearType gearType = this.gearType;
+        GearType gearType = getGearType();
         Collection<PartInstance> parts = getParts(input);
 
         if (parts.isEmpty()) return false;
@@ -69,7 +69,7 @@ public final class ShapelessGearRecipe extends ExtendedShapelessRecipe implement
 
     @Override
     public ItemStack assemble(CraftingInput input) {
-        return GearData.construct(CommonHooks.getCraftingPlayer(), this.item, this.gearType, getParts(input));
+        return GearData.construct(CommonHooks.getCraftingPlayer(), this.item, getGearType(), getParts(input));
     }
 
     @Override
@@ -84,6 +84,6 @@ public final class ShapelessGearRecipe extends ExtendedShapelessRecipe implement
 
     @Override
     public GearType getGearType() {
-        return this.gearType;
+        return IGearRecipe.gearTypeFromResult(this.result);
     }
 }

@@ -55,7 +55,9 @@ public final class GearTypeIngredient implements ICustomIngredient {
 
     @Override
     public Stream<Holder<Item>> items() {
-        return GearHelper.filterStandardGearItemsFromRegistry(this.type);
+        // Same check as test, so displays show exactly the items this ingredient accepts
+        return GearHelper.filterStandardGearItemsFromRegistry()
+                .filter(item -> GearHelper.getType(item.value()).matches(this.type));
     }
 
     @Override
