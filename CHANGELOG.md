@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.1.2-4.2.4] - 2026-12-21
 ### Changed
 - The salvager now stacks its output with matching items, and waits for enough output space instead of destroying items that do not fit [#612, #1032]
 - Hoppers and pipes can no longer take items out of machine input slots [#1032]
