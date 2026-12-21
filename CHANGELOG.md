@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `/sgear parts dump` writing its file on the server instead of the client, unlike the other dump commands [#638]
 - Vanilla tools converted to Silent Gear tools having one material in their rod instead of two, like a crafted rod [#643]
+- A ghost repair kit staying on the cursor after moving a kit holding more than one material, on dedicated servers [#1033] (thanks ForAnything47)
 
 ## [26.3-4.4.4] - 2026-12-06
 ### Changed
