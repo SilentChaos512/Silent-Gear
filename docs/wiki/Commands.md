@@ -33,7 +33,7 @@ Anyone can use the `mats`, `parts` and `traits` commands. The others need operat
 
 - **`/sgear traits list`** lists the IDs of all loaded traits.
 - **`/sgear traits describe <traitID>`** shows one trait and describes its effects.
-- **`/sgear traits dump_md`** writes every trait, with its effects and materials, to `output/silentgear/traits_list.md`. The [Trait List](Trait-List) page is made with this command.
+- **`/sgear traits dump_md`** writes every trait, with its effects and materials, to `output/silentgear/traits_list.md`. The [Trait List](Trait-List) page is generated from the mod's data files instead; use this command to list traits from other mods and data packs too.
 
 ## Grades
 
