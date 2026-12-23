@@ -83,4 +83,4 @@ Coatings can also be added to finished gear in a **smithing table**, using a coa
 ## Older versions
 
 - Before MC 1.20.5, a blueprint package's loot table was stored in NBT: `/give @p silentgear:blueprint_package{"silentlib.LootContainer": {"LootTable": "namespace:loot_table_name"}}`. The loot table folder was `loot_tables`.
-- Data packs that changed gear recipes before the blueprint book was added (MC 1.15) needed updating so the book could be used in place of a blueprint.
+- Data packs that changed gear recipes before the blueprint book was added needed updating so the book could be used in place of a blueprint.
