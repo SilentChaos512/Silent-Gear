@@ -12,7 +12,7 @@ The [Trait List](Trait-List) lists every trait in Silent Gear 4, with what it do
 
 Some materials will have "conditions" attached to some of their traits. When viewing the material tooltip, an asterisk (*) will be shown after the trait name and level if it has conditions.
 
-A material's property tooltip lists each trait's conditions under it, such as "Only on Tools" or "50% of material". The [Material Book](Material-Book) shows them too. Most often, trait conditions check that a **certain number of or percentage of the materials have the trait**. Some traits will only appear on certain types of gear. When trying to obtain a conditional trait, be careful when mixing materials. Check the trait you want will be on the item before you finish crafting it!
+A material's property tooltip lists each trait's conditions under it, such as "Only on Tools" or "50% of material". Most often, trait conditions check that a **certain number of or percentage of the materials have the trait**. Some traits will only appear on certain types of gear. When trying to obtain a conditional trait, be careful when mixing materials. Check the trait you want will be on the item before you finish crafting it!
 
 ## For data pack makers
 
