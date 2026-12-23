@@ -187,7 +187,7 @@ Example, from the Cure Poison trait:
 Adds a chance of either canceling durability loss or losing extra durability.
 
 - `activation_chance` - chance per level for the effect to happen when the item takes damage.
-- `effect_scale` - durability added to the damage taken: positive values make the item lose extra durability (like Brittle), negative values cancel some (like Bending).
+- `effect_scale` - durability added to the damage taken: positive values make the item lose extra durability (like Brittle), negative values cancel some (like Sturdy).
 
 Example, from the Brittle trait:
 
