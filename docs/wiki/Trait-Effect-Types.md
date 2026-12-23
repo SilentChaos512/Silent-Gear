@@ -2,7 +2,7 @@
 
 Each [trait](Traits) is a JSON file with a list of `effects`. Every effect has a `type`, which decides the rest of its fields. These are the effect types built into Silent Gear. The [Trait List](Trait-List) shows which built-in traits use each one.
 
-Built-in traits are in [data/silentgear/silentgear_traits](https://github.com/SilentChaos512/Silent-Gear/tree/451519dbf6db1b53dea0aefe74600c5d6a58f001/src/generated/resources/data/silentgear/silentgear_traits) and are the best examples.
+Built-in traits are in [data/silentgear/silentgear_traits](https://github.com/SilentChaos512/Silent-Gear/tree/451519dbf6db1b53dea0aefe74600c5d6a58f001/src/generated/resources/data/silentgear/silentgear_traits) and are the best examples. The examples on this page are from the MC 26.x versions. Some values differ on MC 1.21.1, such as attribute and component names, so check the [MC 1.21.1 traits](https://github.com/SilentChaos512/Silent-Gear/tree/0b8f5d2321531ab797f473fc2bf14b31cd174eca/src/generated/resources/data/silentgear/silentgear_traits) for that version.
 
 # List of Effect Types
 
@@ -303,10 +303,10 @@ Example, from the Soft trait:
 
 ## `silentgear:oxidation`
 
-Gradually changes items that go unused in the player's inventory.
+Gradually changes items that go unused in the player's inventory. Not available on MC 1.21.1.
 
-- `counter_times_per_stage` - how long the item must go unused in an inventory for each stage, one entry per stage.
-- `next_oxidation_trait` - optional trait that replaces this one at the next stage.
+- `counter_times_per_stage` - how many seconds the item must go unused in an inventory for each stage, one entry per stage. Gear with a coating doesn't oxidize.
+- `next_oxidation_trait` - optional trait that replaces this one after its last stage.
 
 Example, from the Oxidized trait:
 
@@ -326,7 +326,7 @@ Example, from the Oxidized trait:
 Items randomly repair themselves over time.
 
 - `activation_chance` - chance per level, each second, to repair.
-- `repair_amount` - durability restored; negative values damage the item instead. Only works when equipped or in a player's inventory.
+- `repair_amount` - durability restored per level; negative values damage the item instead. Only works when equipped or in a player's inventory.
 
 Example, from the Stellar trait:
 

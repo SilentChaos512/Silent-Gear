@@ -34,7 +34,7 @@ And if you think storing all the extra items you use only for crafting is a pain
 
 ## Blueprint Package
 
-The blueprint package is an item which is consumed when used and gives the player items from a loot table. It is given to players when they first join a world, unless disabled in the config. By default, this gives the player a **pickaxe, shovel, and axe blueprint, as well as a random sword blueprint**. You can change this by modifying the loot table. It is not restricted to just blueprints and templates, you can make it give the player whatever you like.
+The blueprint package is an item which is consumed when used and gives the player items from a loot table. It is given to players when they first join a world, unless disabled in the config. By default, this gives the player **rod, pickaxe, shovel, axe, hoe, and sword blueprints**. You can change this by modifying the loot table. It is not restricted to just blueprints and templates, you can make it give the player whatever you like.
 
 Turn it off with the `spawn_with_starter_blueprints` config option.
 

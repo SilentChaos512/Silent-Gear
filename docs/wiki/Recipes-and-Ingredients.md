@@ -6,6 +6,27 @@ Silent Gear adds some ingredient and recipe types for data packs. The built-in r
 
 Custom ingredients use NeoForge's `neoforge:ingredient_type` field.
 
+**On MC 1.21.1**, the format is different from the examples on this page:
+
+- Custom ingredients use `type` instead of `neoforge:ingredient_type`.
+- Plain items and tags are objects: `{ "item": "silentgear:saw_blade" }` instead of `"silentgear:saw_blade"`, and `{ "tag": "c:ingots/iron" }` instead of `"#c:ingots/iron"`.
+
+For example, the saw recipe on MC 1.21.1:
+
+```json
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "silentgear:saw_blade" },
+    { "type": "silentgear:part_type", "part_type": "silentgear:rod" }
+  ],
+  "result": { "id": "silentgear:saw" }
+}
+```
+
+The [MC 1.21.1 recipes](https://github.com/SilentChaos512/Silent-Gear/tree/0b8f5d2321531ab797f473fc2bf14b31cd174eca/src/generated/resources/data/silentgear/recipe) have more examples.
+
 ## Blueprint - `silentgear:blueprint`
 
 Matches a blueprint, template, or a blueprint book with a matching blueprint selected. There are also tags for blueprints and templates, but they will not match blueprint books. Takes a [part type](Parts#part-types) and a [gear type](Gear-Types); part blueprints use gear type `silentgear:none`.
@@ -67,7 +88,7 @@ Matches a custom compound item (such as dimerald or high carbon steel) made from
 
 ## Optional Tag - `silentgear:optional_tag`
 
-Matches a tag, but doesn't cause an error if the tag doesn't exist. Use it for tags from other mods. Takes a `tag`. See [Materials](Materials#tags-that-might-not-exist).
+Added in 4.3.1 (MC 26.2), so not available on MC 1.21.1. Matches a tag, but doesn't cause an error if the tag doesn't exist. Use it for tags from other mods. Takes a `tag`. See [Materials](Materials#tags-that-might-not-exist).
 
 # Recipe Types
 
@@ -108,7 +129,7 @@ Turns a non-Silent Gear item into a Silent Gear one with set parts. The built-in
 
 ## Smithing - `silentgear:smithing/coating` and `silentgear:smithing/upgrade`
 
-Smithing table recipes that add a coating or an upgrade part to an existing gear item. Each takes the `gear` item, an `addition` ingredient and, for coatings, a `template`. See [Blueprints and Templates](Blueprints-and-Templates#coating-smithing-template).
+Smithing table recipes that add a coating or an upgrade part to an existing gear item. Each takes the `gear` item, an `addition` ingredient and, for coatings, a `template`. On MC 1.21.1, upgrades also need a `template` (the built-in recipes use a stick), and `gear` is an object, such as `{ "id": "silentgear:saw" }`. See [Blueprints and Templates](Blueprints-and-Templates#coating-smithing-template).
 
 ## Tool action - `silentgear:tool_action`
 
@@ -120,9 +141,17 @@ Uses a tool on an item to make something, costing the tool some durability. The 
   "tool": "#c:tools/hammer",
   "damage_to_tool": 1,
   "ingredient": "#c:ingots/tyrian_steel",
-  "result": { "id": "silentgear:tyrian_steel_dust" }
+  "result": { "id": "silentgear:tyrian_steel_dust" },
+  "sound": {
+    "sound": "silentgear:block.silentgear.stone_anvil.hammer",
+    "volume": 1.0,
+    "pitch": 1.0,
+    "pitch_deviation": 0.1
+  }
 }
 ```
+
+All of these fields are required.
 
 ## Machine recipes
 
@@ -141,14 +170,14 @@ These have no options; each exists once so the feature works in a crafting grid.
 | `silentgear:quick_repair` | Repairing gear with a repair kit ([Repairing Gear](Repairing-Gear)) |
 | `silentgear:fill_repair_kit` | Filling a repair kit |
 | `silentgear:quick_paint` | Painting with paint or dyes ([Paint Mixer and Paint](Paint-Mixer-and-Paint)) |
-| `silentgear:mod_kit_remove_part`, `silentgear:mod_kit_paint_part`, `silentgear:mod_kit_remove_paint` | [Mod Kit](Mod-Kit) actions |
+| `silentgear:mod_kit_remove_part`, `silentgear:mod_kit_paint_part`, `silentgear:mod_kit_remove_paint` | [Mod Kit](Mod-Kit) actions (`mod_kit_remove_paint` is not on MC 1.21.1) |
 | `silentgear:swap_gear_part` | Adding a part to gear, or replacing one, by crafting them together (such as adding a tip upgrade) |
 
 # Older versions
 
 > From Silent Gear 2–3 (last updated August 2020).
 
-- Ingredients used the `type` field instead of `neoforge:ingredient_type`, and gear types in ingredients had no namespace (`"gear_type": "pickaxe"`).
+- Ingredients used the `type` field, as on MC 1.21.1, and gear types in ingredients had no namespace (`"gear_type": "pickaxe"`).
 - **`silentgear:exclusion`** matched a tag but excluded listed items. It no longer exists; use a plain list of items or a NeoForge ingredient instead.
 - **`silentgear:shaped_gear_crafting`** was used by rough tool recipes. Gear crafting is now shapeless only.
 - Gear recipes were in `data/silentgear/recipes/gear` (now `recipe`), for example on the [1.16.x branch](https://github.com/SilentChaos512/Silent-Gear/tree/1.16.x/src/generated/resources/data/silentgear/recipes/gear).

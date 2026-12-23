@@ -52,7 +52,7 @@ Repair kit capacity and repair efficiency can be changed for each repair kit tie
 | Crimson | 48 | 45% |
 | Azure | 64 | 50% |
 
-`efficiency.missing` (default 0) is the efficiency of loose materials crafted with gear without a repair kit. Setting it above zero makes repair kits optional.
+Repairing in a crafting grid always needs a repair kit. An empty kit works if you add loose materials to the grid.
 
 # Anvil Repairs
 
