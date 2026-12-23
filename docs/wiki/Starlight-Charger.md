@@ -10,19 +10,19 @@ The starlight charger gains energy during the nighttime, but only when exposed t
 
 ## Chargeability
 
-Chargeability ("charge-ability", like enchantability) is a gear property (stat) that determines how well a material **responds to supercharging**. How exactly this affects different properties varies, but most multiply the starcharged level by chargeability and do something with that. Some properties will ignore chargeability. Some properties (like durability and armor durability) have exponential increases.
+Chargeability ("charge-ability", like enchantability; the `charging_value` [property](Properties)) is a gear property that determines how well a material **responds to starcharging**. How exactly this affects different properties varies, but most multiply the starcharged level by chargeability and do something with that. Some properties will ignore chargeability. Some properties (like durability and armor durability) have exponential increases.
 
 ## Catalysts
 
 Charging requires a catalyst item in addition to a properly set up starlight charger. The available catalysts can be controlled with item tags. The defaults are listed in addition to the tags.
 
-The tags are found in `data/silentgear/tags/items/starlight_charger_catalysts/`. Simply override the tag JSON's with a data pack if you want to change/add catalysts.
+The tags are found in `data/silentgear/tags/item/starlight_charger_catalysts/` (`tags/items` before MC 1.21). Simply override the tag JSON's with a data pack if you want to change/add catalysts.
 
 - `tier1.json` - blaze gold dust
 - `tier2.json` - azure silver dust
-- `tier3.json` - starmetal dust
+- `tier3.json` - starmetal dust (`#c:dusts/starmetal`). Silent Gear doesn't add starmetal itself, so tier 3 needs another mod that does, or a data pack that adds a catalyst
 
-Refer to the Minecraft wiki if you are not familiar with tags: https://minecraft.gamepedia.com/Tag
+Refer to the [Minecraft Wiki](https://minecraft.wiki/w/Tag) if you are not familiar with tags.
 
 ## Implementation Details
 
@@ -55,3 +55,15 @@ The pillar caps determine the maximum charge level that can be applied. You can 
 ![](https://imgur.com/mMpH9rp.png)
 
 ![](https://imgur.com/H0nzqm0.png)
+
+# Config options
+
+These are in the `starlight_charger` section of `silentgear-common.toml`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `charge_rate` | 100 | Energy gathered each tick while working |
+| `max_charge` | 1000000 | Maximum stored energy |
+| `work_time` | NIGHTTIME | When the charger gathers energy: `NIGHTTIME`, `DAYTIME` or `ANYTIME` |
+| `requires_view_of_sky` | true | Only work with a clear view of the sky |
+| `can_charge_parts` | false | Allow charging the materials inside a crafted part |
