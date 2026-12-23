@@ -1,6 +1,6 @@
-> **Not yet reviewed for Silent Gear 4.** Text last updated November 2020; some details may be out of date.
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Older trait pages are listed under [Older versions](#older-versions).
 
-Traits are unique abilities or properties of materials. Some will increase or decrease stats (often based on remaining durability), some give the user potion effects, and some change damage dealt to certain types of mobs. They can be attached to any material or part type, even upgrade parts.
+Traits are unique abilities or properties of materials. Some will increase or decrease [properties](Properties) (often based on remaining durability), some give the user potion effects, and some change damage dealt to certain types of mobs. They can be attached to any material or part type, even upgrade parts.
 
 **Some traits are not included on any materials by default**, and most materials do not reach the max level of any trait. It's up to pack makers to make use of these, should they choose to.
 
@@ -12,7 +12,7 @@ The [Trait List](Trait-List) lists every trait in Silent Gear 4, with what it do
 
 Some materials will have "conditions" attached to some of their traits. When viewing the material tooltip, an asterisk (*) will be shown after the trait name and level if it has conditions.
 
-Unfortunately there is no way currently to see the conditions in-game. But most often, trait conditions will check that a **certain number of or percentage of the materials have the trait**. Some traits will only appear on certain types of gear. When trying to obtain a conditional trait, be careful when mixing materials. Check the trait you want will be on the item before you finish crafting it!
+A material's property tooltip lists each trait's conditions under it, such as "Only on Tools" or "50% of material". The [Material Book](Material-Book) shows them too. Most often, trait conditions check that a **certain number of or percentage of the materials have the trait**. Some traits will only appear on certain types of gear. When trying to obtain a conditional trait, be careful when mixing materials. Check the trait you want will be on the item before you finish crafting it!
 
 ## For data pack makers
 
