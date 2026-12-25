@@ -44,6 +44,7 @@ import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.core.component.GearConstructionData;
 import net.silentchaos512.gear.crafting.recipe.GearPartSwapRecipe;
+import net.silentchaos512.gear.crafting.recipe.ShapedGearRecipe;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.api.util.PropertyKey;
@@ -94,6 +95,8 @@ import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurio;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -367,9 +370,114 @@ public final class SgGameTests {
     private static ItemStack arrowPart(GameTestHelper helper, PartType partType, DataResource<Material> material) {
         // Rods are only made for the tool gear type
         GearType gearType = partType == PartTypes.ROD.get() ? GearTypes.TOOL.get() : GearTypes.ARROW.get();
+        return craftingPart(helper, partType, gearType, material);
+    }
+
+    /**
+     * Upgrade parts (tips, coatings, grips, etc.) can be added to any gear crafting recipe, without the recipe listing
+     * them. One part covers a whole batch of arrows.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearCraftedWithUpgrades(GameTestHelper helper) {
+        ItemStack rod = craftingPart(helper, PartTypes.ROD.get(), GearTypes.TOOL.get(), Const.Materials.IRON);
+        ItemStack tip = craftingPart(helper, PartTypes.TIP.get(), GearTypes.TOOL.get(), Const.Materials.DIAMOND);
+        ItemStack coating = craftingPart(helper, PartTypes.COATING.get(), GearTypes.TOOL.get(), Const.Materials.NETHERITE);
+        ItemStack binding = craftingPart(helper, PartTypes.BINDING.get(), GearTypes.TOOL.get(), Const.Materials.STRING);
+        ItemStack grip = craftingPart(helper, PartTypes.GRIP.get(), GearTypes.TOOL.get(), Const.Materials.LEATHER);
+        ItemStack lining = craftingPart(helper, PartTypes.LINING.get(), GearTypes.ARMOR.get(), Const.Materials.WOOL);
+        ItemStack fletching = craftingPart(helper, PartTypes.FLETCHING.get(), GearTypes.ARROW.get(), Const.Materials.FEATHER);
+        ItemStack redCard = new ItemStack(CraftingItems.RED_CARD_UPGRADE);
+
+        // Arrows, from heads and with the blueprint
+        for (List<ItemStack> base : List.of(
+                List.of(craftingPart(helper, PartTypes.MAIN.get(), GearTypes.ARROW.get(), Const.Materials.DIAMOND), rod, fletching),
+                List.of(new ItemStack(GearItemSets.ARROW.blueprint()), new ItemStack(Items.DIAMOND), rod, fletching)
+        )) {
+            int plainCount = craftGear(helper, GearItemSets.ARROW.gearItem(), 3, base, List.of()).getCount();
+            for (List<ItemStack> upgrades : List.of(List.of(tip), List.of(coating), List.of(tip, coating))) {
+                int count = craftGear(helper, GearItemSets.ARROW.gearItem(), 3, base, upgrades).getCount();
+                if (count < plainCount) {
+                    throw new GameTestAssertException("Expected at least " + plainCount + " arrows with " + upgrades + ", but got " + count);
+                }
+            }
+        }
+
+        // Tools
+        ItemStack pickaxeHead = craftingPart(helper, PartTypes.MAIN.get(), GearTypes.PICKAXE.get(), Const.Materials.IRON);
+        craftGear(helper, GearItemSets.PICKAXE.gearItem(), 2, List.of(pickaxeHead, rod), List.of());
+        craftGear(helper, GearItemSets.PICKAXE.gearItem(), 2, List.of(pickaxeHead, rod), List.of(tip, binding, coating, grip, redCard));
+
+        // Armor, where one recipe lists the lining and the other does not
+        ItemStack plates = craftingPart(helper, PartTypes.MAIN.get(), GearTypes.CHESTPLATE.get(), Const.Materials.IRON);
+        craftGear(helper, GearItemSets.CHESTPLATE.gearItem(), 1, List.of(plates), List.of(lining, coating));
+
+        // Unsupported and duplicate upgrades are rejected
+        for (List<ItemStack> upgrades : List.of(List.of(lining), List.of(tip, tip), List.of(fletching))) {
+            List<ItemStack> grid = new ArrayList<>(List.of(pickaxeHead, rod));
+            grid.addAll(upgrades);
+            ItemStack result = craft(helper, grid);
+            if (!result.isEmpty()) {
+                throw new GameTestAssertException("A pickaxe should not be craftable with " + upgrades + ", but got " + result);
+            }
+        }
+
+        // Shaped recipes, only used by data packs
+        var shaped = new ShapedGearRecipe("", CraftingBookCategory.EQUIPMENT, ShapedRecipePattern.of(
+                Map.of('#', Ingredient.of(pickaxeHead.getItem()), '/', Ingredient.of(rod.getItem())), "#", "/"), new ItemStack(GearItemSets.PICKAXE.gearItem()), true);
+        for (List<ItemStack> grid : List.of(
+                List.of(pickaxeHead, ItemStack.EMPTY, rod, ItemStack.EMPTY),
+                List.of(pickaxeHead, tip, rod, coating)
+        )) {
+            CraftingInput input = CraftingInput.of(2, 2, grid);
+            int partCount = (int) grid.stream().filter(stack -> !stack.isEmpty()).count();
+            if (!shaped.matches(input, helper.getLevel())
+                    || GearData.getConstruction(shaped.assemble(input, helper.getLevel().registryAccess())).parts().size() != partCount) {
+                throw new GameTestAssertException("Shaped gear recipe should use all parts from " + grid);
+            }
+        }
+        CraftingInput wrongShape = CraftingInput.of(2, 2, List.of(rod, tip, pickaxeHead, ItemStack.EMPTY));
+        if (shaped.matches(wrongShape, helper.getLevel())) {
+            throw new GameTestAssertException("Shaped gear recipe should still check its pattern");
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack craftingPart(GameTestHelper helper, PartType partType, GearType gearType, DataResource<Material> material) {
         return partType.getCompoundPartItem(gearType)
-                .orElseThrow(() -> new GameTestAssertException("No part item for arrows"))
+                .orElseThrow(() -> new GameTestAssertException("No " + partType + " part item for " + gearType))
                 .create(MaterialInstance.of(material));
+    }
+
+    /**
+     * Crafts gear with the server's recipes, and checks that every upgrade ended up on it.
+     */
+    private static ItemStack craftGear(GameTestHelper helper, GearItem item, int basePartCount, List<ItemStack> base, List<ItemStack> upgrades) {
+        List<ItemStack> grid = new ArrayList<>(base);
+        grid.addAll(upgrades);
+        ItemStack result = craft(helper, grid);
+        if (!result.is(item.asItem())) {
+            throw new GameTestAssertException("Should craft " + item + " from " + grid + ", but got " + result);
+        }
+        var parts = GearData.getConstruction(result).parts();
+        if (parts.size() != basePartCount + upgrades.size()) {
+            throw new GameTestAssertException(item + " should have all parts from " + grid + ", but has " + parts);
+        }
+        for (ItemStack upgrade : upgrades) {
+            PartType type = Objects.requireNonNull(PartInstance.from(upgrade)).getType();
+            if (parts.getPartsOfType(type).size() != 1) {
+                throw new GameTestAssertException(item + " is missing an upgrade from " + grid);
+            }
+        }
+        return result;
+    }
+
+    private static ItemStack craft(GameTestHelper helper, List<ItemStack> items) {
+        List<ItemStack> grid = new ArrayList<>(items);
+        while (grid.size() < 9) grid.add(ItemStack.EMPTY);
+        CraftingInput input = CraftingInput.of(3, 3, grid);
+        return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(input, helper.getLevel().registryAccess()))
+                .orElse(ItemStack.EMPTY);
     }
 
     /**

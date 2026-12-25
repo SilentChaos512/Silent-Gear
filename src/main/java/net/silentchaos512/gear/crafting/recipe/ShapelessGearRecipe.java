@@ -47,7 +47,9 @@ public final class ShapelessGearRecipe extends ExtendedShapelessRecipe implement
 
     @Override
     public boolean matches(CraftingInput inv, Level worldIn) {
-        if (!super.matches(inv, worldIn)) return false;
+        // Upgrades are optional, so match the recipe without them
+        var baseInput = withoutExtraUpgrades(inv, getIngredients());
+        if (baseInput.isEmpty() || !super.matches(baseInput.get(), worldIn)) return false;
 
         GearType gearType = item.getGearType();
         Collection<PartInstance> parts = getParts(inv);

@@ -2,6 +2,7 @@ package net.silentchaos512.gear.crafting.recipe;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.material.Material;
@@ -50,6 +51,32 @@ interface IGearRecipe {
         }
 
         return parts;
+    }
+
+    /**
+     * Removes upgrade parts that the recipe does not list, so that any gear recipe can also take optional parts like tips
+     * and coatings. The removed parts are still picked up by {@link #getParts(CraftingInput)}.
+     *
+     * @return The crafting grid without the extra upgrades, or empty if the gear cannot take one of them
+     */
+    default Optional<CraftingInput> withoutExtraUpgrades(CraftingInput input, Collection<Ingredient> ingredients) {
+        ItemStack gear = new ItemStack(getOutputItem());
+        List<ItemStack> remaining = new ArrayList<>(input.items());
+        Map<PartType, Integer> typeCounts = new HashMap<>();
+
+        for (int i = 0; i < remaining.size(); ++i) {
+            ItemStack stack = remaining.get(i);
+            PartInstance part = PartInstance.from(stack);
+            if (part == null || !part.getType().isRemovable() || ingredients.stream().anyMatch(ingredient -> ingredient.test(stack))) {
+                continue;
+            }
+            if (!getOutputItem().supportsPart(gear, part) || typeCounts.merge(part.getType(), 1, Integer::sum) > part.getType().maxPerItem()) {
+                return Optional.empty();
+            }
+            remaining.set(i, ItemStack.EMPTY);
+        }
+
+        return Optional.of(typeCounts.isEmpty() ? input : CraftingInput.of(input.width(), input.height(), remaining));
     }
 
     static Optional<PartInstance> createToolHead(GearType gearType, List<MaterialInstance> materials) {

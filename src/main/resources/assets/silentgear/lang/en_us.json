@@ -692,6 +692,7 @@
   "jei.silentgear.materialType": "Material: %s",
   "jei.silentgear.material_category.not_separator": " except ",
   "jei.silentgear.mattock.desc": "The ultimate farming tool, capable of tilling and digging soil and chopping wood. A bit slower than a shovel or axe, but more durable. Should work in anything that requires a hoe.",
+  "jei.silentgear.optionalUpgrades": "+ Optional upgrade parts",
   "jei.silentgear.partType": "Part: %s",
   "jei.silentgear.paxel.desc": "An all-in-one tool that functions as a pickaxe, axe, and shovel. It has a small durability bonus, but a small penalty to harvest speed and enchantability.",
   "jei.silentgear.pickaxe.desc": "A standard pickaxe",
