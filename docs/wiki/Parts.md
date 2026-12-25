@@ -31,6 +31,8 @@ These parts are required for specific items, but are optional for others.
 
 These are parts that can be added to an existing gear item (one you have already crafted.) Simply craft the part, then craft it with the gear item by placing them together in a crafting grid. Note that coatings can also be applied in a vanilla smithing table without crafting the coating part first.
 
+In versions after 4.5.1 (MC 26.4) and 4.2.7 (MC 1.21.1), you can also add these parts while crafting the gear item. Just put them in the crafting grid with the other parts. For arrows, one upgrade part covers the whole batch, while upgrading finished arrows only affects one arrow at a time.
+
 The purpose of optional parts is to enhance gear items with stat bonuses and new traits.
 
 - **Binding**
@@ -59,7 +61,7 @@ The purpose of optional parts is to enhance gear items with stat bonuses and new
 
 ### Misc upgrades
 
-These upgrade items each add a special ability. Add one to a gear item in a crafting grid, like other upgrades. They can be removed with a [mod kit](Mod-Kit).
+These upgrade items each add a special ability. Add one to a gear item in a crafting grid, or while crafting the item, like other upgrades. They can be removed with a [mod kit](Mod-Kit).
 
 - **Magnetic Upgrade** - Adds the Magnetic trait (level 5), which pulls nearby items toward you.
 - **Red Card** - Lets tools and armor break permanently like vanilla items, instead of becoming a "broken" item that can be repaired. A red card can't be recovered by [salvaging](Salvager).
