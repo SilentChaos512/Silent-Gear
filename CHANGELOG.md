@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Arrows made from the same parts not stacking if the parts were in different crafting grid slots. Arrows crafted before this update may still not stack with new ones
 - Part duplication when swapping parts on arrows, or removing them with a mod kit. One set of parts makes a whole batch of arrows, but each arrow gave back a full part. Arrows no longer give parts back
+- The Indestructible trait (and vanilla's unbreakable component) fully repairing damaged gear. The gear now keeps the damage it had, and can still be repaired [#652]
+- Broken armor keeping its knockback resistance
+- Repairing gear with loose materials and no repair kit giving nothing when `repair_kits.efficiency.missing` is above zero in the config
+- The Kitty Vision trait's description mentioning helmets. Only jewelry settings have the trait [#480]
 
 ## [1.21.1-4.2.7] - 2026-12-16
 ### Changed

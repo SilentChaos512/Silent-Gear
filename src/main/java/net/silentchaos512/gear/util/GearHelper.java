@@ -344,7 +344,8 @@ public final class GearHelper {
 
     // Used by setDamage in gear items to prevent other mods from breaking them
     public static int calcDamageClamped(ItemStack stack, int damage) {
-        if (isUnbreakable(stack)) return 0;
+        // Unbreakable gear keeps the damage it already has, but can still be repaired (#652)
+        if (isUnbreakable(stack)) return Math.clamp(damage, 0, stack.getDamageValue());
 
         if (!canBreakPermanently(stack)) {
             // Stop at the broken state (one durability left). Vanilla destroys items whose damage reaches max damage.

@@ -1046,7 +1046,7 @@
   "trait.silentgear.jagged": "ギザギザ",
   "trait.silentgear.jagged.desc": "アイテムがダメージを受けると、攻撃ダメージが増加するか、範囲ダメージが減少する",
   "trait.silentgear.kitty_vision": "キティビジョン",
-  "trait.silentgear.kitty_vision.desc": "ヘルメットかキュリオスにある場合に暗視を付与する",
+  "trait.silentgear.kitty_vision.desc": "キュリオスにある場合に暗視を付与する",
   "trait.silentgear.light": "ライト",
   "trait.silentgear.light.desc": "防具は移動速度を増加させる",
   "trait.silentgear.lucky": "幸運",

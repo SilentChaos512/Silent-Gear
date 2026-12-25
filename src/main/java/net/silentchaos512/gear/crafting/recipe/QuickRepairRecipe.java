@@ -30,7 +30,8 @@ public class QuickRepairRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingInput inv, Level worldIn) {
-        // Need 1 gear, 1 repair kit, and optional materials
+        // Need 1 gear, 1 repair kit, and optional materials. If the config allows repairs without a kit, then the kit is
+        // optional, but at least one material is needed.
         ItemStack gear = ItemStack.EMPTY;
         boolean foundKit = false;
         float repairKitEfficiency = Config.Common.missingRepairKitEfficiency.get().floatValue();
@@ -60,6 +61,7 @@ public class QuickRepairRecipe extends CustomRecipe {
         }
 
         if (gear.isEmpty() || repairKitEfficiency < 0.1E-9) return false;
+        if (!foundKit && materials.isEmpty()) return false;
 
         for (ItemStack stack : materials) {
             if (!SgRecipes.isRepairMaterial(gear, stack)) {
@@ -85,7 +87,11 @@ public class QuickRepairRecipe extends CustomRecipe {
         ItemStack repairKit = list.uniqueOfType(RepairKitItem.class);
         Collection<ItemStack> mats = list.allMatches(mat -> SgRecipes.isRepairMaterial(gear, mat));
 
-        if (gear.isEmpty() || repairKit.isEmpty()) {
+        if (gear.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        // Repair kits are optional if the config gives loose materials an efficiency of their own
+        if (repairKit.isEmpty() && (mats.isEmpty() || getKitEfficiency(repairKit) <= 0f)) {
             return ItemStack.EMPTY;
         }
 

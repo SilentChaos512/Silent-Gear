@@ -106,7 +106,7 @@ public class GearArmorItem extends ArmorItem implements GearArmor {
             builder.add(Attributes.ARMOR, new AttributeModifier(resourcelocation, getArmorProtection(stack), AttributeModifier.Operation.ADD_VALUE), equipmentSlotGroup);
             builder.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(resourcelocation, getArmorToughness(stack), AttributeModifier.Operation.ADD_VALUE), equipmentSlotGroup);
             float knockbackResistance = GearData.getProperties(stack).getNumber(GearProperties.KNOCKBACK_RESISTANCE) / 10f;
-            if (knockbackResistance > 0) {
+            if (knockbackResistance > 0 && !GearHelper.isBroken(stack)) {
                 builder.add(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(resourcelocation, knockbackResistance, AttributeModifier.Operation.ADD_VALUE), equipmentSlotGroup);
             }
             GearHelper.addAttributeModifiers(stack, builder, false);

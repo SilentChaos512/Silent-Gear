@@ -69,6 +69,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.silentchaos512.gear.gear.trait.TraitManager;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.Mth;
+import net.silentchaos512.gear.crafting.recipe.QuickRepairRecipe;
+import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -136,6 +139,105 @@ public final class SgGameTests {
         if (!GameTestHooks.isGametestEnabled()) return;
 
         modEventBus.addListener(RegisterGameTestsEvent.class, event -> event.register(SgGameTests.class));
+    }
+
+    /**
+     * #652: indestructible gear must keep the damage it had when it got the trait. Setting its damage used to repair it
+     * fully. It must take no more damage, but can still be repaired.
+     */
+    @GameTest(template = EMPTY)
+    public static void indestructibleGearKeepsItsDamage(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.PICKAXE.gearItem(), GearItemSets.HELMET.gearItem(), GearItemSets.SHIELD.gearItem())) {
+            ItemStack gear = createGear(item);
+            gear.setDamageValue(20);
+            gear.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+            String name = BuiltInRegistries.ITEM.getKey(gear.getItem()).getPath();
+
+            gear.setDamageValue(21);
+            if (gear.getDamageValue() != 20) {
+                failures.add(name + " should stay at 20 damage when damaged, but has " + gear.getDamageValue());
+            }
+            gear.setDamageValue(5);
+            if (gear.getDamageValue() != 5) {
+                failures.add(name + " should be repaired to 5 damage, but has " + gear.getDamageValue());
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Broken armor must give no protection, including knockback resistance, and get it back when repaired.
+     */
+    @GameTest(template = EMPTY)
+    public static void brokenArmorGivesNoProtection(GameTestHelper helper) {
+        GearItem item = GearItemSets.CHESTPLATE.gearItem();
+        ItemStack chestplate = createGear(item);
+        // A netherite coating gives knockback resistance, which iron does not have
+        var coatingItem = PartTypes.COATING.get().getCompoundPartItem(item.getGearType())
+                .orElseThrow(() -> new GameTestAssertException("No coating part item for chestplates"));
+        GearData.addOrReplacePart(chestplate, Objects.requireNonNull(PartInstance.from(coatingItem.create(MaterialInstance.of(Const.Materials.NETHERITE)))));
+        GearData.recalculateGearData(chestplate, null);
+        double fullArmor = chestplate.getAttributeModifiers().compute(0.0, EquipmentSlot.CHEST);
+        if (chestplate.getAttributeModifiers().modifiers().stream().noneMatch(entry -> entry.attribute().equals(Attributes.KNOCKBACK_RESISTANCE)) || fullArmor <= 0) {
+            throw new GameTestAssertException("New chestplate should have armor and knockback resistance");
+        }
+
+        chestplate.setDamageValue(chestplate.getMaxDamage());
+        double brokenArmor = chestplate.getAttributeModifiers().compute(0.0, EquipmentSlot.CHEST);
+        if (!GearHelper.isBroken(chestplate) || brokenArmor != 0) {
+            throw new GameTestAssertException("Broken chestplate should give no protection, but its modifiers add up to "
+                    + brokenArmor + " (broken: " + GearHelper.isBroken(chestplate) + ")");
+        }
+
+        chestplate.setDamageValue(0);
+        double repairedArmor = chestplate.getAttributeModifiers().compute(0.0, EquipmentSlot.CHEST);
+        if (repairedArmor != fullArmor) {
+            throw new GameTestAssertException("Repaired chestplate should have modifiers of " + fullArmor + " again, but has " + repairedArmor);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * When the config allows repairs without a repair kit, the recipe must give the repaired gear. It used to match, but
+     * give nothing. Gear alone in the grid is not a repair.
+     */
+    @GameTest(template = EMPTY)
+    public static void repairsWithoutKitFollowConfig(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        int damage = pickaxe.getMaxDamage() - 10;
+        pickaxe.setDamageValue(damage);
+        CraftingInput withMaterial = CraftingInput.of(2, 1, List.of(pickaxe, new ItemStack(Items.IRON_INGOT)));
+        CraftingInput gearOnly = CraftingInput.of(1, 1, List.of(pickaxe));
+        var recipe = new QuickRepairRecipe(CraftingBookCategory.MISC);
+        var registries = helper.getLevel().registryAccess();
+
+        double oldConfig = Config.Common.missingRepairKitEfficiency.get();
+        try {
+            Config.Common.missingRepairKitEfficiency.set(0.0);
+            if (recipe.matches(withMaterial, helper.getLevel()) || !recipe.assemble(withMaterial, registries).isEmpty()) {
+                throw new GameTestAssertException("Repairs should need a repair kit when the efficiency without one is zero");
+            }
+
+            Config.Common.missingRepairKitEfficiency.set(0.5);
+            if (!recipe.matches(withMaterial, helper.getLevel())) {
+                throw new GameTestAssertException("Pickaxe and iron ingot should match when repair kits are optional");
+            }
+            ItemStack result = recipe.assemble(withMaterial, registries);
+            if (!result.is(pickaxe.getItem()) || result.getDamageValue() >= damage) {
+                throw new GameTestAssertException("Repairing without a kit should give a pickaxe with less than " + damage
+                        + " damage, but gave " + result + " with " + result.getDamageValue());
+            }
+            if (recipe.matches(gearOnly, helper.getLevel())) {
+                throw new GameTestAssertException("A pickaxe alone should not match the repair recipe");
+            }
+        } finally {
+            Config.Common.missingRepairKitEfficiency.set(oldConfig);
+        }
+        helper.succeed();
     }
 
     /**
