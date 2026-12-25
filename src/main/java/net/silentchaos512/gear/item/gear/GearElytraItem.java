@@ -75,7 +75,7 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
     @Override
     public void buildAttributes(ItemStack gear, ItemAttributeModifiers.Builder builder) {
         float armor = GearData.getProperties(gear).getNumber(GearProperties.ARMOR);
-        if (armor > 0) {
+        if (armor > 0 && !GearHelper.isBroken(gear)) {
             var armorType = ArmorType.CHESTPLATE;
             var equipmentSlotGroup = EquipmentSlotGroup.bySlot(armorType.getSlot());
             var id = Identifier.withDefaultNamespace("armor." + armorType.getName());

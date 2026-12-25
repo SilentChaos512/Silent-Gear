@@ -488,7 +488,7 @@ Each trait has any number of effects. These are the effect types:
     - Ranged Damage: -0.1667 * level * damage * value
 
 ### [Kitty Vision](https://github.com/SilentChaos512/Silent-Gear/blob/master/src/generated/resources/data/silentgear/silentgear_traits/kitty_vision.json)
-- Gives night vision on helmets and curios
+- Gives night vision on curios
 - Found On:
   - Materials: **Dimerald** _(Jewelry Setting)_
 - Conditions: (Only on Helmet OR Only on Curio)

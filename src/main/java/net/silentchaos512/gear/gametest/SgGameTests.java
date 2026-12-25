@@ -32,6 +32,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.util.Mth;
+import net.silentchaos512.gear.crafting.recipe.QuickRepairRecipe;
+import net.minecraft.util.Unit;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -208,6 +210,9 @@ public final class SgGameTests {
     private static final String ROAD_MAKER_SKIPS_COVERED_GRASS = "road_maker_skips_covered_grass";
     private static final String ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER = "item_lookup_matches_testing_each_in_order";
     private static final String ITEM_LOOKUP_SEES_RELOADED_MATERIALS = "item_lookup_sees_reloaded_materials";
+    private static final String INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE = "indestructible_gear_keeps_its_damage";
+    private static final String BROKEN_ARMOR_GIVES_NO_PROTECTION = "broken_armor_gives_no_protection";
+    private static final String REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG = "repairs_without_kit_follow_config";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -259,6 +264,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ROAD_MAKER_SKIPS_COVERED_GRASS, () -> SgGameTests::roadMakerSkipsCoveredGrass);
         TEST_FUNCTIONS.register(ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER, () -> SgGameTests::itemLookupMatchesTestingEachInOrder);
         TEST_FUNCTIONS.register(ITEM_LOOKUP_SEES_RELOADED_MATERIALS, () -> SgGameTests::itemLookupSeesReloadedMaterials);
+        TEST_FUNCTIONS.register(INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE, () -> SgGameTests::indestructibleGearKeepsItsDamage);
+        TEST_FUNCTIONS.register(BROKEN_ARMOR_GIVES_NO_PROTECTION, () -> SgGameTests::brokenArmorGivesNoProtection);
+        TEST_FUNCTIONS.register(REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG, () -> SgGameTests::repairsWithoutKitFollowConfig);
     }
 
     private SgGameTests() {}
@@ -324,6 +332,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ROAD_MAKER_SKIPS_COVERED_GRASS);
         registerFunctionTest(event, environment, ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER);
         registerFunctionTest(event, environment, ITEM_LOOKUP_SEES_RELOADED_MATERIALS);
+        registerFunctionTest(event, environment, INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE);
+        registerFunctionTest(event, environment, BROKEN_ARMOR_GIVES_NO_PROTECTION);
+        registerFunctionTest(event, environment, REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -415,6 +426,95 @@ public final class SgGameTests {
         if (!GearHelper.isBroken(sword) || brokenDamage > 2.0 || brokenDamage >= fullDamage) {
             throw helper.assertionException("Broken iron sword should do about 2 attack damage, but does %s (%s when not broken, broken: %s)",
                     brokenDamage, fullDamage, GearHelper.isBroken(sword));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #652: indestructible gear must keep the damage it had when it got the trait. Setting its damage used to repair it
+     * fully. It must take no more damage, but can still be repaired.
+     */
+    private static void indestructibleGearKeepsItsDamage(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (GearItem item : List.of(GearItemSets.PICKAXE.gearItem(), GearItemSets.HELMET.gearItem(), GearItemSets.SHIELD.gearItem())) {
+            ItemStack gear = createGear(helper, item);
+            gear.setDamageValue(20);
+            gear.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+            String name = BuiltInRegistries.ITEM.getKey(gear.getItem()).getPath();
+
+            gear.setDamageValue(21);
+            if (gear.getDamageValue() != 20) {
+                failures.add(name + " should stay at 20 damage when damaged, but has " + gear.getDamageValue());
+            }
+            gear.setDamageValue(5);
+            if (gear.getDamageValue() != 5) {
+                failures.add(name + " should be repaired to 5 damage, but has " + gear.getDamageValue());
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Broken armor must give no protection, and get it back when repaired.
+     */
+    private static void brokenArmorGivesNoProtection(GameTestHelper helper) {
+        ItemStack chestplate = createGear(helper, GearItemSets.CHESTPLATE.gearItem());
+        double fullArmor = chestplate.getAttributeModifiers().compute(Attributes.ARMOR, 0.0, EquipmentSlot.CHEST);
+        if (fullArmor <= 0) {
+            throw helper.assertionException("New iron chestplate should have armor, but has %s", fullArmor);
+        }
+
+        chestplate.setDamageValue(chestplate.getMaxDamage());
+        double brokenArmor = chestplate.getAttributeModifiers().compute(Attributes.ARMOR, 0.0, EquipmentSlot.CHEST);
+        if (!GearHelper.isBroken(chestplate) || brokenArmor != 0) {
+            throw helper.assertionException("Broken iron chestplate should have no armor, but has %s (broken: %s)",
+                    brokenArmor, GearHelper.isBroken(chestplate));
+        }
+
+        chestplate.setDamageValue(0);
+        double repairedArmor = chestplate.getAttributeModifiers().compute(Attributes.ARMOR, 0.0, EquipmentSlot.CHEST);
+        if (repairedArmor != fullArmor) {
+            throw helper.assertionException("Repaired iron chestplate should have %s armor again, but has %s", fullArmor, repairedArmor);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * When the config allows repairs without a repair kit, the recipe must give the repaired gear. It used to match, but
+     * give nothing. Gear alone in the grid is not a repair.
+     */
+    private static void repairsWithoutKitFollowConfig(GameTestHelper helper) {
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        int damage = pickaxe.getMaxDamage() - 10;
+        pickaxe.setDamageValue(damage);
+        CraftingInput withMaterial = CraftingInput.of(2, 1, List.of(pickaxe, new ItemStack(Items.IRON_INGOT)));
+        CraftingInput gearOnly = CraftingInput.of(1, 1, List.of(pickaxe));
+
+        double oldConfig = Config.Common.missingRepairKitEfficiency.get();
+        try {
+            Config.Common.missingRepairKitEfficiency.set(0.0);
+            if (QuickRepairRecipe.INSTANCE.matches(withMaterial, helper.getLevel())
+                    || !QuickRepairRecipe.INSTANCE.assemble(withMaterial).isEmpty()) {
+                throw helper.assertionException("Repairs should need a repair kit when the efficiency without one is zero");
+            }
+
+            Config.Common.missingRepairKitEfficiency.set(0.5);
+            if (!QuickRepairRecipe.INSTANCE.matches(withMaterial, helper.getLevel())) {
+                throw helper.assertionException("Pickaxe and iron ingot should match when repair kits are optional");
+            }
+            ItemStack result = QuickRepairRecipe.INSTANCE.assemble(withMaterial);
+            if (!result.is(pickaxe.getItem()) || result.getDamageValue() >= damage) {
+                throw helper.assertionException("Repairing without a kit should give a pickaxe with less than %s damage, but gave %s with %s",
+                        damage, result, result.getDamageValue());
+            }
+            if (QuickRepairRecipe.INSTANCE.matches(gearOnly, helper.getLevel())) {
+                throw helper.assertionException("A pickaxe alone should not match the repair recipe");
+            }
+        } finally {
+            Config.Common.missingRepairKitEfficiency.set(oldConfig);
         }
         helper.succeed();
     }
