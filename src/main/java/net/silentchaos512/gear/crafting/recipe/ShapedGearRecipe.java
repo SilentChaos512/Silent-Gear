@@ -4,6 +4,7 @@ import com.google.gson.JsonParseException;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.Level;
@@ -16,8 +17,8 @@ import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.crafting.recipe.ExtendedShapedRecipe;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGearRecipe {
     private final GearItem item;
@@ -33,14 +34,14 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
 
         this.exampleOutput = Lazy.of(() -> {
             // Create an example item, so we're not just showing a broken item
-            var ingredients = this.pattern.ingredients().stream()
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .collect(Collectors.toList());
-            ItemStack exampleItem = item.construct(GearHelper.getExamplePartsFromRecipe(this.item.getGearType(), ingredients));
+            ItemStack exampleItem = item.construct(GearHelper.getExamplePartsFromRecipe(this.item.getGearType(), getPresentIngredients()));
             GearData.setExampleTag(exampleItem, true);
             return exampleItem;
         });
+    }
+
+    private List<Ingredient> getPresentIngredients() {
+        return this.pattern.ingredients().stream().flatMap(Optional::stream).toList();
     }
 
     @Override
@@ -50,7 +51,9 @@ public final class ShapedGearRecipe extends ExtendedShapedRecipe implements IGea
 
     @Override
     public boolean matches(CraftingInput input, Level worldIn) {
-        if (!super.matches(input, worldIn)) return false;
+        // Upgrades are optional, so match the recipe without them
+        var baseInput = withoutExtraUpgrades(input, getPresentIngredients());
+        if (baseInput.isEmpty() || !super.matches(baseInput.get(), worldIn)) return false;
 
         GearType gearType = item.getGearType();
         for (PartInstance part : getParts(input)) {

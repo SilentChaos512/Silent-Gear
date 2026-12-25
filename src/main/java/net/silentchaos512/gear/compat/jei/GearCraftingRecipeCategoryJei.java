@@ -18,6 +18,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.crafting.ingredient.IGearIngredient;
+import net.silentchaos512.gear.crafting.recipe.ShapedGearRecipe;
+import net.silentchaos512.gear.crafting.recipe.ShapelessGearRecipe;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.util.TextUtil;
 import net.silentchaos512.lib.crafting.recipe.CraftingRecipeExtension;
@@ -105,6 +107,10 @@ public class GearCraftingRecipeCategoryJei implements IRecipeCategory<CraftingRe
         Matrix3x2fStack matrix = guiGraphics.pose();
         matrix.pushMatrix();
         float scale = lines.size() > 5 ? 0.75f : 1f;
+        if (recipe instanceof ShapelessGearRecipe || recipe instanceof ShapedGearRecipe) {
+            // Added after choosing the scale, there is always room for one more line
+            lines.add(TextUtil.translate("jei", "optionalUpgrades"));
+        }
         matrix.scale(scale, scale, matrix);
 
         Font font = Minecraft.getInstance().font;

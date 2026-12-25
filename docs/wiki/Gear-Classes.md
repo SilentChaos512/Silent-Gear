@@ -4,6 +4,8 @@
 
 Most tools require only a **tool head** and a **tool rod** to function, but support many upgrade parts like tip upgrades, bindings, and grips, among others.
 
+In versions after 4.5.1 (MC 26.4) and 4.2.7 (MC 1.21.1), upgrade parts can be added while crafting any gear item they work on. Just put them in the crafting grid with the other parts. Before that, only linings and settings could be added this way; the rest had to go on finished items.
+
 - **Axe** - Works just like vanilla axes. Can chop wood strip bark. Should be compatible with most other mods.
 - **Excavator** - A shovel which mines a 3x3 block area. Can make paths in a 3x3 with the Road Maker upgrade/trait.
 - **Hammer** - Mines most of what a pickaxe can in a 3x3 block area. Some blocks in the 3x3 area may be skipped depending on what block is targeted (center block) and the config settings. For example, ores may only be mined if an ore is targeted.
@@ -40,6 +42,7 @@ Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a 
 
 - **Arrow** - Works with bows and crossbows. ([Issue #270](https://github.com/SilentChaos512/Silent-Gear/issues/270), where vanilla crossbows destroyed Silent Gear arrows, is closed.)
   - Crafting requires an **arrow head** (the "main part" or "head" of the arrows), a **tool rod**, and a **fletching part**.
+  - Upgrades added while crafting cover the whole batch. Upgrading finished arrows only affects one arrow at a time.
 
 # Other Tools
 
