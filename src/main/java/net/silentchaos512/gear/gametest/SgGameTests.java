@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.gear.crafting.recipe.modkit.ModKitRemovePartRecipe;
 import net.silentchaos512.gear.api.item.GearType;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -158,6 +159,7 @@ public final class SgGameTests {
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
     private static final String ARROWS_STACK_REGARDLESS_OF_PART_ORDER = "arrows_stack_regardless_of_part_order";
+    private static final String ARROWS_DO_NOT_RETURN_PARTS = "arrows_do_not_return_parts";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
     private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
@@ -207,6 +209,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
         TEST_FUNCTIONS.register(ARROWS_STACK_REGARDLESS_OF_PART_ORDER, () -> SgGameTests::arrowsStackRegardlessOfPartOrder);
+        TEST_FUNCTIONS.register(ARROWS_DO_NOT_RETURN_PARTS, () -> SgGameTests::arrowsDoNotReturnParts);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
         TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
@@ -270,6 +273,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
         registerFunctionTest(event, environment, ARROWS_STACK_REGARDLESS_OF_PART_ORDER);
+        registerFunctionTest(event, environment, ARROWS_DO_NOT_RETURN_PARTS);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
         registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
@@ -442,6 +446,63 @@ public final class SgGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * One set of parts makes a whole batch of arrows, so swapping or removing a part must not give a full part back for
+     * each arrow. Other gear still gives its old parts back.
+     */
+    private static void arrowsDoNotReturnParts(GameTestHelper helper) {
+        ItemStack arrows = createGear(helper, GearItemSets.ARROW.gearItem());
+        for (ItemStack newPart : List.of(
+                arrowPart(helper, PartTypes.MAIN.get(), Const.Materials.DIAMOND),
+                arrowPart(helper, PartTypes.ROD.get(), Const.Materials.IRON),
+                arrowPart(helper, PartTypes.FLETCHING.get(), Const.Materials.FEATHER)
+        )) {
+            if (partSwapReturnsPart(helper, arrows, newPart)) {
+                throw helper.assertionException("Swapping a part of an arrow should not return the old part: " + newPart);
+            }
+        }
+        ItemStack pickaxe = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        if (!partSwapReturnsPart(helper, pickaxe, arrowPart(helper, PartTypes.ROD.get(), Const.Materials.IRON))) {
+            throw helper.assertionException("Swapping the rod of a pickaxe should return the old rod");
+        }
+
+        ItemStack tip = arrowPart(helper, PartTypes.TIP.get(), Const.Materials.DIAMOND);
+        if (modKitReturnsTip(helper, arrows, tip)) {
+            throw helper.assertionException("Removing the tip of an arrow should not return the tip");
+        }
+        if (!modKitReturnsTip(helper, pickaxe, tip)) {
+            throw helper.assertionException("Removing the tip of a pickaxe should return the tip");
+        }
+        helper.succeed();
+    }
+
+    private static boolean partSwapReturnsPart(GameTestHelper helper, ItemStack gear, ItemStack newPart) {
+        CraftingInput input = CraftingInput.of(2, 1, List.of(gear.copy(), newPart));
+        var recipe = GearPartSwapRecipe.INSTANCE;
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw helper.assertionException("Part swap recipe should match " + gear + " and " + newPart);
+        }
+        return recipe.getRemainingItems(input).stream().anyMatch(stack -> !stack.isEmpty());
+    }
+
+    private static boolean modKitReturnsTip(GameTestHelper helper, ItemStack gear, ItemStack tip) {
+        ItemStack tipped = gear.copy();
+        GearData.addPart(tipped, Objects.requireNonNull(PartInstance.from(tip)));
+        ItemStack modKit = SgItems.MOD_KIT.toStack();
+        modKit.set(SgDataComponents.PART_TYPE, PartTypes.TIP.get());
+
+        CraftingInput input = CraftingInput.of(2, 1, List.of(tipped, modKit));
+        var recipe = ModKitRemovePartRecipe.INSTANCE;
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw helper.assertionException("Mod kit should be able to remove the tip of " + gear);
+        }
+        var remaining = recipe.getRemainingItems(input);
+        if (remaining.stream().noneMatch(stack -> stack.is(SgItems.MOD_KIT.get()))) {
+            throw helper.assertionException("The mod kit should not be used up");
+        }
+        return remaining.stream().anyMatch(stack -> stack.is(tip.getItem()));
     }
 
     private static ItemStack arrowPart(GameTestHelper helper, PartType partType, DataResource<Material> material) {

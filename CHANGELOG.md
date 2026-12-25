@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - Arrows made from the same parts not stacking if the parts were in different crafting grid slots. Arrows crafted before this update may still not stack with new ones
+- Part duplication when swapping parts on arrows, or removing them with a mod kit. One set of parts makes a whole batch of arrows, but each arrow gave back a full part. Arrows no longer give parts back
 
 ## [26.4-4.5.1] - 2026-12-16
 ### Changed

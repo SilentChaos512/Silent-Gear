@@ -96,6 +96,8 @@ public class GearPartSwapRecipe extends CustomRecipe {
         ItemStack gear = StackList.from(inv).uniqueMatch(s -> s.getItem() instanceof GearItem);
         PartList oldParts = GearData.getConstruction(gear).parts();
         Map<PartType, Integer> removedCount = new HashMap<>();
+        // One set of parts makes a whole batch of arrows, so returning a part for each arrow would duplicate parts
+        boolean returnOldParts = gear.getMaxStackSize() == 1 && !Config.Common.destroySwappedParts.get();
 
         for (int i = 0; i < list.size(); ++i) {
             ItemStack stack = inv.getItem(i);
@@ -104,7 +106,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
                 list.set(i, ItemStack.EMPTY);
             } else {
                 PartInstance newPart = PartInstance.from(stack);
-                if (newPart != null && !Config.Common.destroySwappedParts.get()) {
+                if (newPart != null && returnOldParts) {
                     PartType type = newPart.getType();
                     List<PartInstance> partsOfType = oldParts.getPartsOfType(type);
 
