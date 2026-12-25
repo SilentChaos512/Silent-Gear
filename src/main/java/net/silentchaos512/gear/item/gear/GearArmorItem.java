@@ -84,6 +84,12 @@ public class GearArmorItem extends BasicGearItem implements GearArmor {
 
     @Override
     public void buildAttributes(ItemStack gear, ItemAttributeModifiers.Builder builder) {
+        if (GearHelper.isBroken(gear)) {
+            // Broken armor gives no protection
+            super.buildAttributes(gear, builder);
+            return;
+        }
+
         var properties = GearData.getProperties(gear);
         float armor = properties.getNumber(GearProperties.ARMOR);
         float toughness = properties.getNumber(GearProperties.ARMOR_TOUGHNESS);

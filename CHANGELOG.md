@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Part duplication when swapping parts on arrows, or removing them with a mod kit. One set of parts makes a whole batch of arrows, but each arrow gave back a full part. Arrows no longer give parts back
 - Crash when hovering over a blueprint or custom alloy in a JEI recipe
 - A ghost repair kit staying on the cursor after moving a kit holding more than one material, on dedicated servers [#1033] (thanks ForAnything47)
+- The Indestructible trait (and vanilla's unbreakable component) fully repairing damaged gear. The gear now keeps the damage it had, and can still be repaired [#652]
+- Broken armor and elytra keeping their armor, toughness, knockback resistance, and magic armor
+- Repairing gear with loose materials and no repair kit giving nothing when `repair_kits.efficiency.missing` is above zero in the config
+- The Kitty Vision trait's description mentioning helmets. Only jewelry settings have the trait [#480]
 
 ## [26.4-4.5.1] - 2026-12-16
 ### Changed
