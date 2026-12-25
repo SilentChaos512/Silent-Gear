@@ -165,6 +165,7 @@ public final class SgGameTests {
     private static final String ARROWS_STACK_REGARDLESS_OF_PART_ORDER = "arrows_stack_regardless_of_part_order";
     private static final String ARROWS_DO_NOT_RETURN_PARTS = "arrows_do_not_return_parts";
     private static final String GEAR_CRAFTED_WITH_UPGRADES = "gear_crafted_with_upgrades";
+    private static final String INGREDIENT_ITEMS_HAVE_KEYS = "ingredient_items_have_keys";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
     private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
@@ -216,6 +217,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ARROWS_STACK_REGARDLESS_OF_PART_ORDER, () -> SgGameTests::arrowsStackRegardlessOfPartOrder);
         TEST_FUNCTIONS.register(ARROWS_DO_NOT_RETURN_PARTS, () -> SgGameTests::arrowsDoNotReturnParts);
         TEST_FUNCTIONS.register(GEAR_CRAFTED_WITH_UPGRADES, () -> SgGameTests::gearCraftedWithUpgrades);
+        TEST_FUNCTIONS.register(INGREDIENT_ITEMS_HAVE_KEYS, () -> SgGameTests::ingredientItemsHaveKeys);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
         TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
@@ -281,6 +283,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ARROWS_STACK_REGARDLESS_OF_PART_ORDER);
         registerFunctionTest(event, environment, ARROWS_DO_NOT_RETURN_PARTS);
         registerFunctionTest(event, environment, GEAR_CRAFTED_WITH_UPGRADES);
+        registerFunctionTest(event, environment, INGREDIENT_ITEMS_HAVE_KEYS);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
         registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
@@ -516,6 +519,26 @@ public final class SgGameTests {
         // Rods are only made for the tool gear type
         GearType gearType = partType == PartTypes.ROD.get() ? GearTypes.TOOL.get() : GearTypes.ARROW.get();
         return craftingPart(helper, partType, gearType, material);
+    }
+
+    /**
+     * Ingredients must list registered item holders. Recipe viewers make stacks from them, and looking up the mod that
+     * added a stack with a direct holder crashes the game.
+     */
+    private static void ingredientItemsHaveKeys(GameTestHelper helper) {
+        Set<String> failures = new TreeSet<>();
+        for (RecipeHolder<?> recipe : helper.getLevel().getServer().getRecipeManager().getRecipes()) {
+            for (Ingredient ingredient : recipe.value().placementInfo().ingredients()) {
+                if (ingredient.items().anyMatch(item -> item.unwrapKey().isEmpty())) {
+                    var custom = ingredient.getCustomIngredient();
+                    failures.add(custom != null ? custom.getClass().getSimpleName() : recipe.id().toString());
+                }
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException("Ingredients list items without registry keys: " + failures);
+        }
+        helper.succeed();
     }
 
     /**

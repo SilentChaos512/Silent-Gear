@@ -58,7 +58,7 @@ public final class GearTypeIngredient implements ICustomIngredient {
     public Stream<Holder<Item>> items() {
         return BuiltInRegistries.ITEM.stream()
                 .filter(item -> item instanceof GearItem gearItem && gearItem.getGearType().equals(this.type))
-                .map(Holder::direct);
+                .map(Item::builtInRegistryHolder);
     }
 
     @Override

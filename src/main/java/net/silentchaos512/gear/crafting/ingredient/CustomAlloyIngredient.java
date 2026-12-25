@@ -78,7 +78,7 @@ public class CustomAlloyIngredient implements ICustomIngredient {
 
     @Override
     public Stream<Holder<Item>> items() {
-        return Stream.of(Holder.direct(this.item));
+        return Stream.of(this.item.builtInRegistryHolder());
     }
 
     @Override

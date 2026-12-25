@@ -64,7 +64,7 @@ public final class BlueprintIngredient implements ICustomIngredient, IGearIngred
     public Stream<Holder<Item>> items() {
         return BuiltInRegistries.ITEM.stream()
                 .filter(item -> testBlueprint(new ItemStack(item)))
-                .map(Holder::direct);
+                .map(Item::builtInRegistryHolder);
     }
 
     private boolean testBlueprint(ItemStack stack) {
