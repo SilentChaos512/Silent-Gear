@@ -33,7 +33,7 @@ IDs are in the `silentgear` namespace. "Grades" and "Synergy" say whether those 
 | Armor Durability | `armor_durability` | Yes | Yes | Durability multiplier for armor. Each armor piece multiplies it by its own base value, as in vanilla (iron is 15, diamond 33) |
 | Repair Efficiency | `repair_efficiency` | No | No | Multiplier for durability restored when the gear is repaired. Defaults to 100%. See [Repairing Gear](Repairing-Gear) |
 | Repair Bonus | `repair_value` | No | No | Multiplier for how much durability a material restores when used for repairs. Defaults to 100% |
-| Enchantment Value | `enchantment_value` | Yes | Yes | Enchantability in an enchanting table, as in vanilla. Hidden if enchanting is turned off in the config |
+| Enchantment Value | `enchantment_value` | Yes | Yes | How well the item enchants in an enchanting table, as in vanilla. Formerly called enchantability. Hidden if enchanting is turned off in the config |
 | Charging Value | `charging_value` | No | No | How strongly a material responds to [starcharging](Starlight-Charger). Main parts only |
 | Rarity | `rarity` | No | No | Affects [synergy](Synergy) (materials with similar rarity mix better) and the color of the item's name |
 

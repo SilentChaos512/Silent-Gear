@@ -8,9 +8,9 @@ The starlight charger can enhance materials substantially by applying the Star C
 
 The starlight charger gains energy during the nighttime, but only when exposed to the sky. The stored charge is used when charging a material. The amount of charge used depends on the charge tier (determined by the catalyst and pillar caps) and the tier of the material.
 
-## Chargeability
+## Charging Value
 
-Chargeability ("charge-ability", like enchantability; the `charging_value` [property](Properties)) is a gear property that determines how well a material **responds to starcharging**. How exactly this affects different properties varies, but most multiply the starcharged level by chargeability and do something with that. Some properties will ignore chargeability. Some properties (like durability and armor durability) have exponential increases.
+Charging value (the `charging_value` [property](Properties)) determines how well a material **responds to starcharging**, much like enchantment value does for enchanting. Older versions called it "chargeability". How exactly this affects different properties varies, but most multiply the starcharged level by charging value and do something with that. Some properties will ignore charging value. Some properties (like durability and armor durability) have exponential increases.
 
 ## Catalysts
 
@@ -20,9 +20,9 @@ The tags are found in `data/silentgear/tags/item/starlight_charger_catalysts/` (
 
 - `tier1.json` - blaze gold dust
 - `tier2.json` - azure silver dust
-- `tier3.json` - starmetal dust (`#c:dusts/starmetal`). Silent Gear doesn't add starmetal itself, so tier 3 needs another mod that does, or a data pack that adds a catalyst
+- `tier3.json` - starmetal dust, crafted from azure electrum dust, 2 azure silver dust, blaze gold dust and a nether star fragment
 
-Refer to the [Minecraft Wiki](https://minecraft.wiki/w/Tag) if you are not familiar with tags.
+Refer to the [Minecraft Wiki](https://minecraft.wiki/w/Tag_(Java_Edition)) if you are not familiar with tags.
 
 ## Implementation Details
 
