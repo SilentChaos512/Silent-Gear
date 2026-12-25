@@ -49,13 +49,15 @@ public class ModKitRemovePartRecipe extends ModKitRecipe {
         ItemStack modKit = StackList.from(inv).uniqueOfType(ModKitItem.class);
         PartType type = ModKitItem.getSelectedType(modKit);
         PartInstance part = GearData.getConstruction(gear).getPartOfType(type);
+        // One set of parts makes a whole batch of arrows, so returning a part for each arrow would duplicate parts
+        boolean returnPart = part != null && gear.getMaxStackSize() == 1;
 
         for (int i = 0; i < list.size(); ++i) {
             ItemStack stack = inv.getItem(i);
 
             if (stack.getItem() instanceof GearItem) {
                 // Copy, the part's stack may be shared with other gear items (#963)
-                list.set(i, part != null ? part.getItem().copy() : ItemStack.EMPTY);
+                list.set(i, returnPart ? part.getItem().copy() : ItemStack.EMPTY);
             } else if (stack.hasCraftingRemainingItem()) {
                 list.set(i, stack.getCraftingRemainingItem());
             }

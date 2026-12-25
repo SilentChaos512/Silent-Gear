@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.gear.crafting.recipe.modkit.ModKitRemovePartRecipe;
 import net.silentchaos512.gear.api.item.GearType;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.silentchaos512.lib.util.NameUtils;
@@ -303,6 +304,64 @@ public final class SgGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * One set of parts makes a whole batch of arrows, so swapping or removing a part must not give a full part back for
+     * each arrow. Other gear still gives its old parts back.
+     */
+    @GameTest(template = EMPTY)
+    public static void arrowsDoNotReturnParts(GameTestHelper helper) {
+        ItemStack arrows = createGear(GearItemSets.ARROW.gearItem());
+        for (ItemStack newPart : List.of(
+                arrowPart(helper, PartTypes.MAIN.get(), Const.Materials.DIAMOND),
+                arrowPart(helper, PartTypes.ROD.get(), Const.Materials.IRON),
+                arrowPart(helper, PartTypes.FLETCHING.get(), Const.Materials.FEATHER)
+        )) {
+            if (partSwapReturnsPart(helper, arrows, newPart)) {
+                throw new GameTestAssertException("Swapping a part of an arrow should not return the old part: " + newPart);
+            }
+        }
+        ItemStack pickaxe = createGear(GearItemSets.PICKAXE.gearItem());
+        if (!partSwapReturnsPart(helper, pickaxe, arrowPart(helper, PartTypes.ROD.get(), Const.Materials.IRON))) {
+            throw new GameTestAssertException("Swapping the rod of a pickaxe should return the old rod");
+        }
+
+        ItemStack tip = arrowPart(helper, PartTypes.TIP.get(), Const.Materials.DIAMOND);
+        if (modKitReturnsTip(helper, arrows, tip)) {
+            throw new GameTestAssertException("Removing the tip of an arrow should not return the tip");
+        }
+        if (!modKitReturnsTip(helper, pickaxe, tip)) {
+            throw new GameTestAssertException("Removing the tip of a pickaxe should return the tip");
+        }
+        helper.succeed();
+    }
+
+    private static boolean partSwapReturnsPart(GameTestHelper helper, ItemStack gear, ItemStack newPart) {
+        CraftingInput input = CraftingInput.of(2, 1, List.of(gear.copy(), newPart));
+        var recipe = new GearPartSwapRecipe(CraftingBookCategory.EQUIPMENT);
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw new GameTestAssertException("Part swap recipe should match " + gear + " and " + newPart);
+        }
+        return recipe.getRemainingItems(input).stream().anyMatch(stack -> !stack.isEmpty());
+    }
+
+    private static boolean modKitReturnsTip(GameTestHelper helper, ItemStack gear, ItemStack tip) {
+        ItemStack tipped = gear.copy();
+        GearData.addPart(tipped, Objects.requireNonNull(PartInstance.from(tip)));
+        ItemStack modKit = SgItems.MOD_KIT.toStack();
+        modKit.set(SgDataComponents.PART_TYPE, PartTypes.TIP.get());
+
+        CraftingInput input = CraftingInput.of(2, 1, List.of(tipped, modKit));
+        var recipe = new ModKitRemovePartRecipe(CraftingBookCategory.EQUIPMENT);
+        if (!recipe.matches(input, helper.getLevel())) {
+            throw new GameTestAssertException("Mod kit should be able to remove the tip of " + gear);
+        }
+        var remaining = recipe.getRemainingItems(input);
+        if (remaining.stream().noneMatch(stack -> stack.is(SgItems.MOD_KIT.get()))) {
+            throw new GameTestAssertException("The mod kit should not be used up");
+        }
+        return remaining.stream().anyMatch(stack -> stack.is(tip.getItem()));
     }
 
     private static ItemStack arrowPart(GameTestHelper helper, PartType partType, DataResource<Material> material) {
