@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.4-4.5.2] - 2026-12-25
 ### Added
 - Upgrade parts (tips, coatings, bindings, grips, linings, settings, and misc upgrades) can now be added while crafting any gear item they work on. Before, only linings and settings could. For arrows, one part covers the whole batch
 
@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A ghost repair kit staying on the cursor after moving a kit holding more than one material, on dedicated servers [#1033] (thanks ForAnything47)
 - The Indestructible trait (and vanilla's unbreakable component) fully repairing damaged gear. The gear now keeps the damage it had, and can still be repaired [#652]
 - Broken armor and elytra keeping their armor, toughness, knockback resistance, and magic armor
-- Repairing gear with loose materials and no repair kit giving nothing when `repair_kits.efficiency.missing` is above zero in the config
+- Repairing gear with loose materials and no repair kit giving nothing when `item.repair_kits.efficiency.missing` is above zero in the config
 - The Kitty Vision trait's description mentioning helmets. Only jewelry settings have the trait [#480]
 
 ## [26.4-4.5.1] - 2026-12-16
