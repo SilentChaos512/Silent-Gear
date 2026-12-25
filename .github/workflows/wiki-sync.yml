@@ -8,7 +8,21 @@ name: Sync wiki
 on:
   push:
     branches: [ master ]
-    paths: [ 'docs/wiki/**' ]
+    paths:
+      - 'docs/wiki/**'
+      - 'docs/scripts/**'
+      # Data used to generate the Trait List
+      - 'src/generated/resources/data/silentgear/silentgear_traits/**'
+      - 'src/generated/resources/data/silentgear/silentgear_materials/**'
+      - 'src/generated/resources/data/silentgear/silentgear_parts/**'
+      - 'src/main/resources/assets/silentgear/lang/en_us.json'
+      - 'src/main/java/net/silentchaos512/gear/setup/gear/TraitEffectTypes.java'
+      # Used for the version table on Home
+      - 'CHANGELOG.md'
+  # Releases are published from other branches too, and a push there doesn't start this
+  # workflow. A daily run picks up their changelogs for the version table on Home.
+  schedule:
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -34,6 +48,13 @@ jobs:
           # step fails with a permission error, add a fine-grained personal access
           # token with Contents: read and write as the WIKI_TOKEN secret.
           token: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Generate Trait List
+        run: python3 docs/scripts/generate_trait_list.py
+
+      - name: Update version table on Home
+        # Reads CHANGELOG.md on each release branch listed in the table
+        run: python3 docs/scripts/update_version_table.py --fetch
 
       - name: Copy pages
         run: rsync -a --exclude '.git' docs/wiki/ wiki-repo/
