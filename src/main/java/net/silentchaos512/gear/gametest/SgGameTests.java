@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.gear.api.item.GearType;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.silentchaos512.lib.util.NameUtils;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.Item;
@@ -265,6 +267,50 @@ public final class SgGameTests {
         if (count != expected) {
             throw new GameTestAssertException("Converted " + what + " should have " + expected + " materials, has " + count);
         }
+    }
+
+    /**
+     * Arrows made from the same parts must stack, no matter which grid slots the parts were in.
+     */
+    @GameTest(template = EMPTY)
+    public static void arrowsStackRegardlessOfPartOrder(GameTestHelper helper) {
+        if (!(helper.getLevel().getRecipeManager().byKey(SilentGear.getId("gear/arrow"))
+                .map(RecipeHolder::value).orElse(null) instanceof CraftingRecipe recipe)) {
+            throw new GameTestAssertException("Arrow recipe is not loaded");
+        }
+        ItemStack heads = arrowPart(helper, PartTypes.MAIN.get(), Const.Materials.IRON);
+        ItemStack rod = arrowPart(helper, PartTypes.ROD.get(), Const.Materials.WOOD);
+        ItemStack fletching = arrowPart(helper, PartTypes.FLETCHING.get(), Const.Materials.FEATHER);
+
+        ItemStack expected = ItemStack.EMPTY;
+        for (List<ItemStack> grid : List.of(
+                List.of(heads, rod, fletching),
+                List.of(heads, fletching, rod),
+                List.of(rod, heads, fletching),
+                List.of(rod, fletching, heads),
+                List.of(fletching, heads, rod),
+                List.of(fletching, rod, heads)
+        )) {
+            CraftingInput input = CraftingInput.of(3, 1, grid);
+            if (!recipe.matches(input, helper.getLevel())) {
+                throw new GameTestAssertException("Arrow recipe should match " + grid);
+            }
+            ItemStack arrows = recipe.assemble(input, helper.getLevel().registryAccess());
+            if (expected.isEmpty()) {
+                expected = arrows;
+            } else if (!ItemStack.isSameItemSameComponents(expected, arrows)) {
+                throw new GameTestAssertException("Arrows crafted with the parts in a different order should stack: " + grid);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack arrowPart(GameTestHelper helper, PartType partType, DataResource<Material> material) {
+        // Rods are only made for the tool gear type
+        GearType gearType = partType == PartTypes.ROD.get() ? GearTypes.TOOL.get() : GearTypes.ARROW.get();
+        return partType.getCompoundPartItem(gearType)
+                .orElseThrow(() -> new GameTestAssertException("No part item for arrows"))
+                .create(MaterialInstance.of(material));
     }
 
     /**
