@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.gear.api.item.GearType;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -156,6 +157,7 @@ public final class SgGameTests {
     private static final String ATTRIBUTE_MODIFIERS_STACK = "attribute_modifiers_from_different_traits_stack";
     private static final String BROKEN_TOOLS_MINE_SLOWLY = "broken_tools_mine_slowly";
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
+    private static final String ARROWS_STACK_REGARDLESS_OF_PART_ORDER = "arrows_stack_regardless_of_part_order";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
     private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
@@ -204,6 +206,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
         TEST_FUNCTIONS.register(BROKEN_TOOLS_MINE_SLOWLY, () -> SgGameTests::brokenToolsMineSlowly);
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
+        TEST_FUNCTIONS.register(ARROWS_STACK_REGARDLESS_OF_PART_ORDER, () -> SgGameTests::arrowsStackRegardlessOfPartOrder);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
         TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
@@ -266,6 +269,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ATTRIBUTE_MODIFIERS_STACK);
         registerFunctionTest(event, environment, BROKEN_TOOLS_MINE_SLOWLY);
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
+        registerFunctionTest(event, environment, ARROWS_STACK_REGARDLESS_OF_PART_ORDER);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
         registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
@@ -402,6 +406,50 @@ public final class SgGameTests {
                     brokenDamage, fullDamage, GearHelper.isBroken(sword));
         }
         helper.succeed();
+    }
+
+    /**
+     * Arrows made from the same parts must stack, no matter which grid slots the parts were in.
+     */
+    private static void arrowsStackRegardlessOfPartOrder(GameTestHelper helper) {
+        ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, SilentGear.getId("gear/arrow"));
+        if (!(helper.getLevel().getServer().getRecipeManager().byKey(key)
+                .map(RecipeHolder::value).orElse(null) instanceof CraftingRecipe recipe)) {
+            throw helper.assertionException("Arrow recipe is not loaded");
+        }
+        ItemStack heads = arrowPart(helper, PartTypes.MAIN.get(), Const.Materials.IRON);
+        ItemStack rod = arrowPart(helper, PartTypes.ROD.get(), Const.Materials.WOOD);
+        ItemStack fletching = arrowPart(helper, PartTypes.FLETCHING.get(), Const.Materials.FEATHER);
+
+        ItemStack expected = ItemStack.EMPTY;
+        for (List<ItemStack> grid : List.of(
+                List.of(heads, rod, fletching),
+                List.of(heads, fletching, rod),
+                List.of(rod, heads, fletching),
+                List.of(rod, fletching, heads),
+                List.of(fletching, heads, rod),
+                List.of(fletching, rod, heads)
+        )) {
+            CraftingInput input = CraftingInput.of(3, 1, grid);
+            if (!recipe.matches(input, helper.getLevel())) {
+                throw helper.assertionException("Arrow recipe should match " + grid);
+            }
+            ItemStack arrows = recipe.assemble(input);
+            if (expected.isEmpty()) {
+                expected = arrows;
+            } else if (!ItemStack.isSameItemSameComponents(expected, arrows)) {
+                throw helper.assertionException("Arrows crafted with the parts in a different order should stack: " + grid);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack arrowPart(GameTestHelper helper, PartType partType, DataResource<Material> material) {
+        // Rods are only made for the tool gear type
+        GearType gearType = partType == PartTypes.ROD.get() ? GearTypes.TOOL.get() : GearTypes.ARROW.get();
+        return partType.getCompoundPartItem(gearType)
+                .orElseThrow(() -> helper.assertionException("No part item for arrows"))
+                .create(MaterialInstance.of(material));
     }
 
     /**

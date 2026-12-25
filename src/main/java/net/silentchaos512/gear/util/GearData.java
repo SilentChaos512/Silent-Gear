@@ -555,6 +555,15 @@ public final class GearData {
     public static void writeConstructionParts(ItemStack gear, Collection<PartInstance> parts) {
         if (checkNonGearItem(gear, "writeConstructionParts")) return;
 
+        // Stackable gear (arrows) only stacks if the part lists are equal, and list order counts. Parts arrive in
+        // crafting grid order, so put them in a consistent order.
+        if (gear.getMaxStackSize() > 1) {
+            var sortedParts = new ArrayList<>(parts);
+            sortedParts.removeIf(Objects::isNull);
+            sortedParts.sort(Comparator.comparingInt(part -> SgRegistries.PART_TYPE.getId(part.getType())));
+            parts = sortedParts;
+        }
+
         var data = gear.get(SgDataComponents.GEAR_CONSTRUCTION);
         var newData = new GearConstructionData(
                 PartList.immutable(parts),

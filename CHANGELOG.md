@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Arrows made from the same parts not stacking if the parts were in different crafting grid slots. Arrows crafted before this update may still not stack with new ones
+
 ## [26.4-4.5.1] - 2026-12-16
 ### Changed
 - Improved knife textures: new highlights, cleaner splotches, and new broken-state textures and tips [#1017] (thanks 12lewisFTW)
