@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.item.gear.GearCrossbowItem;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
@@ -1596,8 +1597,7 @@ public final class SgGameTests {
     private static void rangedWeaponStatsAndDamage(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        // Inside the test area, so its chunk is loaded
-        player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)), 0f, 0f);
+        moveToShootingSpot(helper, player);
         var power = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.POWER);
 
         Map<String, ItemStack> weapons = new LinkedHashMap<>();
@@ -1746,31 +1746,33 @@ public final class SgGameTests {
     private record ShotResult(double speed, float dealt) {}
 
     /**
-     * Puts a fresh iron golem in the arrow's path and lets the arrow fly into it (without a critical hit). Returns the
-     * damage dealt, after damage events.
+     * Moves a mock player to the middle of the test's own chunk, facing south, so their shots and targets stay inside
+     * that chunk.
      * <p>
-     * Game tests run at a random spot, and only the test's own chunk is sure to tick entities. A golem in the next
-     * chunk is invisible to the arrow, which then misses. So the shot is turned in steps of 90 degrees, keeping its
-     * speed, until the golem fits inside entity-ticking chunks.
+     * Game tests run at a random spot, and only the test's own chunk is sure to tick entities. An entity in the next
+     * chunk is invisible to arrows. The spot is above the test area, away from the blocks of other tests that share the
+     * chunk.
+     */
+    private static void moveToShootingSpot(GameTestHelper helper, Player player) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = ChunkPos.containing(origin).getMiddleBlockPosition(origin.getY() + 16);
+        player.snapTo(Vec3.atBottomCenterOf(middle), 0f, 0f);
+        // Players start with a random head rotation, and crossbows shoot where the head points
+        player.setYHeadRot(0f);
+    }
+
+    /**
+     * Puts a fresh iron golem in the arrow's path and lets the arrow fly into it (without a critical hit). Returns the
+     * damage dealt, after damage events. The arrow must come from a player at the
+     * {@linkplain #moveToShootingSpot shooting spot}.
      */
     private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow) {
         arrow.setCritArrow(false);
-        var level = helper.getLevel();
-        var motion = arrow.getDeltaMovement();
-        Vec3 golemPos = null;
-        for (int turn = 0; turn < 4 && golemPos == null; ++turn) {
-            // The arrow's path goes through the middle of the golem, 2 blocks ahead
-            var candidate = arrow.position().add(motion.normalize().scale(2)).subtract(0, 1.3, 0);
-            if (isEntityTicking(level, EntityTypes.IRON_GOLEM.getDimensions().makeBoundingBox(candidate).inflate(0.5))) {
-                golemPos = candidate;
-            } else {
-                motion = new Vec3(-motion.z, motion.y, motion.x);
-            }
+        // The arrow's path goes through the middle of the golem, 2 blocks ahead
+        var golemPos = arrow.position().add(arrow.getDeltaMovement().normalize().scale(2)).subtract(0, 1.3, 0);
+        if (!isEntityTicking(helper.getLevel(), EntityTypes.IRON_GOLEM.getDimensions().makeBoundingBox(golemPos).inflate(0.5))) {
+            throw helper.assertionException("The target is not in an entity-ticking chunk, for the arrow at " + arrow.position());
         }
-        if (golemPos == null) {
-            throw helper.assertionException("No entity-ticking space for a target around the arrow at " + arrow.position());
-        }
-        arrow.setDeltaMovement(motion);
         var golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, helper.relativeVec(golemPos));
         golem.snapTo(golemPos);
         float before = golem.getHealth();
@@ -1973,7 +1975,7 @@ public final class SgGameTests {
         }
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)), 0f, 0f);
+        moveToShootingSpot(helper, player);
         DataResource<Material> breezeRod = DataResource.material("breeze_rod");
         ItemStack sword = buildGear(helper, GearItemSets.SWORD.gearItem(), Map.of(
                 PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), breezeRod));
