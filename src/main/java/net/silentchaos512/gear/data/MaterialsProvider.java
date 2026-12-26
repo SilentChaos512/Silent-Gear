@@ -1612,7 +1612,8 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .stat(PartType.MAIN, ItemStats.MELEE_DAMAGE, 4f)
                 .stat(PartType.MAIN, ItemStats.MAGIC_DAMAGE, 2f)
                 .stat(PartType.MAIN, ItemStats.ATTACK_SPEED, 0.1f)
-                .mainStatsArmor(3, 6, 5, 3, 0, 4) //17
+                .mainStatsArmor(4, 8, 6, 3, 12, 4) //21
+                .stat(PartType.MAIN, ItemStats.KNOCKBACK_RESISTANCE, 1f)
                 .stat(PartType.MAIN, ItemStats.RANGED_DAMAGE, 1f)
                 .stat(PartType.MAIN, ItemStats.RANGED_SPEED, 0f)
                 .stat(PartType.MAIN, ItemStats.RARITY, 35)
@@ -1678,14 +1679,14 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .categories(MaterialCategories.METAL)
                 .harvestTier(Tiers.IRON)
                 .stat(PartType.MAIN, ItemStats.DURABILITY, 300)
-                .stat(PartType.MAIN, ItemStats.ARMOR_DURABILITY, 18)
+                .stat(PartType.MAIN, ItemStats.ARMOR_DURABILITY, 17)
                 .stat(PartType.MAIN, ItemStats.REPAIR_VALUE, 0.15f)
                 .stat(PartType.MAIN, ItemStats.ENCHANTMENT_VALUE, 18)
                 .stat(PartType.MAIN, ItemStats.HARVEST_SPEED, 14)
                 .stat(PartType.MAIN, ItemStats.MELEE_DAMAGE, 5f)
                 .stat(PartType.MAIN, ItemStats.MAGIC_DAMAGE, 3f)
                 .stat(PartType.MAIN, ItemStats.ATTACK_SPEED, 0.0f)
-                .mainStatsArmor(3, 7, 6, 3, 0, 8) //19
+                .mainStatsArmor(3, 8, 6, 3, 0, 8) //20
                 .stat(PartType.MAIN, ItemStats.RANGED_DAMAGE, 3)
                 .stat(PartType.MAIN, ItemStats.RANGED_SPEED, 0.0f)
                 .stat(PartType.MAIN, ItemStats.RARITY, 45)
@@ -1732,14 +1733,15 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .categories(MaterialCategories.METAL)
                 .harvestTier(Tiers.DIAMOND)
                 .stat(PartType.MAIN, ItemStats.DURABILITY, 2500)
-                .stat(PartType.MAIN, ItemStats.ARMOR_DURABILITY, 50)
+                .stat(PartType.MAIN, ItemStats.ARMOR_DURABILITY, 75)
                 .stat(PartType.MAIN, ItemStats.REPAIR_VALUE, -0.3f)
                 .stat(PartType.MAIN, ItemStats.ENCHANTMENT_VALUE, 40)
                 .stat(PartType.MAIN, ItemStats.HARVEST_SPEED, 20)
                 .stat(PartType.MAIN, ItemStats.MELEE_DAMAGE, 10f)
                 .stat(PartType.MAIN, ItemStats.MAGIC_DAMAGE, 4f)
                 .stat(PartType.MAIN, ItemStats.ATTACK_SPEED, 0.3f)
-                .mainStatsArmor(5, 12, 8, 5, 16, 6) //30
+                .mainStatsArmor(6, 12, 8, 5, 20, 6) //31
+                .stat(PartType.MAIN, ItemStats.KNOCKBACK_RESISTANCE, 2f)
                 .stat(PartType.MAIN, ItemStats.RANGED_DAMAGE, 4)
                 .stat(PartType.MAIN, ItemStats.RANGED_SPEED, 0.2f)
                 .stat(PartType.MAIN, ItemStats.RARITY, 70)

@@ -4,6 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Osmium, refined obsidian, and refined glowstone armor now has the same armor, toughness, knockback resistance, and durability as Mekanism's own armor [#667]
+
 ### Fixed
 - Blueprint books losing changes if the player quits, is disconnected, or the server stops while the book is open. Blueprints are now stored right away [#651]
 - Blueprint books changing their own NBT when looked at, which can confuse storage mods [#651]
