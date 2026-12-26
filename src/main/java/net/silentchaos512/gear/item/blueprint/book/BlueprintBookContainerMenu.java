@@ -23,7 +23,7 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
         this(id, playerInventory, ItemStack.STREAM_CODEC.decode(data));
     }
 
-    BlueprintBookContainerMenu(int id, Inventory playerInventory, ItemStack stack) {
+    public BlueprintBookContainerMenu(int id, Inventory playerInventory, ItemStack stack) {
         super(SgMenuTypes.BLUEPRINT_BOOK.get(), id);
         this.item = stack;
         IContainerItem containerItem = (IContainerItem) this.item.getItem();
@@ -124,6 +124,11 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
     public boolean canTake(int slotId, Slot slot, int button, Player player, ContainerInput clickType) {
         if (slotId == bookSlot)
             return false;
+
+        // Swapping with the offhand. A book there may be the one that is open.
+        if (clickType == ContainerInput.SWAP && button == Inventory.SLOT_OFFHAND) {
+            return !isContainerItem(player.getOffhandItem());
+        }
 
         // Hotbar swapping via number keys
         if (clickType == ContainerInput.SWAP) {

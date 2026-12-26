@@ -215,6 +215,9 @@ public final class SgGameTests {
     private static final String INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE = "indestructible_gear_keeps_its_damage";
     private static final String BROKEN_ARMOR_GIVES_NO_PROTECTION = "broken_armor_gives_no_protection";
     private static final String REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG = "repairs_without_kit_follow_config";
+    private static final String BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING = "blueprint_book_survives_cycling_and_crafting";
+    private static final String BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY = "blueprint_book_stores_blueprints_right_away";
+    private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -270,6 +273,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE, () -> SgGameTests::indestructibleGearKeepsItsDamage);
         TEST_FUNCTIONS.register(BROKEN_ARMOR_GIVES_NO_PROTECTION, () -> SgGameTests::brokenArmorGivesNoProtection);
         TEST_FUNCTIONS.register(REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG, () -> SgGameTests::repairsWithoutKitFollowConfig);
+        TEST_FUNCTIONS.register(BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING, () -> SgGameTests::blueprintBookSurvivesCyclingAndCrafting);
+        TEST_FUNCTIONS.register(BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY, () -> SgGameTests::blueprintBookStoresBlueprintsRightAway);
+        TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
     }
 
     private SgGameTests() {}
@@ -339,6 +345,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE);
         registerFunctionTest(event, environment, BROKEN_ARMOR_GIVES_NO_PROTECTION);
         registerFunctionTest(event, environment, REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG);
+        registerFunctionTest(event, environment, BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING);
+        registerFunctionTest(event, environment, BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY);
+        registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -2735,5 +2744,117 @@ public final class SgGameTests {
         if (!expected.equals(asset)) {
             failures.add(String.format("%s uses %s, expected %s", what, asset, expected.identifier()));
         }
+    }
+
+    /**
+     * #651: a full blueprint book used in a crafting table must keep all of its blueprints, however often it is cycled
+     * and crafted with.
+     */
+    private static void blueprintBookSurvivesCyclingAndCrafting(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
+        var item = SgItems.BLUEPRINT_BOOK.get();
+        ItemStack book = item.createdFullyLoadedBook();
+        int expected = countBlueprints(book);
+        var menu = new net.minecraft.world.inventory.CraftingMenu(1, player.getInventory(),
+                net.minecraft.world.inventory.ContainerLevelAccess.create(level, helper.absolutePos(BlockPos.ZERO)));
+        player.containerMenu = menu;
+        menu.getSlot(1).set(book);
+
+        int crafts = 0;
+        for (int i = 0; i < 3 * expected; ++i) {
+            menu.getSlot(2).set(new ItemStack(Items.OAK_PLANKS, 8));
+            menu.getSlot(3).set(new ItemStack(Items.OAK_PLANKS, 8));
+            // What the server does when the cycle key is pressed
+            item.onCycleKeyPress(menu.getSlot(1).getItem(), net.silentchaos512.gear.item.ICycleItem.Direction.NEXT);
+            menu.slotsChanged(menu.getSlot(1).container);
+            menu.broadcastChanges();
+            if (menu.getSlot(0).hasItem()) {
+                menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+                player.getInventory().clearContent();
+                ++crafts;
+            }
+            int count = countBlueprints(menu.getSlot(1).getItem());
+            if (count != expected) {
+                throw helper.assertionException(String.format("Book has %d of %d blueprints after cycling %d times and crafting %d times", count, expected, i + 1, crafts));
+            }
+        }
+        if (crafts == 0) {
+            throw helper.assertionException("Nothing was crafted with the blueprint book");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #651: blueprints put into the book must be stored in it right away, not when its screen closes. The player is
+     * saved before that when they quit or the server stops. Blueprints added to a stack in the book must not vanish.
+     */
+    private static void blueprintBookStoresBlueprintsRightAway(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack book = new ItemStack(SgItems.BLUEPRINT_BOOK.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, book);
+        var menu = new net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerMenu(1, player.getInventory(), book);
+        int firstPlayerSlot = SgItems.BLUEPRINT_BOOK.get().getInventorySize(book);
+
+        // Shift-click one stack in, then another that joins it
+        int expected = 0;
+        for (int size : new int[]{2, 1}) {
+            player.getInventory().setItem(9, new ItemStack(SgItems.ROD_BLUEPRINT.get(), size));
+            menu.quickMoveStack(player, firstPlayerSlot);
+            expected += size;
+            int count = countBlueprints(player.getMainHandItem());
+            if (count != expected) {
+                failures.add(String.format("Book has %d blueprints after shift-clicking %d in", count, expected));
+            }
+        }
+        // Take one out with the mouse
+        menu.clicked(0, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+        int left = expected - menu.getCarried().getCount();
+        if (countBlueprints(player.getMainHandItem()) != left) {
+            failures.add(String.format("Book has %d blueprints after taking some out, expected %d", countBlueprints(player.getMainHandItem()), left));
+        }
+        menu.removed(player);
+        if (countBlueprints(player.getMainHandItem()) != left) {
+            failures.add(String.format("Book has %d blueprints after closing it, expected %d", countBlueprints(player.getMainHandItem()), left));
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Pressing the offhand swap key in the blueprint book's screen used to crash. It must move the blueprint, and never
+     * put a book into a book.
+     */
+    private static void blueprintBookAllowsOffhandSwap(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack book = new ItemStack(SgItems.BLUEPRINT_BOOK.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, book);
+        player.getInventory().setItem(9, new ItemStack(SgItems.ROD_BLUEPRINT.get()));
+        var menu = new net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerMenu(1, player.getInventory(), book);
+        menu.quickMoveStack(player, SgItems.BLUEPRINT_BOOK.get().getInventorySize(book));
+
+        menu.clicked(0, 40, net.minecraft.world.inventory.ContainerInput.SWAP, player);
+        if (!player.getOffhandItem().is(SgItems.ROD_BLUEPRINT.get()) || countBlueprints(book) != 0) {
+            throw helper.assertionException("Blueprint was not moved to the offhand, which has " + player.getOffhandItem());
+        }
+
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SgItems.BLUEPRINT_BOOK.get()));
+        menu.clicked(0, 40, net.minecraft.world.inventory.ContainerInput.SWAP, player);
+        if (!player.getOffhandItem().is(SgItems.BLUEPRINT_BOOK.get())) {
+            throw helper.assertionException("A blueprint book was moved into a blueprint book");
+        }
+        helper.succeed();
+    }
+
+    private static int countBlueprints(ItemStack book) {
+        var inventory = SgItems.BLUEPRINT_BOOK.get().getInventory(book);
+        int count = 0;
+        for (int i = 0; i < inventory.size(); ++i) {
+            count += inventory.getStackInSlot(i).getCount();
+        }
+        return count;
     }
 }
