@@ -190,6 +190,7 @@ public final class SgGameTests {
     private static final String SAW_CHOPS_DOWN_WHOLE_TREES = "saw_chops_down_whole_trees";
     private static final String HAMMER_BREAKS_AROUND_THE_MINED_BLOCK = "hammer_breaks_around_the_mined_block";
     private static final String TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL = "trait_enchantments_keep_the_highest_level";
+    private static final String SILKY_TOOLS_HAVE_SILK_TOUCH = "silky_tools_have_silk_touch";
     private static final String IGNITE_PLACES_FIRE = "ignite_places_fire";
     private static final String SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW = "snow_walker_boots_walk_on_powder_snow";
     private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
@@ -248,6 +249,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SAW_CHOPS_DOWN_WHOLE_TREES, () -> SgGameTests::sawChopsDownWholeTrees);
         TEST_FUNCTIONS.register(HAMMER_BREAKS_AROUND_THE_MINED_BLOCK, () -> SgGameTests::hammerBreaksAroundTheMinedBlock);
         TEST_FUNCTIONS.register(TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL, () -> SgGameTests::traitEnchantmentsKeepTheHighestLevel);
+        TEST_FUNCTIONS.register(SILKY_TOOLS_HAVE_SILK_TOUCH, () -> SgGameTests::silkyToolsHaveSilkTouch);
         TEST_FUNCTIONS.register(IGNITE_PLACES_FIRE, () -> SgGameTests::ignitePlacesFire);
         TEST_FUNCTIONS.register(SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW, () -> SgGameTests::snowWalkerBootsWalkOnPowderSnow);
         TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
@@ -320,6 +322,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SAW_CHOPS_DOWN_WHOLE_TREES);
         registerFunctionTest(event, environment, HAMMER_BREAKS_AROUND_THE_MINED_BLOCK);
         registerFunctionTest(event, environment, TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL);
+        registerFunctionTest(event, environment, SILKY_TOOLS_HAVE_SILK_TOUCH);
         registerFunctionTest(event, environment, IGNITE_PLACES_FIRE);
         registerFunctionTest(event, environment, SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW);
         registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
@@ -1861,6 +1864,43 @@ public final class SgGameTests {
         int level = sword.getEnchantmentLevel(looting);
         if (level != 3) {
             failures.add("A sword enchanted with Looting 3 and a Looting 1 trait has Looting " + level + ", expected 3");
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #867: a Silky tool has Silk Touch for any mod that asks for its enchantment level, not just in loot tables.
+     * Apotheosis checks the level itself when a spawner is mined.
+     */
+    private static void silkyToolsHaveSilkTouch(GameTestHelper helper) {
+        var silkTouch = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        ItemStack plain = buildGear(helper, GearItemSets.PICKAXE.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.DIAMOND, PartTypes.ROD.get(), Const.Materials.IRON));
+        ItemStack silky = buildGear(helper, GearItemSets.PICKAXE.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.DIAMOND, PartTypes.ROD.get(), Const.Materials.IRON,
+                PartTypes.TIP.get(), DataResource.material("amethyst")));
+        List<String> failures = new ArrayList<>();
+
+        if (plain.getEnchantmentLevel(silkTouch) != 0) {
+            failures.add("A pickaxe without Silky has Silk Touch " + plain.getEnchantmentLevel(silkTouch));
+        }
+        if (silky.getEnchantmentLevel(silkTouch) != 1) {
+            failures.add("A pickaxe with an amethyst tip has Silk Touch " + silky.getEnchantmentLevel(silkTouch) + ", expected 1");
+        }
+
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        var plainDrops = Block.getDrops(stone, helper.getLevel(), pos, null, null, plain);
+        if (plainDrops.size() != 1 || !plainDrops.getFirst().is(Items.COBBLESTONE)) {
+            failures.add("Stone mined without Silky dropped " + plainDrops + ", expected cobblestone");
+        }
+        var silkyDrops = Block.getDrops(stone, helper.getLevel(), pos, null, null, silky);
+        if (silkyDrops.size() != 1 || !silkyDrops.getFirst().is(Items.STONE)) {
+            failures.add("Stone mined with Silky dropped " + silkyDrops + ", expected stone");
         }
 
         if (!failures.isEmpty()) {
