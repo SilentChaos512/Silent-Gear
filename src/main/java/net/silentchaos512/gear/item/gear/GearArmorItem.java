@@ -92,7 +92,8 @@ public class GearArmorItem extends BasicGearItem implements GearArmor {
 
         var properties = GearData.getProperties(gear);
         float armor = properties.getNumber(GearProperties.ARMOR);
-        float toughness = properties.getNumber(GearProperties.ARMOR_TOUGHNESS);
+        // The property is the total for a full set
+        float toughness = properties.getNumber(GearProperties.ARMOR_TOUGHNESS) / 4f;
         float knockbackResistance = properties.getNumber(GearProperties.KNOCKBACK_RESISTANCE) / 10f;
         float magicArmor = properties.getNumber(GearProperties.MAGIC_ARMOR);
         EquipmentSlotGroup equipmentSlotGroup = EquipmentSlotGroup.bySlot(this.armorType.getSlot());
@@ -122,8 +123,8 @@ public class GearArmorItem extends BasicGearItem implements GearArmor {
 
     @Override
     public int getMaxDamage(ItemStack stack) {
-        int maxDamageFactor = (int) GearData.getProperties(stack).getNumber(getDurabilityStat());
-        return (int) getGearType().armorDurabilityMultiplier() * maxDamageFactor;
+        var durability = GearData.getProperties(stack).getNumber(getDurabilityStat());
+        return Math.round(getGearType().armorDurabilityMultiplier() * durability);
     }
 
     @Override

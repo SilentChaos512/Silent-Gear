@@ -1637,7 +1637,8 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_DAMAGE, 4f)
                 .stat(PartTypes.MAIN, GearProperties.MAGIC_DAMAGE, 2f)
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_SPEED, 0.1f)
-                .mainStatsArmor(3, 6, 5, 3, 0, 4) //17
+                .mainStatsArmor(4, 8, 6, 3, 12, 4) //21
+                .stat(PartTypes.MAIN, GearProperties.KNOCKBACK_RESISTANCE, 1f)
                 .stat(PartTypes.MAIN, GearProperties.RANGED_DAMAGE, 1f)
                 .stat(PartTypes.MAIN, GearProperties.DRAW_SPEED, 0f)
                 .stat(PartTypes.MAIN, GearProperties.RARITY, 35)
@@ -1699,7 +1700,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         ret.add(extraMetal(ExtraMetals.REFINED_GLOWSTONE, 3)
                 .displayWithDefaultName(0xFDE054, TextureType.HIGH_CONTRAST)
                 .stat(PartTypes.MAIN, GearProperties.DURABILITY, 300)
-                .stat(PartTypes.MAIN, GearProperties.ARMOR_DURABILITY, 18)
+                .stat(PartTypes.MAIN, GearProperties.ARMOR_DURABILITY, 17)
                 .stat(PartTypes.MAIN, GearProperties.REPAIR_VALUE, 0.15f)
                 .stat(PartTypes.MAIN, GearProperties.ENCHANTMENT_VALUE, 18)
                 .stat(PartTypes.MAIN, GearProperties.HARVEST_TIER, HarvestTier.IRON)
@@ -1707,7 +1708,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_DAMAGE, 5f)
                 .stat(PartTypes.MAIN, GearProperties.MAGIC_DAMAGE, 3f)
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_SPEED, 0.0f)
-                .mainStatsArmor(3, 7, 6, 3, 0, 8) //19
+                .mainStatsArmor(3, 8, 6, 3, 0, 8) //20
                 .stat(PartTypes.MAIN, GearProperties.RANGED_DAMAGE, 3)
                 .stat(PartTypes.MAIN, GearProperties.DRAW_SPEED, 0.0f)
                 .stat(PartTypes.MAIN, GearProperties.RARITY, 45)
@@ -1750,7 +1751,7 @@ public class MaterialsProvider extends MaterialsProviderBase {
         ret.add(extraMetal(ExtraMetals.REFINED_OBSIDIAN, 4)
                 .displayWithDefaultName(0x665482, TextureType.HIGH_CONTRAST)
                 .stat(PartTypes.MAIN, GearProperties.DURABILITY, 2500)
-                .stat(PartTypes.MAIN, GearProperties.ARMOR_DURABILITY, 50)
+                .stat(PartTypes.MAIN, GearProperties.ARMOR_DURABILITY, 75)
                 .stat(PartTypes.MAIN, GearProperties.REPAIR_VALUE, -0.3f)
                 .stat(PartTypes.MAIN, GearProperties.ENCHANTMENT_VALUE, 40)
                 .stat(PartTypes.MAIN, GearProperties.HARVEST_TIER, HarvestTier.DIAMOND)
@@ -1758,7 +1759,8 @@ public class MaterialsProvider extends MaterialsProviderBase {
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_DAMAGE, 10f)
                 .stat(PartTypes.MAIN, GearProperties.MAGIC_DAMAGE, 4f)
                 .stat(PartTypes.MAIN, GearProperties.ATTACK_SPEED, 0.3f)
-                .mainStatsArmor(5, 12, 8, 5, 16, 6) //30
+                .mainStatsArmor(6, 12, 8, 5, 20, 6) //31
+                .stat(PartTypes.MAIN, GearProperties.KNOCKBACK_RESISTANCE, 2f)
                 .stat(PartTypes.MAIN, GearProperties.RANGED_DAMAGE, 4)
                 .stat(PartTypes.MAIN, GearProperties.DRAW_SPEED, 0.2f)
                 .stat(PartTypes.MAIN, GearProperties.RARITY, 70)
