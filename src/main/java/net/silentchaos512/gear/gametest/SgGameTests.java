@@ -1492,6 +1492,44 @@ public final class SgGameTests {
     }
 
     /**
+     * #867: a Silky tool has Silk Touch for any mod that asks for its enchantment level, not just in loot tables.
+     * Apotheosis checks the level itself when a spawner is mined.
+     */
+    @GameTest(template = EMPTY)
+    public static void silkyToolsHaveSilkTouch(GameTestHelper helper) {
+        var silkTouch = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        ItemStack plain = buildGear(GearItemSets.PICKAXE.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.DIAMOND, PartTypes.ROD.get(), Const.Materials.IRON));
+        ItemStack silky = buildGear(GearItemSets.PICKAXE.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.DIAMOND, PartTypes.ROD.get(), Const.Materials.IRON,
+                PartTypes.TIP.get(), DataResource.material("amethyst")));
+        List<String> failures = new ArrayList<>();
+
+        if (plain.getEnchantmentLevel(silkTouch) != 0) {
+            failures.add("A pickaxe without Silky has Silk Touch " + plain.getEnchantmentLevel(silkTouch));
+        }
+        if (silky.getEnchantmentLevel(silkTouch) != 1) {
+            failures.add("A pickaxe with an amethyst tip has Silk Touch " + silky.getEnchantmentLevel(silkTouch) + ", expected 1");
+        }
+
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        var plainDrops = Block.getDrops(stone, helper.getLevel(), pos, null, null, plain);
+        if (plainDrops.size() != 1 || !plainDrops.getFirst().is(Items.COBBLESTONE)) {
+            failures.add("Stone mined without Silky dropped " + plainDrops + ", expected cobblestone");
+        }
+        var silkyDrops = Block.getDrops(stone, helper.getLevel(), pos, null, null, silky);
+        if (silkyDrops.size() != 1 || !silkyDrops.getFirst().is(Items.STONE)) {
+            failures.add("Stone mined with Silky dropped " + silkyDrops + ", expected stone");
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
      * #844: Ignite places fire on the clicked face.
      */
     @GameTest(template = EMPTY)
