@@ -37,7 +37,7 @@ public class BlueprintBookContainerScreen extends AbstractContainerScreen<Bluepr
     public boolean mouseClicked(double mouseX, double mouseY, int p_mouseClicked_5_) {
         if (KeyTracker.isControlDown()) {
             Slot slot = getSlotUnderMouse();
-            if (slot != null && !slot.getItem().isEmpty()) {
+            if (slot != null && slot.index < BlueprintBookItem.INVENTORY_SIZE && !slot.getItem().isEmpty()) {
                 this.selected = slot.index;
                 PacketDistributor.sendToServer(new SelectBlueprintInBookPayload(this.menu.bookSlot, this.selected));
 

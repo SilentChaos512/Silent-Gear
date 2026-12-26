@@ -8,7 +8,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerCopySlot;
 import net.silentchaos512.gear.item.IContainerItem;
 import net.silentchaos512.gear.setup.SgMenuTypes;
 
@@ -23,7 +23,7 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
         this(id, playerInventory, ItemStack.STREAM_CODEC.decode(data));
     }
 
-    BlueprintBookContainerMenu(int id, Inventory playerInventory, ItemStack stack) {
+    public BlueprintBookContainerMenu(int id, Inventory playerInventory, ItemStack stack) {
         super(SgMenuTypes.BLUEPRINT_BOOK.get(), id);
         this.item = stack;
         IContainerItem containerItem = (IContainerItem) this.item.getItem();
@@ -32,7 +32,8 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
         for (int i = 0; i < this.itemHandler.getSlots(); ++i) {
             int x = 8 + 18 * (i % 9);
             int y = 18 + 18 * (i / 9);
-            addSlot(new SlotItemHandler(itemHandler, i, x, y) {
+            // The handler returns copies, so a normal slot would lose blueprints added to a stack in the book (#651)
+            addSlot(new ItemHandlerCopySlot(itemHandler, i, x, y) {
                 @Override
                 public boolean mayPlace(@Nonnull ItemStack stack) {
                     return containerItem.canStore(stack);
@@ -119,6 +120,11 @@ public class BlueprintBookContainerMenu extends AbstractContainerMenu {
     public boolean canTake(int slotId, Slot slot, int button, Player player, ClickType clickType) {
         if (slotId == bookSlot)
             return false;
+
+        // Swapping with the offhand. A book there may be the one that is open.
+        if (clickType == ClickType.SWAP && button == Inventory.SLOT_OFFHAND) {
+            return !isContainerItem(player.getOffhandItem());
+        }
 
         // Hotbar swapping via number keys
         if (clickType == ClickType.SWAP) {

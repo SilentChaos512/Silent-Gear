@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Blueprints vanishing when shift-clicked into a blueprint book that already has the same blueprint [#651]
+- Crash when pressing the offhand swap key over a slot in the blueprint book's screen
+- Ctrl+clicking a blueprint in your inventory while the blueprint book is open selecting the book's last slot, which is usually empty
+
 ## [1.21.1-4.2.8] - 2026-12-25
 ### Added
 - Upgrade parts (tips, coatings, bindings, grips, linings, settings, and misc upgrades) can now be added while crafting any gear item they work on. Before, only linings and settings could. For arrows, one part covers the whole batch
