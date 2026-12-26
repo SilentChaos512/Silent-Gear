@@ -27,13 +27,13 @@
   },
   "properties": {
     "silentgear:main": {
-      "armor": 30.0,
+      "armor": 31.0,
       "armor/boots": 5.0,
       "armor/chestplate": 12.0,
-      "armor/helmet": 5.0,
+      "armor/helmet": 6.0,
       "armor/leggings": 8.0,
-      "armor_durability": 50.0,
-      "armor_toughness": 16.0,
+      "armor_durability": 75.0,
+      "armor_toughness": 20.0,
       "attack_damage": 10.0,
       "attack_speed": 0.3,
       "charging_value": 0.8,
@@ -46,6 +46,7 @@
         "level_hint": "3",
         "name": "diamond"
       },
+      "knockback_resistance": 2.0,
       "magic_armor": 6.0,
       "magic_damage": 4.0,
       "ranged_damage": 4.0,

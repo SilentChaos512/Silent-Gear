@@ -120,8 +120,8 @@ public class GearArmorItem extends ArmorItem implements GearArmor {
 
     @Override
     public int getMaxDamage(ItemStack stack) {
-        int maxDamageFactor = (int) GearData.getProperties(stack).getNumber(getDurabilityStat());
-        return (int) getGearType().armorDurabilityMultiplier() * maxDamageFactor;
+        var durability = GearData.getProperties(stack).getNumber(getDurabilityStat());
+        return Math.round(getGearType().armorDurabilityMultiplier() * durability);
     }
 
     @Override

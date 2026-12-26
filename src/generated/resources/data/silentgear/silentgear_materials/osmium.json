@@ -27,12 +27,13 @@
   },
   "properties": {
     "silentgear:main": {
-      "armor": 17.0,
+      "armor": 21.0,
       "armor/boots": 3.0,
-      "armor/chestplate": 6.0,
-      "armor/helmet": 3.0,
-      "armor/leggings": 5.0,
+      "armor/chestplate": 8.0,
+      "armor/helmet": 4.0,
+      "armor/leggings": 6.0,
       "armor_durability": 30.0,
+      "armor_toughness": 12.0,
       "attack_damage": 4.0,
       "attack_speed": 0.1,
       "charging_value": 1.1,
@@ -45,6 +46,7 @@
         "level_hint": "2",
         "name": "iron"
       },
+      "knockback_resistance": 1.0,
       "magic_armor": 4.0,
       "magic_damage": 2.0,
       "ranged_damage": 1.0,

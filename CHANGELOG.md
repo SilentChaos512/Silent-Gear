@@ -4,7 +4,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Osmium, refined obsidian, and refined glowstone armor now has the same armor, toughness, knockback resistance, and durability as Mekanism's own armor [#667]
+
 ### Fixed
+- Armor durability sometimes being slightly low because of a rounding error, such as 464 instead of 480 for an osmium chestplate
 - Blueprints vanishing when shift-clicked into a blueprint book that already has the same blueprint [#651]
 - Crash when pressing the offhand swap key over a slot in the blueprint book's screen
 - Ctrl+clicking a blueprint in your inventory while the blueprint book is open selecting the book's last slot, which is usually empty
