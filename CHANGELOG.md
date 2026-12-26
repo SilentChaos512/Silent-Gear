@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Blueprint books losing changes if the player quits, is disconnected, or the server stops while the book is open. Blueprints are now stored right away [#651]
+- Blueprint books changing their own NBT when looked at, which can confuse storage mods [#651]
+- Crash when pressing the offhand swap key over a slot in the blueprint book's screen
+- Ctrl+clicking a blueprint in your inventory while the blueprint book is open selecting the book's last slot, which is usually empty
+
 ## [1.20.1-3.6.9] - 2026-12-16
 ### Changed
 - Faster world loading and joining with many materials: finding the material or part for an item no longer tests every material and part [#682] (thanks mibac138)

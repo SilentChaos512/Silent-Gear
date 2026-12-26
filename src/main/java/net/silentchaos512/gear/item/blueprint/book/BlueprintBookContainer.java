@@ -23,7 +23,7 @@ public class BlueprintBookContainer extends AbstractContainerMenu {
         this(id, playerInventory, data.readItem());
     }
 
-    BlueprintBookContainer(int id, Inventory playerInventory, ItemStack stack) {
+    public BlueprintBookContainer(int id, Inventory playerInventory, ItemStack stack) {
         super(SgMenuTypes.BLUEPRINT_BOOK.get(), id);
         this.item = stack;
         IContainerItem containerItem = (IContainerItem) this.item.getItem();
@@ -36,6 +36,20 @@ public class BlueprintBookContainer extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(@Nonnull ItemStack stack) {
                     return containerItem.canStore(stack);
+                }
+
+                @Nonnull
+                @Override
+                public ItemStack remove(int amount) {
+                    ItemStack removed = super.remove(amount);
+                    saveToBook();
+                    return removed;
+                }
+
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    saveToBook();
                 }
             });
         }
@@ -119,12 +133,25 @@ public class BlueprintBookContainer extends AbstractContainerMenu {
     @Override
     public void removed(Player playerIn) {
         super.removed(playerIn);
+        saveToBook();
+    }
+
+    /**
+     * Stores the blueprints in the book. Done on every change, because the player is saved before the menu closes when
+     * they quit or the server stops (#651).
+     */
+    private void saveToBook() {
         ((IContainerItem) item.getItem()).saveInventory(item, itemHandler);
     }
 
     public boolean canTake(int slotId, Slot slot, int button, Player player, ClickType clickType) {
         if (slotId == bookSlot)
             return false;
+
+        // Swapping with the offhand. A book there may be the one that is open.
+        if (clickType == ClickType.SWAP && button == Inventory.SLOT_OFFHAND) {
+            return !isContainerItem(player.getOffhandItem());
+        }
 
         // Hotbar swapping via number keys
         if (clickType == ClickType.SWAP) {

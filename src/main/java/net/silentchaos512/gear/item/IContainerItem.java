@@ -19,16 +19,23 @@ public interface IContainerItem {
                 return canStore(stack);
             }
         };
-        CompoundTag nbt = stack.getOrCreateTagElement("Inventory");
-        // Allow older blueprint books to update to new size
-        nbt.remove("Size");
-        stackHandler.deserializeNBT(nbt);
+        CompoundTag nbt = stack.getTagElement("Inventory");
+        if (nbt != null) {
+            // Reading must not change the stack. Storage mods lose track of items which change by themselves.
+            CompoundTag copy = nbt.copy();
+            // Allow older blueprint books to update to new size
+            copy.remove("Size");
+            stackHandler.deserializeNBT(copy);
+        }
         return stackHandler;
     }
 
     default void saveInventory(ItemStack stack, IItemHandler itemHandler) {
         if (itemHandler instanceof ItemStackHandler) {
-            stack.getOrCreateTag().put("Inventory", ((ItemStackHandler) itemHandler).serializeNBT());
+            CompoundTag nbt = ((ItemStackHandler) itemHandler).serializeNBT();
+            // Ignored when reading
+            nbt.remove("Size");
+            stack.getOrCreateTag().put("Inventory", nbt);
         }
     }
 

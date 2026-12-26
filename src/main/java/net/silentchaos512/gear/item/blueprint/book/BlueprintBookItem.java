@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.item.blueprint.book;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -43,7 +44,8 @@ public class BlueprintBookItem extends Item implements IBlueprint, IContainerIte
     }
 
     public static int getSelectedSlot(ItemStack book) {
-        return clampSelectedSlot(book.getOrCreateTag().getInt(NBT_SELECTED));
+        CompoundTag nbt = book.getTag();
+        return nbt != null ? clampSelectedSlot(nbt.getInt(NBT_SELECTED)) : 0;
     }
 
     public static void setSelectedSlot(ItemStack book, int slot) {
