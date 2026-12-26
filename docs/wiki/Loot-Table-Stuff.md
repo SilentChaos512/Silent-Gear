@@ -1,34 +1,36 @@
-> **Not yet reviewed for Silent Gear 4.** Last updated January 2023; some details may be out of date.
+> **Applies to:** Silent Gear 4 (MC 1.21.1 and later). Older formats are under [Older versions](#older-versions).
 
-Silent Gear adds some conditions and functions you can use in loot tables. For example, you can modify the drops of a block if the tool being used has certain traits.
+Silent Gear adds a loot condition and a loot function you can use in loot tables. For example, you can change the drops of a block if the tool being used has a certain trait, or put gear with specific parts in a chest.
 
 ## Important Note
 
-Loot tables are loaded **before materials, parts, and traits**. This means Silent Gear cannot warn you if a part/trait ID you entered does not exist.
+Loot tables can load before materials, parts and traits. This means Silent Gear can't warn you if a material, part or trait ID you entered doesn't exist. Double-check your IDs.
 
 ## Where to Find IDs?
 
 * Materials
-    * The `sgear_mats list` or `sgear_mats dump` commands
-    * Type "#material" in the JEI search box
+    * The `/sgear mats list` or `/sgear mats dump` commands (see [Commands](Commands))
+    * Type `#material` in the JEI search box
 * Parts
-    * The `sgear_parts list` command
+    * The `/sgear parts list` command
 * Traits
-    * The `sgear_traits list` and `sgear_traits dump_md` commands
-    * The wiki: https://github.com/SilentChaos512/Silent-Gear/wiki/Trait-List
+    * The `/sgear traits list` and `/sgear traits dump_md` commands
+    * The [Trait List](Trait-List)
 
 # Conditions
 
-## `has_trait`
+## `silentgear:has_trait`
 
-Checks if a tool has a particular trait. Can also check the level of the trait. This evaluates to false if the trait does not exist.
+Checks if the tool being used has a particular trait, and optionally its level. Evaluates to false if the trait doesn't exist.
 
 ### Format
 
 * `trait` - The trait ID
-* `level` - The level or range of levels to match. Can be int or object. If omitted, matches level 1 and higher. The `min` or `max` property can be omitted.
+* `level` - The level to match: a number for one exact level, or an object for a range:
     * `min` - The smallest level to match (defaults to 1)
-    * `max` - The highest level to match (defaults to Integer.MAX_VALUE)
+    * `max` - The highest level to match (defaults to no limit)
+
+To match any level, use `"level": {}`.
 
 ### Example
 
@@ -36,160 +38,83 @@ Checks if a tool has a particular trait. Can also check the level of the trait. 
 {
     "condition": "silentgear:has_trait",
     "trait": "silentgear:magmatic",
-    "level": {
-        "min": "1",
-        "max": "1"
-    }
+    "level": 1
 }
 ```
 
 # Functions
 
-## `select_tier`
+## `silentgear:set_parts`
 
-When applied to a gear item, this will randomize its parts, with the main parts being of the given tier.
-
-### Format
-
-* `tier` - The tier of main parts to select (defaults to 2)
-
-### Example
-
-```json
-{
-    "function": "silentgear:select_tier",
-    "tier": 3
-}
-```
-
-## `set_parts`
-
-**This format applies only to the updated function in version 3.2.0 for Minecraft 1.19.2**
-
-Allows specific parts to be set on a gear item. You can set the materials, as well as modifiers such as grade and starcharged. Remember that grades only apply to materials on main parts.
+Sets the parts of a gear item, including the materials of each part and modifiers such as grade and starcharged. Use it on a Silent Gear item in a loot table, such as a chest. Remember that grades only apply to materials on main parts.
 
 ### Format
 
-* `parts` (array of objects) - The part list.
-  * `part` (string) - The part ID (required). If the part does not exist, it will be ignored.
-  * `item` (string) - The item ID of the part (required). As parts are not loaded when loot tables are, this must be manually specified. It is frequently the same as the part ID.
-  * `materials` (array of objects or strings) - The material list for the part (required). If strings are used in place of objects, the string is considered to be the material ID and the material will have no modifiers. Different materials can be freely mixed (regardless of the legacy mixing config)
-    * `material` (string) - Material ID (required)
-    * `modifiers` (array of objects) - Material modifiers (optional)
-      * `type` (string) - Modifier type ID (required)
-      * Other properties depend on the type
+* `parts` (list) - The parts of the item.
+  * `part` - The part ID. If the part doesn't exist, it is ignored.
+  * `item` - The part item, in the same format as a `/give` item: an `id`, plus `components` with the part's materials in `silentgear:material_list`.
+    * Each material has a `material` ID and an optional list of `modifiers`. Each modifier has a `type` (`silentgear:grade` with a `grade`, or `silentgear:starcharged` with a `level`).
 
 ### Example
 
+A hammer with an S-grade, starcharged diamond and emerald head, blaze gold rod, redstone tip and netherite coating:
+
 ```json
 {
-    "function": "silentgear:set_parts",
-    "parts": [
-        {
-            "part": "silentgear:hammer_head",
-            "item": "silentgear:hammer_head",
-            "materials": [
-                {
-                    "material": "silentgear:diamond",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                },
-                {
-                    "material": "silentgear:diamond",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                },
-                {
-                    "material": "silentgear:diamond",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                },
-                {
-                    "material": "silentgear:diamond",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                },
-                {
-                    "material": "silentgear:emerald",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                },
-                {
-                    "material": "silentgear:emerald",
-                    "modifiers": [
-                        {
-                            "type": "silentgear:grade",
-                            "grade": "S"
-                        },
-                        {
-                            "type": "silentgear:starcharged",
-                            "level": 1
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "part": "silentgear:rod",
-            "item": "silentgear:rod",
-            "materials": [
-                "silentgear:blaze_gold"
-            ]
-        },
-        {
-            "part": "silentgear:tip",
-            "item": "silentgear:tip",
-            "materials": [
-                "silentgear:redstone"
-            ]
-        },
-        {
-            "part": "silentgear:coating",
-            "item": "silentgear:coating",
-            "materials": [
-                "silentgear:netherite"
-            ]
+  "function": "silentgear:set_parts",
+  "parts": [
+    {
+      "part": "silentgear:hammer_head",
+      "item": {
+        "id": "silentgear:hammer_head",
+        "components": {
+          "silentgear:material_list": [
+            { "material": "silentgear:diamond", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] },
+            { "material": "silentgear:diamond", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] },
+            { "material": "silentgear:diamond", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] },
+            { "material": "silentgear:diamond", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] },
+            { "material": "silentgear:emerald", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] },
+            { "material": "silentgear:emerald", "modifiers": [ { "type": "silentgear:grade", "grade": "S" }, { "type": "silentgear:starcharged", "level": 1 } ] }
+          ]
         }
-    ]
+      }
+    },
+    {
+      "part": "silentgear:rod",
+      "item": { "id": "silentgear:rod", "components": { "silentgear:material_list": [ { "material": "silentgear:blaze_gold" } ] } }
+    },
+    {
+      "part": "silentgear:tip",
+      "item": { "id": "silentgear:tip", "components": { "silentgear:material_list": [ { "material": "silentgear:redstone" } ] } }
+    },
+    {
+      "part": "silentgear:coating",
+      "item": { "id": "silentgear:coating", "components": { "silentgear:material_list": [ { "material": "silentgear:netherite" } ] } }
+    }
+  ]
 }
 ```
+
+The [conversion recipes](https://github.com/SilentChaos512/Silent-Gear/tree/451519dbf6db1b53dea0aefe74600c5d6a58f001/src/generated/resources/data/silentgear/recipe/gear/convert) use the same part format, if you want more examples.
+
+# Older versions
+
+## `select_tier` (removed)
+
+Before Silent Gear 4, the `silentgear:select_tier` function randomized a gear item's parts, with main parts of a given tier (`"tier": 3`, default 2). Material tiers no longer exist, so this function was removed.
+
+## `set_parts` in Silent Gear 3
+
+From 3.2.0 (MC 1.19.2) until Silent Gear 4, each part listed `part`, `item` (the item ID as a string) and `materials` (a list of material IDs, or objects with `material` and `modifiers`) directly, instead of an item with components:
+
+```json
+{
+  "part": "silentgear:rod",
+  "item": "silentgear:rod",
+  "materials": [ "silentgear:blaze_gold" ]
+}
+```
+
+## `has_trait` level
+
+In older versions, `level` could be left out to match level 1 and higher. In Silent Gear 4, `level` is required.

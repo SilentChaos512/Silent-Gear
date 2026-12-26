@@ -8,21 +8,21 @@ The starlight charger can enhance materials substantially by applying the Star C
 
 The starlight charger gains energy during the nighttime, but only when exposed to the sky. The stored charge is used when charging a material. The amount of charge used depends on the charge tier (determined by the catalyst and pillar caps) and the tier of the material.
 
-## Chargeability
+## Charging Value
 
-Chargeability ("charge-ability", like enchantability) is a gear property (stat) that determines how well a material **responds to supercharging**. How exactly this affects different properties varies, but most multiply the starcharged level by chargeability and do something with that. Some properties will ignore chargeability. Some properties (like durability and armor durability) have exponential increases.
+Charging value (the `charging_value` [property](Properties)) determines how well a material **responds to starcharging**, much like enchantment value does for enchanting. Older versions called it "chargeability". How exactly this affects different properties varies, but most multiply the starcharged level by charging value and do something with that. Some properties will ignore charging value. Some properties (like durability and armor durability) have exponential increases.
 
 ## Catalysts
 
 Charging requires a catalyst item in addition to a properly set up starlight charger. The available catalysts can be controlled with item tags. The defaults are listed in addition to the tags.
 
-The tags are found in `data/silentgear/tags/items/starlight_charger_catalysts/`. Simply override the tag JSON's with a data pack if you want to change/add catalysts.
+The tags are found in `data/silentgear/tags/item/starlight_charger_catalysts/` (`tags/items` before MC 1.21). Simply override the tag JSON's with a data pack if you want to change/add catalysts.
 
 - `tier1.json` - blaze gold dust
 - `tier2.json` - azure silver dust
-- `tier3.json` - starmetal dust
+- `tier3.json` - starmetal dust, crafted from azure electrum dust, 2 azure silver dust, blaze gold dust and a nether star fragment
 
-Refer to the Minecraft wiki if you are not familiar with tags: https://minecraft.gamepedia.com/Tag
+Refer to the [Minecraft Wiki](https://minecraft.wiki/w/Tag_(Java_Edition)) if you are not familiar with tags.
 
 ## Implementation Details
 
@@ -55,3 +55,15 @@ The pillar caps determine the maximum charge level that can be applied. You can 
 ![](https://imgur.com/mMpH9rp.png)
 
 ![](https://imgur.com/H0nzqm0.png)
+
+# Config options
+
+These are in the `starlight_charger` section of `silentgear-common.toml`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `charge_rate` | 100 | Energy gathered each tick while working |
+| `max_charge` | 1000000 | Maximum stored energy |
+| `work_time` | NIGHTTIME | When the charger gathers energy: `NIGHTTIME`, `DAYTIME` or `ANYTIME` |
+| `requires_view_of_sky` | true | Only work with a clear view of the sky |
+| `can_charge_parts` | false | Allow charging the materials inside a crafted part |

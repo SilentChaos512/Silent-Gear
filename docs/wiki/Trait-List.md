@@ -611,7 +611,7 @@ Each trait has any number of effects. These are the effect types:
   - Intended effect: mine multiple blocks like vein miner
 
 ### [Organic](https://github.com/SilentChaos512/Silent-Gear/blob/master/src/generated/resources/data/silentgear/silentgear_traits/organic.json)
-- Gains enchantability, but loses magic damage as the item is damaged
+- Gains enchantment value, but loses magic damage as the item is damaged
 - Found On:
   - Materials: Nothing
 - ID: `silentgear:organic`
