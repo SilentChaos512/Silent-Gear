@@ -1,5 +1,13 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "minecraft:item/handheld_rod",
+  "overrides": [
+    {
+      "model": "silentgear:item/fishing_rod_cast",
+      "predicate": {
+        "minecraft:cast": 1.0
+      }
+    }
+  ],
   "textures": {
     "layer0": "silentgear:item/fishing_rod/rod_generic_lc",
     "layer1": "silentgear:item/fishing_rod/main_generic_hc",

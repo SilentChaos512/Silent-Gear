@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prospector hammers can now prospect up and down, by using them on the bottom or top of a block. If the hammer has a trait that places blocks, like Refractive, the trait is used instead [#598]
 
 ### Fixed
+- The player's cape showing through Silent Gear elytra [#859]
+- Enchanted elytra glowing with `allowEnchantedEffect` turned off in the config [#859]
+- Elytra being invisible in the Curios back slot. They are not drawn if the slot is hidden [#859]
+- Fishing rods being held backwards, and not changing when cast [#859]
+- Tridents pointing the wrong way in the hand when about to be thrown. They are now held like vanilla's [#859]
+- Spears pointing at the ground in third person. They now point forward [#859]
 - Gear items, parts, and custom materials lowering the frame rate while they are on screen, more so with more of them. Their colors were looked up many times per frame, and holding a melee weapon also repeated the search for a target in reach [#724]
 - Blueprint books losing changes if the player quits, is disconnected, or the server stops while the book is open. Blueprints are now stored right away [#651]
 - Blueprint books changing their own NBT when looked at, which can confuse storage mods [#651]

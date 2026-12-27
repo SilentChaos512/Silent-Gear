@@ -48,6 +48,62 @@
       "predicate": {
         "silentgear:model": 15.0
       }
+    },
+    {
+      "model": "silentgear:item/trident_lc_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 2.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_hc_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 3.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_lc_tip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 6.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_hc_tip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 7.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_lc_grip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 10.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_hc_grip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 11.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_lc_tip_grip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 14.0
+      }
+    },
+    {
+      "model": "silentgear:item/trident_hc_tip_grip_throwing",
+      "predicate": {
+        "minecraft:throwing": 1.0,
+        "silentgear:model": 15.0
+      }
     }
   ],
   "textures": {

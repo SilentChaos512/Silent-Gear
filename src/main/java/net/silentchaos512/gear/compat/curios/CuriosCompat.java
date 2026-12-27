@@ -16,6 +16,7 @@ import net.silentchaos512.gear.item.gear.GearElytraItem;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.util.TraitHelper;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 import top.theillusivec4.curios.api.SlotTypePreset;
 
 import java.util.ArrayList;
@@ -58,6 +59,17 @@ public final class CuriosCompat {
         }
 
         return max;
+    }
+
+    /**
+     * Gets the first Silent Gear elytra in a curio slot that the player has not hidden.
+     */
+    public static ItemStack getVisibleElytra(LivingEntity entity) {
+        return CuriosApi.getCuriosHelper().findCurios(entity, stack -> stack.getItem() instanceof GearElytraItem).stream()
+                .filter(slot -> slot.slotContext().visible())
+                .map(SlotResult::stack)
+                .findFirst()
+                .orElse(ItemStack.EMPTY);
     }
 
     public static Collection<ItemStack> getEquippedCurios(LivingEntity entity) {

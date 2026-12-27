@@ -8,5 +8,8 @@
     "MixinItem",
     "MixinItemEntity",
     "MixinPowderSnowBlock"
+  ],
+  "client": [
+    "MixinCapeLayer"
   ]
 }

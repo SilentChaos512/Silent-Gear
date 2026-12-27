@@ -196,6 +196,11 @@ public class GearElytraItem extends ElytraItem implements ICoreArmor {
     }
 
     @Override
+    public boolean isFoil(ItemStack stack) {
+        return GearClientHelper.hasEffect(stack);
+    }
+
+    @Override
     public Component getName(ItemStack stack) {
         return GearHelper.getDisplayName(stack);
     }

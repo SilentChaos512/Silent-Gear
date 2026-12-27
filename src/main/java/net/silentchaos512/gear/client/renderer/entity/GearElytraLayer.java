@@ -15,12 +15,17 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.ModList;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.client.util.GearClientHelper;
+import net.silentchaos512.gear.compat.curios.CuriosCompat;
 import net.silentchaos512.gear.item.gear.GearElytraItem;
+import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.utils.Color;
 
 import javax.annotation.Nonnull;
@@ -36,11 +41,28 @@ public class GearElytraLayer<T extends Player, M extends EntityModel<T>> extends
         this.modelElytra = new ElytraModel<>(modelSet.bakeLayer(ModelLayers.ELYTRA));
     }
 
+    /**
+     * Gets the Silent Gear elytra to draw on the entity: worn in the chest slot, or else in a visible Curios slot.
+     *
+     * @return The elytra, or an empty stack if there are none to draw
+     */
+    public static ItemStack getVisibleElytra(LivingEntity entity) {
+        ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
+        if (chest.getItem() instanceof GearElytraItem) {
+            return chest;
+        }
+        // Don't draw a second pair over another mod's or vanilla's elytra
+        if (!(chest.getItem() instanceof ElytraItem) && ModList.get().isLoaded(Const.CURIOS)) {
+            return CuriosCompat.getVisibleElytra(entity);
+        }
+        return ItemStack.EMPTY;
+    }
+
     @Override
     public void render(@Nonnull PoseStack matrixStackIn, @Nonnull MultiBufferSource bufferIn,
                        int packedLightIn, T entityIn, float limbSwing, float limbSwingAmount, float partialTicks,
                        float ageInTicks, float netHeadYaw, float headPitch) {
-        ItemStack stack = entityIn.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack stack = getVisibleElytra(entityIn);
 
         if (stack.getItem() instanceof GearElytraItem) {
             ResourceLocation resourcelocation;
@@ -78,7 +100,7 @@ public class GearElytraLayer<T extends Player, M extends EntityModel<T>> extends
             VertexConsumer ivertexbuilder = ItemRenderer.getArmorFoilBuffer(bufferIn,
                     this.modelElytra.renderType(resourcelocation),
                     false,
-                    stack.isEnchanted());
+                    stack.hasFoil());
 
             Color color = new Color(GearClientHelper.getColor(stack, PartType.MAIN));
             this.modelElytra.renderToBuffer(matrixStackIn,

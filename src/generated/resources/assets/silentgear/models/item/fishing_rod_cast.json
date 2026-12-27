@@ -1,0 +1,7 @@
+{
+  "parent": "silentgear:item/fishing_rod",
+  "textures": {
+    "layer1": "silentgear:item/fishing_rod/cast/main_generic_hc",
+    "layer3": "silentgear:item/fishing_rod/cast/bowstring_string"
+  }
+}

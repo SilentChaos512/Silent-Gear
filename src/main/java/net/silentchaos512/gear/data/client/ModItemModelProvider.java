@@ -2,6 +2,7 @@ package net.silentchaos512.gear.data.client;
 
 import net.minecraft.data.DataGenerator;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -131,8 +132,11 @@ public class ModItemModelProvider extends ItemModelProvider {
         tempGearStandardTool(SgItems.SWORD, itemHandheld);
         tempGearStandardTool(SgItems.KATANA, itemHandheld);
         tempGearStandardTool(SgItems.MACHETE, itemHandheld);
-        tempGearStandardTool(SgItems.SPEAR, itemHandheld);
-        tempGearStandardTool(SgItems.TRIDENT, itemHandheld);
+        // Held by the middle of the shaft. Turned because the texture's point is at the top left, unlike other tools (#859)
+        tempGearStandardTool(SgItems.SPEAR, itemHandheld).transforms()
+                .transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND).rotation(0, -90, -35).translation(0, 1.5f, 0.9f).scale(0.85f).end()
+                .transform(ItemDisplayContext.THIRD_PERSON_LEFT_HAND).rotation(0, 90, 35).translation(0, 1.5f, 0.9f).scale(0.85f).end();
+        addThrowingModels(tempGearStandardTool(SgItems.TRIDENT, itemHandheld), "trident");
         tempGearStandardTool(SgItems.KNIFE, itemHandheld);
         tempGearStandardTool(SgItems.DAGGER, itemHandheld);
         tempGearStandardTool(SgItems.PICKAXE, itemHandheld);
@@ -147,7 +151,14 @@ public class ModItemModelProvider extends ItemModelProvider {
         tempGearStandardTool(SgItems.MATTOCK, itemHandheld);
         tempGearStandardTool(SgItems.SICKLE, itemHandheld);
         tempGearStandardTool(SgItems.SHEARS, itemHandheld);
-        tempGearBow(SgItems.FISHING_ROD, itemHandheld);
+        ItemModelBuilder fishingRod = tempGearBow(SgItems.FISHING_ROD, getExistingFile(mcLoc("item/handheld_rod")));
+        fishingRod.override()
+                .predicate(mcLoc("cast"), 1)
+                .model(getBuilder("fishing_rod_cast")
+                        .parent(fishingRod)
+                        .texture("layer1", "item/fishing_rod/cast/main_generic_hc")
+                        .texture("layer3", "item/fishing_rod/cast/bowstring_string"))
+                .end();
         // tempGearBow(SgItems.BOW, itemHandheld);
         // tempGearBow(SgItems.CROSSBOW, itemHandheld); // manual override in resources
         // tempGearBow(SgItems.SLINGSHOT, itemHandheld);
@@ -271,6 +282,30 @@ public class ModItemModelProvider extends ItemModelProvider {
                 .texture("layer0", "item/" + name + "/rod_generic_lc")
                 .texture("layer1", "item/" + name + "/main_generic_lc");
         return mainBuilder;
+    }
+
+    /**
+     * Adds a model for each look of the item, posed like vanilla's trident when it is about to be thrown. Vanilla's own
+     * numbers don't work here: the texture's point is at the top right, but vanilla's model points straight up (#859).
+     */
+    private void addThrowingModels(ItemModelBuilder builder, String path) {
+        String[] suffixes = {"_lc", "_hc", "_lc_tip", "_hc_tip", "_lc_grip", "_hc_grip", "_lc_tip_grip", "_hc_tip_grip"};
+        int[] modelIndices = {2, 3, 6, 7, 10, 11, 14, 15};
+        // These must come after the normal overrides, as the last match is used
+        for (int i = 0; i < suffixes.length; ++i) {
+            ItemModelBuilder model = getBuilder(path + suffixes[i] + "_throwing")
+                    .parent(new ModelFile.UncheckedModelFile(modLoc("item/" + path + suffixes[i])));
+            model.transforms()
+                    .transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND).rotation(0, 90, 225).translation(0, -3.4f, 1).scale(0.85f).end()
+                    .transform(ItemDisplayContext.THIRD_PERSON_LEFT_HAND).rotation(0, 90, 135).translation(0, -3.4f, 1).scale(0.85f).end()
+                    .transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND).rotation(0, -90, 70).translation(5, 1.3f, -0.5f).scale(0.85f).end()
+                    .transform(ItemDisplayContext.FIRST_PERSON_LEFT_HAND).rotation(0, 90, -70).translation(5, 1.3f, -0.5f).scale(0.85f).end();
+            builder.override()
+                    .predicate(Const.MODEL, modelIndices[i])
+                    .predicate(mcLoc("throwing"), 1)
+                    .model(model)
+                    .end();
+        }
     }
 
     private ItemModelBuilder tempGear(ItemRegistryObject<? extends ICoreItem> item, ModelFile parent) {
