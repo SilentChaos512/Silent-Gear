@@ -1,12 +1,15 @@
 package net.silentchaos512.gear.client;
 
+import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.color.item.ItemColors;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.client.util.GearColorUtils;
+import net.silentchaos512.gear.client.util.LayerColorCache;
 import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.item.IColoredMaterialItem;
 import net.silentchaos512.gear.setup.SgDataComponents;
@@ -28,18 +31,18 @@ public final class ColorHandlers {
         BuiltInRegistries.ITEM.stream()
                 .filter(item -> item instanceof GearItem)
                 .map(item -> (GearItem) item)
-                .forEach(item -> event.register(item.getItemColors(), item));
+                .forEach(item -> register(event, item.getItemColors(), item));
 
         // Gear parts
         BuiltInRegistries.ITEM.stream()
                 .filter(item -> item instanceof CompoundPartItem)
                 .map(item -> (CompoundPartItem) item)
-                .forEach(item -> event.register(item::getColor, item));
+                .forEach(item -> register(event, item::getColor, item));
 
         // Compound/custom materials
         SgItems.getItems(item -> item instanceof IColoredMaterialItem).forEach(item -> {
             IColoredMaterialItem coloredMaterialItem = (IColoredMaterialItem) item;
-            event.register(coloredMaterialItem::getColor, item);
+            register(event, coloredMaterialItem::getColor, item);
         });
 
         event.register((stack, tintIndex) -> {
@@ -48,6 +51,11 @@ public final class ColorHandlers {
             }
             return -1;
         }, SgItems.PAINT);
+    }
+
+    private static void register(RegisterColorHandlersEvent.Item event, ItemColor colors, ItemLike item) {
+        LayerColorCache cache = new LayerColorCache(colors::getColor);
+        event.register(cache::getColor, item);
     }
 
     /**

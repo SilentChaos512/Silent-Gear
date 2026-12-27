@@ -15,6 +15,7 @@ import net.neoforged.fml.event.lifecycle.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.silentchaos512.gear.client.ColorHandlers;
 import net.silentchaos512.gear.client.event.ExtraBlockBreakHandler;
 import net.silentchaos512.gear.client.event.GearHudOverlay;
+import net.silentchaos512.gear.client.util.LayerColorCache;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.renderer.entity.GearElytraLayer;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
@@ -209,6 +211,7 @@ class SideProxy implements IProxy {
 
             NeoForge.EVENT_BUS.register(ExtraBlockBreakHandler.INSTANCE);
             NeoForge.EVENT_BUS.register(new GearHudOverlay());
+            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event) -> LayerColorCache.nextFrame());
             NeoForge.EVENT_BUS.register(TooltipHandler.INSTANCE);
             NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
 

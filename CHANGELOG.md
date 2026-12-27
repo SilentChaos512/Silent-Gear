@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prospector hammers can now prospect up and down, by using them on the bottom or top of a block. If the hammer has a trait that places blocks, like Refractive, the trait is used instead [#598]
 
 ### Fixed
+- Gear items lowering the frame rate while they are on screen, more so with more of them. Their colors were looked up many times per frame [#724]
 - Armor durability sometimes being slightly low because of a rounding error, such as 464 instead of 480 for an osmium chestplate
 - Blueprints vanishing when shift-clicked into a blueprint book that already has the same blueprint [#651]
 - Crash when pressing the offhand swap key over a slot in the blueprint book's screen
