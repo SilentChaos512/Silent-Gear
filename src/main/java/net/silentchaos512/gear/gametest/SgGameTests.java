@@ -32,6 +32,8 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.util.Mth;
 import net.silentchaos512.gear.crafting.recipe.QuickRepairRecipe;
 import net.minecraft.util.Unit;
@@ -222,6 +224,7 @@ public final class SgGameTests {
     private static final String BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY = "blueprint_book_stores_blueprints_right_away";
     private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
     private static final String SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "smithing_refuses_upgrades_that_do_not_fit";
+    private static final String ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "anvil_refuses_upgrades_that_do_not_fit";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -284,6 +287,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY, () -> SgGameTests::blueprintBookStoresBlueprintsRightAway);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
         TEST_FUNCTIONS.register(SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::smithingRefusesUpgradesThatDoNotFit);
+        TEST_FUNCTIONS.register(ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::anvilRefusesUpgradesThatDoNotFit);
     }
 
     private SgGameTests() {}
@@ -360,6 +364,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
         registerFunctionTest(event, environment, SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
+        registerFunctionTest(event, environment, ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -856,6 +861,46 @@ public final class SgGameTests {
             throw helper.assertionException("Smithing should put a wide plate upgrade on a hammer");
         }
         helper.succeed();
+    }
+
+    /**
+     * Like the smithing table, the anvil must not take an upgrade that the gear can't use or already has. It used to
+     * charge levels and take the upgrade for nothing.
+     */
+    private static void anvilRefusesUpgradesThatDoNotFit(GameTestHelper helper) {
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack hammer = createGear(helper, GearItemSets.HAMMER.gearItem());
+        ItemStack magnetic = new ItemStack(CraftingItems.MAGNETIC_UPGRADE);
+        ItemStack widePlate = new ItemStack(CraftingItems.WIDE_PLATE_UPGRADE);
+        List<String> failures = new ArrayList<>();
+
+        ItemStack upgraded = getAnvilResult(helper, sword, magnetic);
+        if (GearData.getPartOfType(upgraded, PartTypes.MISC_UPGRADE.get()) == null) {
+            failures.add("did not put a magnetic upgrade on a sword");
+        }
+        if (GearData.getPartOfType(getAnvilResult(helper, hammer, widePlate), PartTypes.MISC_UPGRADE.get()) == null) {
+            failures.add("did not put a wide plate upgrade on a hammer");
+        }
+        if (!getAnvilResult(helper, upgraded, magnetic).isEmpty()) {
+            failures.add("took a magnetic upgrade for a sword that has one");
+        }
+        if (!getAnvilResult(helper, sword, widePlate).isEmpty()) {
+            failures.add("took a wide plate upgrade for a sword");
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException("The anvil %s", String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack getAnvilResult(GameTestHelper helper, ItemStack left, ItemStack right) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AnvilMenu menu = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
+        menu.getSlot(AnvilMenu.INPUT_SLOT).set(left.copy());
+        menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(right.copy());
+        menu.createResult();
+        return menu.getSlot(AnvilMenu.RESULT_SLOT).getItem();
     }
 
     private static ItemStack smithUpgrade(GameTestHelper helper, ItemStack gear, ItemStack upgrade) {
