@@ -75,6 +75,8 @@ jobs:
           mc=$(prop minecraft_version); [ -n "$mc" ] || mc=$(prop mc_version)
           release_type=$(prop release_type); [ -n "$release_type" ] || release_type=$(prop cf_release_type)
           version=$(prop mod_version)
+          # Every Minecraft version to list the jar for, separated by commas. Optional.
+          game_versions=$(prop publish_game_versions); [ -n "$game_versions" ] || game_versions=$mc
           [ -n "$mc" ] || { echo "::error::gradle.properties has no minecraft_version (or mc_version)"; exit 1; }
           [ -n "$version" ] || { echo "::error::gradle.properties has no mod_version"; exit 1; }
           [ -n "$release_type" ] || { echo "::error::gradle.properties has no release_type (or cf_release_type)"; exit 1; }
@@ -85,6 +87,9 @@ jobs:
             echo "release_type=$release_type"
             echo "cf_id=$(prop cf_project_id)"
             echo "mr_id=$(prop mr_project_id)"
+            echo "game_versions<<EOF"
+            printf '%s\n' "$game_versions" | tr ',' '\n'
+            echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
       - name: Check the release matches gradle.properties and CHANGELOG.md
@@ -184,7 +189,7 @@ jobs:
           changelog-file: release-changelog.md
 
           loaders: ${{ inputs.loaders }}
-          game-versions: ${{ steps.props.outputs.mc_version }}
+          game-versions: ${{ steps.props.outputs.game_versions }}
           java: ${{ inputs.java-version }}
           dependencies: ${{ inputs.dependencies }}
 
