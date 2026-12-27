@@ -1029,7 +1029,8 @@ public final class SgGameTests {
 
         int maxDamage = carded.getMaxDamage();
         carded.setDamageValue(maxDamage - 3);
-        for (int i = 0; i < 10 && !carded.isEmpty(); ++i) {
+        // Malleable and flexible cancel some of the damage at random, so allow far more hits than needed
+        for (int i = 0; i < 1000 && !carded.isEmpty(); ++i) {
             carded.hurtAndBreak(1, helper.getLevel(), (LivingEntity) null, broken -> {});
         }
         if (!carded.isEmpty()) {
@@ -1766,9 +1767,7 @@ public final class SgGameTests {
      * chunk.
      */
     private static void moveToShootingSpot(GameTestHelper helper, Player player) {
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos middle = ChunkPos.containing(origin).getMiddleBlockPosition(origin.getY() + 16);
-        player.snapTo(Vec3.atBottomCenterOf(middle), 0f, 0f);
+        player.snapTo(Vec3.atBottomCenterOf(middleOfOwnChunk(helper)), 0f, 0f);
         // Players start with a random head rotation, and crossbows shoot where the head points
         player.setYHeadRot(0f);
     }
@@ -2330,22 +2329,35 @@ public final class SgGameTests {
     }
 
     /**
+     * A position in the middle of the test's own chunk, above the blocks of other tests that share the chunk.
+     * <p>
+     * Game tests run at a random spot, and the next chunk may not be loaded yet. Entities there, like dropped items,
+     * can't be found.
+     */
+    private static BlockPos middleOfOwnChunk(GameTestHelper helper) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        return ChunkPos.containing(origin).getMiddleBlockPosition(origin.getY() + 16);
+    }
+
+    /**
      * #981: cows, pigs, and sheep killed by a player sometimes drop sinew (20% each), and other mobs never do.
      */
     private static void animalsDropSinew(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos spot = middleOfOwnChunk(helper);
+        var box = new net.minecraft.world.phys.AABB(spot).inflate(3);
         List<String> failures = new ArrayList<>();
         for (var type : List.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.ZOMBIE)) {
-            for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8))) {
+            for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
                 old.discard();
             }
             int sinew = 0;
             for (int i = 0; i < 40; ++i) {
-                var animal = helper.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
+                var animal = helper.spawnWithNoFreeWill(type, spot.subtract(helper.absolutePos(BlockPos.ZERO)));
                 animal.hurtServer(level, level.damageSources().playerAttack(player), 1000f);
             }
-            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8))) {
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
                 if (item.getItem().is(CraftingItems.SINEW.asItem())) sinew += item.getItem().getCount();
             }
             boolean shouldDrop = type != EntityTypes.ZOMBIE;
@@ -2413,7 +2425,7 @@ public final class SgGameTests {
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack shears = createGear(helper, GearItemSets.SHEARS.gearItem());
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos pos = middleOfOwnChunk(helper);
         List<String> failures = new ArrayList<>();
         for (Block leaves : List.of(Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES)) {
             var drops = Block.getDrops(leaves.defaultBlockState(), level, pos, null, player, shears);
