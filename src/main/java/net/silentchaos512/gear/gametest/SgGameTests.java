@@ -225,6 +225,7 @@ public final class SgGameTests {
     private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
     private static final String SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "smithing_refuses_upgrades_that_do_not_fit";
     private static final String ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "anvil_refuses_upgrades_that_do_not_fit";
+    private static final String ANVIL_KEEPS_EXISTING_UPGRADES = "anvil_keeps_existing_upgrades";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -288,6 +289,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
         TEST_FUNCTIONS.register(SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::smithingRefusesUpgradesThatDoNotFit);
         TEST_FUNCTIONS.register(ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::anvilRefusesUpgradesThatDoNotFit);
+        TEST_FUNCTIONS.register(ANVIL_KEEPS_EXISTING_UPGRADES, () -> SgGameTests::anvilKeepsExistingUpgrades);
     }
 
     private SgGameTests() {}
@@ -365,6 +367,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
         registerFunctionTest(event, environment, SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
         registerFunctionTest(event, environment, ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
+        registerFunctionTest(event, environment, ANVIL_KEEPS_EXISTING_UPGRADES);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -890,6 +893,26 @@ public final class SgGameTests {
 
         if (!failures.isEmpty()) {
             throw helper.assertionException("The anvil %s", String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Gear can have any number of different misc upgrades, so adding another one in an anvil must keep the old ones.
+     */
+    private static void anvilKeepsExistingUpgrades(GameTestHelper helper) {
+        ItemStack gear = createGear(helper, GearItemSets.HAMMER.gearItem());
+        int partCount = GearData.getConstruction(gear).parts().size();
+        var upgrades = List.of(CraftingItems.MAGNETIC_UPGRADE, CraftingItems.WIDE_PLATE_UPGRADE);
+        for (var upgrade : upgrades) {
+            gear = getAnvilResult(helper, gear, new ItemStack(upgrade));
+        }
+
+        var parts = GearData.getConstruction(gear).parts();
+        int upgradeCount = parts.getPartsOfType(PartTypes.MISC_UPGRADE.get()).size();
+        if (upgradeCount != upgrades.size() || parts.size() != partCount + upgrades.size()) {
+            throw helper.assertionException("Hammer should have %s upgrades and %s parts in total, but has %s and %s",
+                    upgrades.size(), partCount + upgrades.size(), upgradeCount, parts.size());
         }
         helper.succeed();
     }
