@@ -14,6 +14,7 @@ public class GearTypes {
 
     public static final DeferredHolder<GearType, GearType> NONE = REGISTRAR.register("none",
             () -> GearType.Builder.of()
+                    .setNoRepairs()
                     .build()
     );
     public static final DeferredHolder<GearType, GearType> ALL = REGISTRAR.register("all",
@@ -22,6 +23,7 @@ public class GearTypes {
                             GearPropertyGroups.SPECIAL,
                             GearPropertyGroups.GENERAL
                     )
+                    .requiredParts(PartTypes.MAIN)
                     .build()
     );
 
@@ -34,6 +36,12 @@ public class GearTypes {
                             GearPropertyGroups.HARVEST,
                             GearPropertyGroups.ATTACK
                     )
+                    .requiredParts(PartTypes.MAIN, PartTypes.ROD)
+                    .build()
+    );
+    public static final DeferredHolder<GearType, GearType> CORDED_TOOL = REGISTRAR.register("corded_tool",
+            () -> GearType.Builder.of(TOOL)
+                    .requiredParts(PartTypes.MAIN, PartTypes.ROD, PartTypes.CORD)
                     .build()
     );
     public static final DeferredHolder<GearType, GearType> WEAPON = REGISTRAR.register("weapon",
@@ -65,8 +73,9 @@ public class GearTypes {
                             GearPropertyGroups.GENERAL,
                             GearPropertyGroups.PROJECTILE
                     )
+                    .requiredParts(PartTypes.MAIN, PartTypes.ROD, PartTypes.CORD)
                     .build()
-    );         
+    );
     public static final DeferredHolder<GearType, GearType> HYBRID_WEAPON = REGISTRAR.register("hybrid_weapon",
             () -> GearType.Builder.of(WEAPON)
                     .relevantPropertyGroups(
@@ -76,13 +85,14 @@ public class GearTypes {
                             GearPropertyGroups.PROJECTILE
                     )
                     .build()
-                                    
+
     );
     public static final DeferredHolder<GearType, GearType> CURIO = REGISTRAR.register("curio",
             () -> GearType.Builder.of(ALL)
                     .relevantPropertyGroups(
                             GearPropertyGroups.SPECIAL
                     )
+                    .requiredParts(PartTypes.MAIN, PartTypes.SETTING)
                     .build()
     );
     public static final DeferredHolder<GearType, GearType> PROJECTILE = REGISTRAR.register("projectile",
@@ -202,7 +212,7 @@ public class GearTypes {
                     .animationFrames(4)
                     .build()
     );
-    
+
     //Hybrid weapons
     public static final DeferredHolder<GearType, GearType> TRIDENT = REGISTRAR.register("trident",
             () -> GearType.Builder.of(HYBRID_WEAPON)
@@ -212,7 +222,7 @@ public class GearTypes {
 
     // Other tools
     public static final DeferredHolder<GearType, GearType> FISHING_ROD = REGISTRAR.register("fishing_rod",
-            () -> GearType.Builder.of(TOOL)
+            () -> GearType.Builder.of(CORDED_TOOL)
                     .toolActions(ItemAbilities.DEFAULT_FISHING_ROD_ACTIONS)
                     .relevantPropertyGroups(
                             GearPropertyGroups.SPECIAL,
@@ -258,6 +268,7 @@ public class GearTypes {
     );
     public static final DeferredHolder<GearType, GearType> ELYTRA = REGISTRAR.register("elytra",
             () -> GearType.Builder.of(ARMOR)
+                    .requiredParts(PartTypes.MAIN, PartTypes.BINDING)
                     .durabilityStat(GearProperties.ARMOR_DURABILITY)
                     .armorDurabilityMultiplier(25)
                     .build()
@@ -266,6 +277,8 @@ public class GearTypes {
     // Projectiles
     public static final DeferredHolder<GearType, GearType> ARROW = REGISTRAR.register("arrow",
             () -> GearType.Builder.of(PROJECTILE)
+                    .requiredParts(PartTypes.MAIN, PartTypes.ROD, PartTypes.FLETCHING)
+                    .excludedParts(PartTypes.BINDING, PartTypes.MISC_UPGRADE)
                     .craftedStackCount(GearArrowItem::getStackCount)
                     .setNoRepairs()
                     .build()
@@ -284,6 +297,4 @@ public class GearTypes {
             () -> GearType.Builder.of(CURIO)
                     .build()
     );
-
-    // Curios
 }

@@ -107,13 +107,13 @@ public class GearBlueprintItem extends AbstractBlueprintItem {
 
             if (item != null) {
                 TextListBuilder builder = new TextListBuilder();
-                ItemStack gear = new ItemStack(item);
 
                 for (PartType type : SgRegistries.PART_TYPE) {
                     if (type != PartTypes.MAIN.get()) {
                         List<GearPart> partsOfType = SgRegistries.PART.getPartsOfType(type);
 
-                        if (!partsOfType.isEmpty() && item.supportsPart(gear, PartInstance.of(partsOfType.getFirst()))) {
+                        var dummyPart = PartInstance.of(partsOfType.getFirst());
+                        if (!partsOfType.isEmpty() && gearType().supportsPart(dummyPart)) {
                             builder.add(type.getDisplayName());
                         }
                     }

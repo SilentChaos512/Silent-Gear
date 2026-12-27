@@ -25,9 +25,7 @@ import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.lib.util.NameUtils;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -41,14 +39,10 @@ public final class PartsProvider extends PartsProviderBase {
         Collection<PartBuilder> ret = new ArrayList<>();
 
         ret.add(part("binding", GearTypes.ALL, PartTypes.BINDING)
-                .crafting(SgItems.BINDING)
+                .crafting(itemWithGearTypeBlacklist(SgItems.BINDING, GearTypes.ARROW))
         );
         ret.add(part("coating", GearTypes.ALL, PartTypes.COATING)
-                .crafting(new PartCraftingData(
-                        Ingredient.of(SgItems.COATING.asItem()),
-                        ImmutableList.of(GearTypes.ELYTRA.get()),
-                        true
-                ))
+                .crafting(itemWithGearTypeBlacklist(SgItems.COATING, GearTypes.ELYTRA))
         );
         ret.add(part("cord", GearTypes.RANGED_WEAPON, PartTypes.CORD)
                 .crafting(SgItems.CORD)
@@ -120,6 +114,15 @@ public final class PartsProvider extends PartsProviderBase {
         return (UpgradePartBuilder) new UpgradePartBuilder(SilentGear.getId(name), GearTypes.ALL, PartTypes.MISC_UPGRADE)
                 .crafting(item)
                 .display(Component.translatable("item.silentgear." + name.replace('/', '.')));
+    }
+
+    @SafeVarargs
+    public static PartCraftingData itemWithGearTypeBlacklist(ItemLike item, Supplier<GearType>... gearTypes) {
+        return new PartCraftingData(
+                Ingredient.of(item.asItem()),
+                Arrays.stream(gearTypes).map(Supplier::get).toList(),
+                true
+        );
     }
 
     public static Map<GearType, Consumer<PartBuilder>> MAIN_PART_PROPERTIES = ImmutableMap.<GearType, Consumer<PartBuilder>>builder()

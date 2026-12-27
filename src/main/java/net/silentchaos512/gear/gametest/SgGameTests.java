@@ -221,6 +221,7 @@ public final class SgGameTests {
     private static final String BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING = "blueprint_book_survives_cycling_and_crafting";
     private static final String BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY = "blueprint_book_stores_blueprints_right_away";
     private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
+    private static final String GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS = "gear_types_require_and_support_the_right_parts";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -282,6 +283,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING, () -> SgGameTests::blueprintBookSurvivesCyclingAndCrafting);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY, () -> SgGameTests::blueprintBookStoresBlueprintsRightAway);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
+        TEST_FUNCTIONS.register(GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS, () -> SgGameTests::gearTypesRequireAndSupportTheRightParts);
     }
 
     private SgGameTests() {}
@@ -357,6 +359,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
+        registerFunctionTest(event, environment, GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -3003,5 +3006,126 @@ public final class SgGameTests {
             count += inventory.getStackInSlot(i).getCount();
         }
         return count;
+    }
+
+    /**
+     * The part types that a gear type must require, and the other part types that it must accept.
+     */
+    private record ExpectedParts(Set<PartType> required, Set<PartType> optional) {
+        static ExpectedParts of(Set<PartType> required, PartType... optional) {
+            return new ExpectedParts(required, Set.of(optional));
+        }
+
+        boolean supports(PartType type) {
+            return required.contains(type) || optional.contains(type);
+        }
+    }
+
+    private static Map<GearType, ExpectedParts> getExpectedParts() {
+        PartType main = PartTypes.MAIN.get();
+        PartType rod = PartTypes.ROD.get();
+        PartType cord = PartTypes.CORD.get();
+        PartType tip = PartTypes.TIP.get();
+        PartType coating = PartTypes.COATING.get();
+        PartType binding = PartTypes.BINDING.get();
+        PartType grip = PartTypes.GRIP.get();
+        PartType lining = PartTypes.LINING.get();
+        PartType misc = PartTypes.MISC_UPGRADE.get();
+
+        var tool = ExpectedParts.of(Set.of(main, rod), tip, coating, binding, grip, misc);
+        var cordedTool = ExpectedParts.of(Set.of(main, rod, cord), tip, coating, binding, grip, misc);
+        var armor = ExpectedParts.of(Set.of(main), tip, coating, binding, lining, misc);
+        var curio = ExpectedParts.of(Set.of(main, PartTypes.SETTING.get()), tip, coating, binding, misc);
+
+        Map<GearType, ExpectedParts> map = new HashMap<>();
+        for (var type : List.of(
+                GearTypes.PICKAXE, GearTypes.SHOVEL, GearTypes.AXE, GearTypes.HOE, GearTypes.SHEARS, GearTypes.HAMMER,
+                GearTypes.EXCAVATOR, GearTypes.SAW, GearTypes.SICKLE, GearTypes.MATTOCK, GearTypes.PAXEL,
+                GearTypes.PROSPECTOR_HAMMER, GearTypes.SWORD, GearTypes.KATANA, GearTypes.MACHETE, GearTypes.SPEAR,
+                GearTypes.MACE, GearTypes.DAGGER, GearTypes.KNIFE, GearTypes.TRIDENT, GearTypes.SHIELD
+        )) {
+            map.put(type.get(), tool);
+        }
+        for (var type : List.of(GearTypes.BOW, GearTypes.CROSSBOW, GearTypes.SLINGSHOT, GearTypes.FISHING_ROD)) {
+            map.put(type.get(), cordedTool);
+        }
+        for (var type : List.of(GearTypes.HELMET, GearTypes.CHESTPLATE, GearTypes.LEGGINGS, GearTypes.BOOTS)) {
+            map.put(type.get(), armor);
+        }
+        for (var type : List.of(GearTypes.RING, GearTypes.BRACELET, GearTypes.NECKLACE)) {
+            map.put(type.get(), curio);
+        }
+        map.put(GearTypes.ELYTRA.get(), ExpectedParts.of(Set.of(main, binding), tip, coating, lining, misc));
+        // No bindings or misc upgrades, even though those parts allow all gear types
+        map.put(GearTypes.ARROW.get(), ExpectedParts.of(Set.of(main, rod, PartTypes.FLETCHING.get()), tip, coating));
+        return map;
+    }
+
+    /**
+     * Every gear type must require and accept the same parts as when the gear items decided this. The expected values
+     * are written out here, so a change to a gear type's parents or to a part's JSON can't go unnoticed.
+     */
+    private static void gearTypesRequireAndSupportTheRightParts(GameTestHelper helper) {
+        Map<GearType, ExpectedParts> expectedParts = getExpectedParts();
+        // Misc upgrades that only fit some gear types
+        Map<Identifier, Set<GearType>> limitedUpgrades = Map.of(
+                SilentGear.getId("road_maker_upgrade"), Set.of(GearTypes.EXCAVATOR.get()),
+                SilentGear.getId("spoon_upgrade"), Set.of(GearTypes.PICKAXE.get()),
+                SilentGear.getId("wide_plate_upgrade"), Set.of(GearTypes.HAMMER.get(), GearTypes.EXCAVATOR.get())
+        );
+        List<String> failures = new ArrayList<>();
+        Set<PartType> testedPartTypes = new HashSet<>();
+        int gearTypeCount = 0;
+
+        for (var iterator = GearItemSets.getIterator(); iterator.hasNext(); ) {
+            GearType gearType = iterator.next().gearItem().getGearType();
+            var gearTypeId = SgRegistries.GEAR_TYPE.getKey(gearType);
+            ExpectedParts expected = expectedParts.get(gearType);
+            if (expected == null) {
+                failures.add(gearTypeId + " has no expected parts in this test");
+                continue;
+            }
+            ++gearTypeCount;
+
+            for (PartType partType : SgRegistries.PART_TYPE) {
+                boolean shouldRequire = expected.required().contains(partType);
+                if (gearType.requiresPart(partType) != shouldRequire) {
+                    failures.add(gearTypeId + (shouldRequire ? " does not require " : " requires ")
+                            + SgRegistries.PART_TYPE.getKey(partType));
+                }
+            }
+
+            for (GearPart part : SgRegistries.PART) {
+                Identifier partId = SgRegistries.PART.getKey(part);
+                PartType partType = part.getType();
+                testedPartTypes.add(partType);
+
+                boolean shouldSupport = expected.supports(partType);
+                if (partType == PartTypes.MAIN.get()) {
+                    // Only its own main part, or that of a parent type (a hammer can take a pickaxe head)
+                    shouldSupport = gearType.matches(part.getGearType(), false);
+                } else if (limitedUpgrades.containsKey(partId)) {
+                    shouldSupport = limitedUpgrades.get(partId).contains(gearType);
+                }
+
+                if (gearType.supportsPart(PartInstance.of(part)) != shouldSupport) {
+                    failures.add(gearTypeId + (shouldSupport ? " does not support " : " supports ") + partId);
+                }
+            }
+        }
+
+        if (gearTypeCount != expectedParts.size()) {
+            failures.add("checked " + gearTypeCount + " gear types, expected " + expectedParts.size());
+        }
+        for (PartType partType : SgRegistries.PART_TYPE) {
+            if (partType != PartTypes.NONE.get() && !testedPartTypes.contains(partType)) {
+                failures.add("no part of type " + SgRegistries.PART_TYPE.getKey(partType) + " is loaded");
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException("Wrong parts on gear types: %s", String.join("; ", failures));
+        }
+        helper.succeed();
     }
 }

@@ -8,7 +8,6 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.silentchaos512.gear.Config;
-import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.gear.part.PartInstance;
@@ -29,7 +28,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
         ItemStack gear = list.uniqueMatch(GearHelper::isGear);
         if (gear.isEmpty()) return false;
 
-        GearItem item = (GearItem) gear.getItem();
+        var gearType = GearHelper.getType(gear);
         Collection<ItemStack> others = list.allMatches(stack -> !GearHelper.isGear(stack));
         if (others.isEmpty()) return false;
 
@@ -41,7 +40,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
 
             // Only required part types, and no duplicates
             PartType type = part.getType();
-            if (!item.supportsPart(gear, part) || typeCounts.getOrDefault(type, 0) >= type.maxPerItem()) {
+            if (!gearType.supportsPart(part) || typeCounts.getOrDefault(type, 0) >= type.maxPerItem()) {
                 return false;
             }
             typeCounts.merge(type, 1, Integer::sum);
@@ -52,7 +51,7 @@ public class GearPartSwapRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingInput input) {
         StackList list = StackList.from(input);
-        ItemStack gear = list.uniqueOfType(GearItem.class);
+        ItemStack gear = list.uniqueMatch(GearHelper::isGear);
         if (gear.isEmpty()) return ItemStack.EMPTY;
 
         Collection<ItemStack> others = list.allMatches(stack -> !GearHelper.isGear(stack));

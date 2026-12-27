@@ -5,7 +5,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.PartList;
@@ -88,7 +87,7 @@ interface IGearRecipe {
      * @return The crafting grid without the extra upgrades, or empty if the gear cannot take one of them
      */
     default Optional<CraftingInput> withoutExtraUpgrades(CraftingInput input, Collection<Ingredient> ingredients) {
-        ItemStack gear = new ItemStack(getOutputItem());
+        GearType gearType = getGearType();
         List<ItemStack> remaining = new ArrayList<>(input.items());
         Map<PartType, Integer> typeCounts = new HashMap<>();
 
@@ -98,7 +97,7 @@ interface IGearRecipe {
             if (part == null || !part.getType().isRemovable() || ingredients.stream().anyMatch(ingredient -> ingredient.test(stack))) {
                 continue;
             }
-            if (!getOutputItem().supportsPart(gear, part) || typeCounts.merge(part.getType(), 1, Integer::sum) > part.getType().maxPerItem()) {
+            if (!gearType.supportsPart(part) || typeCounts.merge(part.getType(), 1, Integer::sum) > part.getType().maxPerItem()) {
                 return Optional.empty();
             }
             remaining.set(i, ItemStack.EMPTY);

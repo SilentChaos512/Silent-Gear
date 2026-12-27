@@ -8,13 +8,13 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.silentchaos512.gear.Config;
-import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.RepairContext;
 import net.silentchaos512.gear.item.RepairKitItem;
 import net.silentchaos512.gear.setup.SgRecipes;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.collection.StackList;
 
 import java.util.ArrayList;
@@ -37,7 +37,7 @@ public class QuickRepairRecipe extends CustomRecipe {
             ItemStack stack = inv.getItem(i);
             if (!stack.isEmpty()) {
                 //noinspection ChainOfInstanceofChecks
-                if (stack.getItem() instanceof GearItem gearItem && gearItem.getRepairModifier(stack) > 0f) {
+                if (GearHelper.isGear(stack) && GearHelper.getRepairModifier(stack) > 0f) {
                     if (!gear.isEmpty()) {
                         return false;
                     }
@@ -79,7 +79,7 @@ public class QuickRepairRecipe extends CustomRecipe {
     public ItemStack assemble(CraftingInput inv) {
         StackList list = StackList.from(inv);
         // One item only: crafting consumes one from each slot, so copying a stack of arrows would duplicate them (#1009)
-        ItemStack gear = list.uniqueOfType(GearItem.class).copyWithCount(1);
+        ItemStack gear = list.uniqueMatch(GearHelper::isGear).copyWithCount(1);
         ItemStack repairKit = list.uniqueOfType(RepairKitItem.class);
         Collection<ItemStack> mats = list.allMatches(mat -> SgRecipes.isRepairMaterial(gear, mat));
 
@@ -123,8 +123,8 @@ public class QuickRepairRecipe extends CustomRecipe {
             }
         }
 
-        // Repair efficiency instance tool class
-        if (gear.getItem() instanceof GearItem) {
+        // Repair efficiency
+        if (GearHelper.isGear(gear)) {
             float repairEfficiency = GearData.getProperties(gear).getNumber(GearProperties.REPAIR_EFFICIENCY);
             if (repairEfficiency > 0) {
                 repairValue *= repairEfficiency;
@@ -137,7 +137,7 @@ public class QuickRepairRecipe extends CustomRecipe {
     public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         NonNullList<ItemStack> list = NonNullList.withSize(inv.size(), ItemStack.EMPTY);
         StackList stackList = StackList.from(inv);
-        ItemStack gear = stackList.uniqueMatch(s -> s.getItem() instanceof GearItem);
+        ItemStack gear = stackList.uniqueMatch(GearHelper::isGear);
         ItemStack repairKit = stackList.uniqueMatch(s -> s.getItem() instanceof RepairKitItem);
 
         for (int i = 0; i < list.size(); ++i) {

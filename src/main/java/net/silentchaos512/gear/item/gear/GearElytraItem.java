@@ -22,7 +22,6 @@ import net.silentchaos512.gear.api.item.GearArmor;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
-import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
@@ -87,17 +86,6 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
     @Override
     public Collection<PartType> getRequiredParts() {
         return REQUIRED_PARTS.get();
-    }
-
-    @Override
-    public boolean supportsPart(ItemStack gear, PartInstance part) {
-        if (!part.isValid()) return false;
-        PartType type = part.getType();
-        boolean canAdd = part.get().canAddToGear(gear, part);
-        boolean supported = (requiresPartOfType(part.getType()) && canAdd) || canAdd;
-        return (type == PartTypes.MAIN.get() && supported)
-                || type == PartTypes.LINING.get()
-                || supported;
     }
 
     @Override

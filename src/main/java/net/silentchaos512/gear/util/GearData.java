@@ -1,10 +1,5 @@
 package net.silentchaos512.gear.util;
 
-import net.minecraft.core.NonNullList;
-import net.minecraft.world.level.ItemLike;
-import net.silentchaos512.lib.util.MathUtils;
-import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
-import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
@@ -14,7 +9,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,6 +39,7 @@ import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.setup.gear.PartTypes;
+import net.silentchaos512.lib.util.MathUtils;
 import net.silentchaos512.lib.util.NameUtils;
 
 import javax.annotation.Nullable;
@@ -466,8 +465,9 @@ public final class GearData {
         List<PartInstance> parts = new ArrayList<>(getConstruction(gear).parts());
 
         // Make sure the upgrade is valid for the gear type
-        if (!part.get().canAddToGear(gear, part))
+        if (!part.get().canAddToGear(GearHelper.getType(gear))) {
             return;
+        }
         // Only one allowed of this type? Remove existing if needed.
         if (part.get().replacesExistingInPosition(part)) {
             parts.removeIf(p -> p.getType() == part.getType());

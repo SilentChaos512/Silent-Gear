@@ -27,7 +27,6 @@ import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.util.Const;
-import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.IngredientUtils;
 import net.silentchaos512.gear.util.ItemHelper;
 import net.silentchaos512.lib.util.Color;
@@ -159,8 +158,7 @@ public class CoreGearPart extends AbstractGearPart {
     }
 
     @Override
-    public boolean canAddToGear(ItemStack gear, PartInstance part) {
-        GearType type = GearHelper.getType(gear);
+    public boolean canAddToGear(GearType type) {
         return type.matches(this.gearType);
     }
 

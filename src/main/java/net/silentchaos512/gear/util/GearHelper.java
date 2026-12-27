@@ -106,12 +106,9 @@ public final class GearHelper {
     public static boolean isValidGear(ItemInstance instance) {
         if (!isGear(instance)) return false;
 
-        // TODO: Move required parts to the gear type, so items without GearItem can define them
-        var requiredParts = getItem(instance)
-                .map(GearItem::getRequiredParts)
-                .orElseGet(GearItem.REQUIRED_PARTS);
-        for (PartType type : requiredParts) {
-            if (!GearData.hasPartOfType(instance, type)) {
+        var requiredParts = getType(instance).getRequiredParts();
+        for (Supplier<PartType> type : requiredParts) {
+            if (!GearData.hasPartOfType(instance, type.get())) {
                 return false;
             }
         }
@@ -238,7 +235,7 @@ public final class GearHelper {
     }
 
     public static float getRepairModifier(ItemInstance gear) {
-        return getItem(gear).map(item -> item.getRepairModifier(gear)).orElse(1f);
+        return getType(gear).repairModifier();
     }
 
     public static void attemptDamage(ItemStack stack, int amount, LivingEntity entity, InteractionHand hand) {

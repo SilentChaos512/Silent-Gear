@@ -17,6 +17,7 @@ import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
 
 import javax.annotation.Nullable;
@@ -62,13 +63,15 @@ public interface GearItem extends ItemLike {
 
     GearType getGearType();
 
+    @Deprecated
     default boolean requiresPartOfType(PartType type) {
         return getRequiredParts().contains(type);
     }
 
+    @Deprecated
     default boolean supportsPart(ItemStack gear, PartInstance part) {
         if (!part.isValid()) return false;
-        boolean canAdd = part.get().canAddToGear(gear, part);
+        boolean canAdd = part.get().canAddToGear(GearHelper.getType(gear));
         return (requiresPartOfType(part.getType()) && canAdd) || canAdd;
     }
 

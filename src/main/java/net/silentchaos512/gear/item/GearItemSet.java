@@ -1,6 +1,5 @@
 package net.silentchaos512.gear.item;
 
-import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,10 +21,9 @@ import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -157,22 +155,22 @@ public final class GearItemSet<I extends Item & GearItem> {
     }
 
     public ItemStack constructBasicItem(BuiltinMaterials builtinMaterial) {
-        GearItem item = gearItem();
+        var gearType = GearHelper.getType(this.gearItem());
         PartList parts = PartList.mutable();
         parts.add(PartInstance.from(mainPart().create(MaterialInstance.of(builtinMaterial.getMaterial()))));
-        if (item.requiresPartOfType(PartTypes.ROD.get())) {
+        if (gearType.requiresPart(PartTypes.ROD)) {
             parts.add(PartInstance.from(SgItems.ROD.get().create(MaterialInstance.of(Const.Materials.WOOD))));
         }
-        if (item.requiresPartOfType(PartTypes.CORD.get())) {
+        if (gearType.requiresPart(PartTypes.CORD)) {
             parts.add(PartInstance.from(SgItems.CORD.get().create(MaterialInstance.of(Const.Materials.STRING))));
         }
-        if (item.requiresPartOfType(PartTypes.BINDING.get())) {
+        if (gearType.requiresPart(PartTypes.BINDING)) {
             parts.add(PartInstance.from(SgItems.BINDING.get().create(MaterialInstance.of(Const.Materials.STRING))));
         }
-        if (item.requiresPartOfType(PartTypes.SETTING.get())) {
+        if (gearType.requiresPart(PartTypes.SETTING)) {
             parts.add(PartInstance.from(SgItems.SETTING.get().create(MaterialInstance.of(Const.Materials.DIAMOND))));
         }
-        var result = GearData.construct(null, item, this.type.get(), parts);
+        var result = GearData.construct(null, gearItem(), this.type.get(), parts);
         result.setCount(1); // Creative tabs don't like stack counts >1
         return result;
     }

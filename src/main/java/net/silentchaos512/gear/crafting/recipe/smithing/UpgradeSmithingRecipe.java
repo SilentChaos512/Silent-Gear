@@ -24,7 +24,7 @@ public class UpgradeSmithingRecipe extends GearSmithingRecipe {
         PartInstance part = PartInstance.from(upgradeItem);
         if (part != null) {
             GearType gearType = GearHelper.getType(stackToModify);
-            if (gearType.isGear() && part.isValid() && part.get().canAddToGear(stackToModify, part) && !GearData.hasPart(stackToModify, part.get())) {
+            if (gearType.isGear() && part.isValid() && part.get().canAddToGear(gearType) && !GearData.hasPart(stackToModify, part.get())) {
                 // stackToModify is already a copy of the base input (see GearSmithingRecipe#assemble)
                 GearData.addPart(stackToModify, part);
                 GearData.recalculateGearData(stackToModify, CommonHooks.getCraftingPlayer());

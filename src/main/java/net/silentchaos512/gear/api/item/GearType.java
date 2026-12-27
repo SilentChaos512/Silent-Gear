@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.api.item;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,13 +11,16 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.ItemAbility;
+import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.property.GearProperty;
 import net.silentchaos512.gear.api.property.GearPropertyGroup;
 import net.silentchaos512.gear.api.property.NumberProperty;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
+import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.setup.gear.GearTypes;
+import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.CodecUtils;
 import net.silentchaos512.gear.util.GearHelper;
 
@@ -28,6 +32,8 @@ import java.util.function.Supplier;
 public record GearType(
         @Nullable Supplier<GearType> parent,
         int animationFrames,
+        List<Supplier<PartType>> requiredParts,
+        List<Supplier<PartType>> excludedParts,
         Set<ItemAbility> itemAbilities,
         float armorDurabilityMultiplier,
         float repairModifier,
@@ -38,11 +44,14 @@ public record GearType(
     public static final Codec<GearType> CODEC = CodecUtils.byModNameCodec(SgRegistries.GEAR_TYPE);
     public static final StreamCodec<RegistryFriendlyByteBuf, GearType> STREAM_CODEC = ByteBufCodecs.registry(SgRegistries.GEAR_TYPE_KEY);
 
+    // FIXME: Maybe keep the item cache, but change it to Item instead?
     private static final Map<GearType, GearItem> ITEMS = new HashMap<>();
 
     public GearType(
             @Nullable Supplier<GearType> parent,
             int animationFrames,
+            List<Supplier<PartType>> requiredParts,
+            List<Supplier<PartType>> excludedParts,
             Set<ItemAbility> itemAbilities,
             float armorDurabilityMultiplier,
             float repairModifier,
@@ -52,14 +61,28 @@ public record GearType(
     ) {
         this.parent = parent;
         this.animationFrames = animationFrames;
+        this.requiredParts = ImmutableList.copyOf(requiredParts);
+        this.excludedParts = ImmutableList.copyOf(excludedParts);
         this.itemAbilities = itemAbilities;
         this.armorDurabilityMultiplier = armorDurabilityMultiplier;
         this.repairModifier = repairModifier;
         this.durabilityStat = durabilityStat;
         this.relevantPropertyGroups = ImmutableSet.copyOf(relevantPropertyGroups);
         this.craftedStackCount = craftedStackCount;
+
+        validate();
     }
 
+    private void validate() {
+        if (this.repairModifier < 0f) {
+            throw new IllegalArgumentException("Repair modifier cannot be negative. Was it not set?");
+        }
+        if (this.parent != null && this.getRequiredParts().isEmpty()) {
+            throw new IllegalStateException("Required parts are not defined in this type or its parents");
+        }
+    }
+
+    // FIXME: Maybe keep the item cache, but change it to Item instead?
     @Nullable
     public static GearItem getItem(GearType type) {
         return ITEMS.computeIfAbsent(type, gt -> {
@@ -145,8 +168,57 @@ public record GearType(
         return this.craftedStackCount.apply(gear);
     }
 
-    public float getRepairModifier() {
-        return this.repairModifier;
+    public List<Supplier<PartType>> getRequiredParts() {
+        if (this.requiredParts.isEmpty() && this.parent != null) {
+            return this.parent.get().getRequiredParts();
+        }
+        return this.requiredParts;
+    }
+
+    public List<Supplier<PartType>> getExcludedParts() {
+        if (this.excludedParts.isEmpty() && this.parent != null) {
+            return this.parent.get().getExcludedParts();
+        }
+        return this.excludedParts;
+    }
+
+    public boolean requiresPart(Supplier<PartType> type) {
+        return this.getRequiredParts().contains(type);
+    }
+
+    public boolean requiresPart(PartType type) {
+        for (var supplier : getRequiredParts()) {
+            var requiredType = supplier.get();
+            if (requiredType.equals(type)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean excludesPart(Supplier<PartType> type) {
+        return this.getExcludedParts().contains(type);
+    }
+
+    public boolean excludesPart(PartType part) {
+        for (var supplier : this.getExcludedParts()) {
+            var type = supplier.get();
+            if (type.equals(part)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean supportsPart(PartInstance part) {
+        if (!part.isValid()) {
+            return false;
+        }
+        PartType type = part.getType();
+        if (excludesPart(type)) {
+            return false;
+        }
+        return part.get().canAddToGear(this) || (type != PartTypes.MAIN.get() && requiresPart(type));
     }
 
     @Override
@@ -173,6 +245,8 @@ public record GearType(
         @Nullable
         private final Supplier<GearType> parent;
         private int animationFrames = 1;
+        private List<Supplier<PartType>> requiredParts = ImmutableList.of();
+        private List<Supplier<PartType>> excludedParts = ImmutableList.of();
         private Supplier<NumberProperty> durabilityStat = GearProperties.DURABILITY;
         private float armorDurabilityMultiplier = 1f;
         private float repairModifier = -1f;
@@ -195,6 +269,8 @@ public record GearType(
         public GearType build() {
             return new GearType(parent,
                     animationFrames,
+                    requiredParts,
+                    excludedParts,
                     toolActions,
                     armorDurabilityMultiplier,
                     repairModifier < 0f ? 1f : repairModifier,
@@ -257,6 +333,18 @@ public record GearType(
 
         public Builder setNoRepairs() {
             return repairModifier(0f);
+        }
+
+        @SafeVarargs
+        public final Builder requiredParts(Supplier<PartType>... parts) {
+            this.requiredParts = List.of(parts);
+            return this;
+        }
+
+        @SafeVarargs
+        public final Builder excludedParts(Supplier<PartType>... parts) {
+            this.excludedParts = List.of(parts);
+            return this;
         }
     }
 }

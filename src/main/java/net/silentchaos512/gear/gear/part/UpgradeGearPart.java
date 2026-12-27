@@ -3,10 +3,10 @@ package net.silentchaos512.gear.gear.part;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.GearTypeMatcher;
 import net.silentchaos512.gear.api.part.PartCraftingData;
@@ -16,7 +16,6 @@ import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.property.GearPropertyMap;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.PartTypes;
-import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.lib.util.Color;
 
 import java.util.List;
@@ -58,8 +57,8 @@ public class UpgradeGearPart extends CoreGearPart {
     }
 
     @Override
-    public boolean canAddToGear(ItemStack gear, PartInstance part) {
-        return this.upgradeGearTypes.test(GearHelper.getType(gear));
+    public boolean canAddToGear(GearType type) {
+        return this.upgradeGearTypes.test(type);
     }
 
     @Override
