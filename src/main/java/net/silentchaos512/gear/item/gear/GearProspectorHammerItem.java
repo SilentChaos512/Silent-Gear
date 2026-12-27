@@ -41,8 +41,15 @@ public class GearProspectorHammerItem extends GearPickaxeItem {
         int range = getProspectingRange(context.getItemInHand());
         Player player = context.getPlayer();
         Direction face = context.getClickedFace();
-        if (range <= 0 || player == null || face.getAxis() == Direction.Axis.Y) {
+        if (range <= 0 || player == null) {
             return GearHelper.useOn(context);
+        }
+        if (face.getAxis() == Direction.Axis.Y) {
+            // Traits like Refractive work on the top and bottom of blocks, so only prospect if none of them did anything
+            InteractionResult traitResult = GearHelper.useOn(context);
+            if (traitResult != InteractionResult.PASS) {
+                return traitResult;
+            }
         }
 
         if (context.getLevel().isClientSide() || !(player instanceof ServerPlayer)) {
@@ -75,13 +82,17 @@ public class GearProspectorHammerItem extends GearPickaxeItem {
         Set<BlockState> matches = new HashSet<>();
 
         Direction direction = face.getOpposite();
+        // The two directions across the scanned area
+        boolean vertical = direction.getAxis() == Direction.Axis.Y;
+        Direction across1 = vertical ? Direction.EAST : direction.getCounterClockWise();
+        Direction across2 = vertical ? Direction.SOUTH : Direction.DOWN;
         for (int i = 0; i < range; ++i) {
             for (int j = -1; j <= 1; ++j) {
                 for (int k = -1; k <= 1; ++k) {
                     BlockPos pos = context.getClickedPos()
                             .relative(direction, i)
-                            .relative(direction.getCounterClockWise(), j)
-                            .relative(Direction.DOWN, k);
+                            .relative(across1, j)
+                            .relative(across2, k);
 
                     BlockState state = context.getLevel().getBlockState(pos);
                     if (state.is(SgTags.Blocks.PROSPECTOR_HAMMER_TARGETS)) {
