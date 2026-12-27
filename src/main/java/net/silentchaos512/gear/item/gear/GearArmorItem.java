@@ -9,7 +9,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -18,10 +17,10 @@ import net.minecraft.world.item.equipment.Equippable;
 import net.silentchaos512.gear.api.item.GearArmor;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.gear.part.PartInstance;
 import net.silentchaos512.gear.setup.SgAttributes;
 import net.silentchaos512.gear.setup.gear.GearProperties;
-import net.silentchaos512.gear.gear.part.PartInstance;
-import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
@@ -109,15 +108,6 @@ public class GearArmorItem extends BasicGearItem implements GearArmor {
 
         super.buildAttributes(gear, builder);
     }
-
-    //region Stats and attributes
-
-    @Override
-    public float getRepairModifier(ItemInstance instance) {
-        return getGearType().armorDurabilityMultiplier();
-    }
-
-    //endregion
 
     //region Item overrides
 

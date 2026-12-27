@@ -30,6 +30,7 @@ public record GearType(
         int animationFrames,
         Set<ItemAbility> itemAbilities,
         float armorDurabilityMultiplier,
+        float repairModifier,
         Supplier<NumberProperty> durabilityStat,
         Set<GearPropertyGroup> relevantPropertyGroups,
         Function<ItemInstance, Integer> craftedStackCount
@@ -44,6 +45,7 @@ public record GearType(
             int animationFrames,
             Set<ItemAbility> itemAbilities,
             float armorDurabilityMultiplier,
+            float repairModifier,
             Supplier<NumberProperty> durabilityStat,
             Set<GearPropertyGroup> relevantPropertyGroups,
             Function<ItemInstance, Integer> craftedStackCount
@@ -52,6 +54,7 @@ public record GearType(
         this.animationFrames = animationFrames;
         this.itemAbilities = itemAbilities;
         this.armorDurabilityMultiplier = armorDurabilityMultiplier;
+        this.repairModifier = repairModifier;
         this.durabilityStat = durabilityStat;
         this.relevantPropertyGroups = ImmutableSet.copyOf(relevantPropertyGroups);
         this.craftedStackCount = craftedStackCount;
@@ -142,6 +145,10 @@ public record GearType(
         return this.craftedStackCount.apply(gear);
     }
 
+    public float getRepairModifier() {
+        return this.repairModifier;
+    }
+
     @Override
     public boolean equals(@Nullable Object obj) {
         if (obj == this) return true;
@@ -168,6 +175,7 @@ public record GearType(
         private int animationFrames = 1;
         private Supplier<NumberProperty> durabilityStat = GearProperties.DURABILITY;
         private float armorDurabilityMultiplier = 1f;
+        private float repairModifier = -1f;
         private Set<ItemAbility> toolActions = Collections.emptySet();
         private final Set<GearPropertyGroup> relevantPropertyGroups = new LinkedHashSet<>();
         private Function<ItemInstance, Integer> craftedStackCount = stack -> 1;
@@ -189,6 +197,7 @@ public record GearType(
                     animationFrames,
                     toolActions,
                     armorDurabilityMultiplier,
+                    repairModifier < 0f ? 1f : repairModifier,
                     durabilityStat,
                     relevantPropertyGroups,
                     craftedStackCount
@@ -207,6 +216,9 @@ public record GearType(
 
         public Builder armorDurabilityMultiplier(float amount) {
             this.armorDurabilityMultiplier = amount;
+            if (this.repairModifier < 0f) {
+                this.repairModifier = amount;
+            }
             return this;
         }
 
@@ -232,6 +244,19 @@ public record GearType(
         public Builder craftedStackCount(Function<ItemInstance, Integer> craftedStackCount) {
             this.craftedStackCount = craftedStackCount;
             return this;
+        }
+
+        /**
+         * Sets the default repair modifier. In most cases, you don't need to call this. Most tools should be 1.0, armor
+         * is automatically set to the armor durability multiplier.
+         */
+        public Builder repairModifier(float amount) {
+            this.repairModifier = amount;
+            return this;
+        }
+
+        public Builder setNoRepairs() {
+            return repairModifier(0f);
         }
     }
 }

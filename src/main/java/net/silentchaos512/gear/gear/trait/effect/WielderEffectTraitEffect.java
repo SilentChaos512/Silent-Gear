@@ -1,6 +1,5 @@
 package net.silentchaos512.gear.gear.trait.effect;
 
-import net.silentchaos512.lib.util.MathUtils;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -15,7 +14,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -25,14 +23,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearArmor;
-import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.traits.TraitEffect;
 import net.silentchaos512.gear.api.traits.TraitEffectType;
 import net.silentchaos512.gear.setup.gear.GearTypes;
 import net.silentchaos512.gear.setup.gear.TraitEffectTypes;
+import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
+import net.silentchaos512.lib.util.MathUtils;
 import net.silentchaos512.lib.util.TimeUtils;
 
 import javax.annotation.Nullable;
@@ -75,7 +74,7 @@ public class WielderEffectTraitEffect extends TraitEffect {
     public void inventoryTick(TraitActionContext context, Level level, Entity entity, boolean isEquipped) {
         if (!isEquipped || context.player() == null || context.player().tickCount % 10 != 0) return;
 
-        GearType gearType = ((GearItem) context.gear().getItem()).getGearType();
+        GearType gearType = GearHelper.getType(context.gear());
         potions.forEach((type, list) -> {
             applyEffects(context, gearType, type, list);
         });

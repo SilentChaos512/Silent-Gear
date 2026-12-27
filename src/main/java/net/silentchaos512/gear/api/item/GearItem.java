@@ -2,7 +2,6 @@ package net.silentchaos512.gear.api.item;
 
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
-import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
@@ -98,8 +97,9 @@ public interface GearItem extends ItemLike {
         return getGearType().durabilityStat();
     }
 
+    @Deprecated
     default float getRepairModifier(ItemInstance instance) {
-        return 1f;
+        return getGearType().repairModifier();
     }
 
     //endregion

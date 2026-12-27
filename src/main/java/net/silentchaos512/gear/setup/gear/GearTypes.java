@@ -267,6 +267,7 @@ public class GearTypes {
     public static final DeferredHolder<GearType, GearType> ARROW = REGISTRAR.register("arrow",
             () -> GearType.Builder.of(PROJECTILE)
                     .craftedStackCount(GearArrowItem::getStackCount)
+                    .setNoRepairs()
                     .build()
     );
 
