@@ -1553,6 +1553,66 @@ public final class SgGameTests {
     }
 
     /**
+     * #598: a prospector hammer scans away from the clicked face in every direction, including up and down. Traits that
+     * work on the top and bottom of blocks, like Refractive, still do.
+     */
+    @GameTest(template = EMPTY)
+    public static void prospectorHammerWorksInEveryDirection(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack hammer = createGear(GearItemSets.PROSPECTOR_HAMMER.gearItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+        var hammerItem = (net.silentchaos512.gear.item.gear.GearProspectorHammerItem) hammer.getItem();
+        BlockPos center = middleOfOwnChunk(helper);
+        List<String> failures = new ArrayList<>();
+        for (Direction face : Direction.values()) {
+            Direction scan = face.getOpposite();
+            // The other two axes
+            Direction side1 = Direction.fromAxisAndDirection(scan.getAxis() == Direction.Axis.X ? Direction.Axis.Y : Direction.Axis.X, Direction.AxisDirection.POSITIVE);
+            Direction side2 = Direction.fromAxisAndDirection(scan.getAxis() == Direction.Axis.Z ? Direction.Axis.Y : Direction.Axis.Z, Direction.AxisDirection.POSITIVE);
+            // Ores in two corners of the 3x3 area, and others just outside of it: too far to the side, too deep, and behind
+            Map<BlockPos, Block> blocks = Map.of(
+                    center, Blocks.STONE,
+                    center.relative(scan, 4).relative(side1).relative(side2), Blocks.IRON_ORE,
+                    center.relative(scan, 2).relative(side1, -1).relative(side2, -1), Blocks.GOLD_ORE,
+                    center.relative(scan, 2).relative(side1, 2), Blocks.COAL_ORE,
+                    center.relative(scan, 2).relative(side2, 2), Blocks.LAPIS_ORE,
+                    center.relative(scan, 5), Blocks.DIAMOND_ORE,
+                    center.relative(face, 1), Blocks.EMERALD_ORE);
+            blocks.forEach((pos, block) -> level.setBlockAndUpdate(pos, block.defaultBlockState()));
+
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(center), face, center, false);
+            var context = new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+            var found = hammerItem.getTargetedBlocks(context, 5, face).stream().map(state -> state.getBlock()).collect(java.util.stream.Collectors.toSet());
+            if (!found.equals(java.util.Set.of(Blocks.IRON_ORE, Blocks.GOLD_ORE))) {
+                failures.add("scanning " + scan + " found " + found);
+            }
+            var result = hammer.useOn(context);
+            // Clicks that do nothing return PASS
+            if (result != net.minecraft.world.InteractionResult.SUCCESS) {
+                failures.add("using the hammer on the " + face + " face returned " + result);
+            }
+            // Other tests use this spot too
+            blocks.keySet().forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+        }
+
+        ItemStack refractiveHammer = createGear(GearItemSets.PROSPECTOR_HAMMER.gearItem(), MaterialInstance.of(DataResource.material("lumium")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, refractiveHammer);
+        level.setBlockAndUpdate(center, Blocks.STONE.defaultBlockState());
+        refractiveHammer.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(center).add(0, 0.5, 0), Direction.UP, center, false)));
+        if (!level.getBlockState(center.above()).is(SgBlocks.PHANTOM_LIGHT.get())) {
+            failures.add("a hammer with Refractive placed " + level.getBlockState(center.above()) + " instead of a phantom light");
+        }
+        level.setBlockAndUpdate(center.above(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(center, Blocks.AIR.defaultBlockState());
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
      * #1019: a broken prospector hammer must not prospect (or take more damage).
      */
     @GameTest(template = EMPTY)
