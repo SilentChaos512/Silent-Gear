@@ -149,6 +149,11 @@ public class GearElytraItem extends ElytraItem implements GearArmor {
     }
 
     @Override
+    public boolean isFoil(ItemStack stack) {
+        return GearClientHelper.hasEffect(stack);
+    }
+
+    @Override
     public int getBarWidth(ItemStack stack) {
         return GearHelper.getBarWidth(stack);
     }

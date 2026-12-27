@@ -9,5 +9,8 @@
     "MixinPowderSnowBlock",
     "MixinRepairItemRecipe",
     "MixinServerPlayer"
+  ],
+  "client": [
+    "MixinCapeLayer"
   ]
 }

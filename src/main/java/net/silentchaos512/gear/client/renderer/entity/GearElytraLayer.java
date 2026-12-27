@@ -19,9 +19,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ElytraItem;
+import net.neoforged.fml.ModList;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.client.util.GearColorUtils;
+import net.silentchaos512.gear.compat.curios.CuriosCompat;
 import net.silentchaos512.gear.item.gear.GearElytraItem;
+import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.setup.gear.PartTypes;
 
 /**
@@ -38,6 +42,23 @@ public class GearElytraLayer<T extends LivingEntity, M extends EntityModel<T>> e
         this.elytraModel = new ElytraModel<>(modelSet.bakeLayer(ModelLayers.ELYTRA));
     }
 
+    /**
+     * Gets the Silent Gear elytra to draw on the entity: worn in the chest slot, or else in a visible Curios slot.
+     *
+     * @return The elytra, or an empty stack if there are none to draw
+     */
+    public static ItemStack getVisibleElytra(LivingEntity entity) {
+        ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
+        if (chest.getItem() instanceof GearElytraItem) {
+            return chest;
+        }
+        // Don't draw a second pair over another mod's or vanilla's elytra
+        if (!(chest.getItem() instanceof ElytraItem) && ModList.get().isLoaded(Const.CURIOS)) {
+            return CuriosCompat.getVisibleElytra(entity);
+        }
+        return ItemStack.EMPTY;
+    }
+
     @Override
     public boolean shouldRender(ItemStack stack, T entity) {
         return stack.getItem() instanceof GearElytraItem;
@@ -51,7 +72,7 @@ public class GearElytraLayer<T extends LivingEntity, M extends EntityModel<T>> e
     @Override
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T entity, float limbSwing,
                        float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        ItemStack stack = entity.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack stack = getVisibleElytra(entity);
         if (!shouldRender(stack, entity)) {
             return;
         }
