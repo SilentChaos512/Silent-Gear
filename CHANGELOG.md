@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.21.1-4.2.9] - 2026-12-27
 ### Changed
 - Osmium, refined obsidian, and refined glowstone armor now has the same armor, toughness, knockback resistance, and durability as Mekanism's own armor [#667]
 - Prospector hammers can now prospect up and down, by using them on the bottom or top of a block. If the hammer has a trait that places blocks, like Refractive, the trait is used instead [#598]
