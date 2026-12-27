@@ -210,6 +210,7 @@ public final class SgGameTests {
     private static final String CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART = "charger_does_not_charge_the_original_part";
     private static final String DATA_RESOURCES_COMPARE_BY_ID_AND_KIND = "data_resources_compare_by_id_and_kind";
     private static final String BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING = "broken_prospector_hammer_does_nothing";
+    private static final String GEAR_COLORS_FOLLOW_PARTS = "gear_colors_follow_parts";
     private static final String PROSPECTOR_HAMMER_WORKS_IN_EVERY_DIRECTION = "prospector_hammer_works_in_every_direction";
     private static final String ROAD_MAKER_SKIPS_COVERED_GRASS = "road_maker_skips_covered_grass";
     private static final String ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER = "item_lookup_matches_testing_each_in_order";
@@ -270,6 +271,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART, () -> SgGameTests::chargerDoesNotChargeTheOriginalPart);
         TEST_FUNCTIONS.register(DATA_RESOURCES_COMPARE_BY_ID_AND_KIND, () -> SgGameTests::dataResourcesCompareByIdAndKind);
         TEST_FUNCTIONS.register(BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING, () -> SgGameTests::brokenProspectorHammerDoesNothing);
+        TEST_FUNCTIONS.register(GEAR_COLORS_FOLLOW_PARTS, () -> SgGameTests::gearColorsFollowParts);
         TEST_FUNCTIONS.register(PROSPECTOR_HAMMER_WORKS_IN_EVERY_DIRECTION, () -> SgGameTests::prospectorHammerWorksInEveryDirection);
         TEST_FUNCTIONS.register(ROAD_MAKER_SKIPS_COVERED_GRASS, () -> SgGameTests::roadMakerSkipsCoveredGrass);
         TEST_FUNCTIONS.register(ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER, () -> SgGameTests::itemLookupMatchesTestingEachInOrder);
@@ -344,6 +346,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, CHARGER_DOES_NOT_CHARGE_THE_ORIGINAL_PART);
         registerFunctionTest(event, environment, DATA_RESOURCES_COMPARE_BY_ID_AND_KIND);
         registerFunctionTest(event, environment, BROKEN_PROSPECTOR_HAMMER_DOES_NOTHING);
+        registerFunctionTest(event, environment, GEAR_COLORS_FOLLOW_PARTS);
         registerFunctionTest(event, environment, PROSPECTOR_HAMMER_WORKS_IN_EVERY_DIRECTION);
         registerFunctionTest(event, environment, ROAD_MAKER_SKIPS_COVERED_GRASS);
         registerFunctionTest(event, environment, ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER);
@@ -1928,6 +1931,36 @@ public final class SgGameTests {
         if (!level.getBlockState(stone.above()).is(Blocks.FIRE)) {
             throw helper.assertionException("Ignite did not place fire (result " + result + ", found "
                     + level.getBlockState(stone.above()) + ")");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #724: cached gear colors match the parts, including after a part is swapped on the same stack.
+     */
+    private static void gearColorsFollowParts(GameTestHelper helper) {
+        PartType main = PartTypes.MAIN.get();
+        ItemStack gold = createGear(helper, GearItemSets.PICKAXE.gearItem(), MaterialInstance.of(Const.Materials.GOLD));
+        ItemStack stack = createGear(helper, GearItemSets.PICKAXE.gearItem());
+        int ironColor = net.silentchaos512.gear.client.util.GearColorUtils.getBlendedColorForPartInGear(stack, main);
+        int goldColor = net.silentchaos512.gear.client.util.GearColorUtils.getBlendedColorForPartInGear(gold, main);
+        if (ironColor == goldColor) {
+            throw helper.assertionException("Iron and gold pickaxes both have the color %s", Integer.toHexString(ironColor));
+        }
+        for (PartType type : List.of(main, PartTypes.ROD.get())) {
+            int expected = GearData.getConstruction(stack).parts().getPartsOfType(type).getFirst().getColor(stack.getItem() instanceof GearItem item ? item.getGearType() : null, 0, 0);
+            // The second call uses the cache
+            for (int i = 0; i < 2; ++i) {
+                int color = net.silentchaos512.gear.client.util.GearColorUtils.getBlendedColorForPartInGear(stack, type);
+                if (color != expected) {
+                    throw helper.assertionException("Color should be %s, but was %s", Integer.toHexString(expected), Integer.toHexString(color));
+                }
+            }
+        }
+        GearData.addOrReplacePart(stack, GearData.getConstruction(gold).parts().getPartsOfType(main).getFirst());
+        int newColor = net.silentchaos512.gear.client.util.GearColorUtils.getBlendedColorForPartInGear(stack, main);
+        if (newColor != goldColor) {
+            throw helper.assertionException("The color should be %s after swapping the head, but was %s", Integer.toHexString(goldColor), Integer.toHexString(newColor));
         }
         helper.succeed();
     }

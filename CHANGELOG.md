@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prospector hammers can now prospect up and down, by using them on the bottom or top of a block. If the hammer has a trait that places blocks, like Refractive, the trait is used instead [#598]
 
 ### Fixed
+- Gear items lowering the frame rate while they are on screen, more so with more of them. Finding their colors took longer than it should [#724]
 - Each armor piece giving the toughness of a full set, four times what it should. This was fixed before in [#742], but came back in the update to Minecraft 1.21.5
 - Armor durability sometimes being slightly low because of a rounding error, such as 464 instead of 480 for an osmium chestplate
 - Crash when pressing the offhand swap key over a slot in the blueprint book's screen
