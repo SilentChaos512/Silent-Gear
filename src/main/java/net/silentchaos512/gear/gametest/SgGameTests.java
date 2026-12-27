@@ -221,6 +221,7 @@ public final class SgGameTests {
     private static final String BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING = "blueprint_book_survives_cycling_and_crafting";
     private static final String BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY = "blueprint_book_stores_blueprints_right_away";
     private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
+    private static final String SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "smithing_refuses_upgrades_that_do_not_fit";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -282,6 +283,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING, () -> SgGameTests::blueprintBookSurvivesCyclingAndCrafting);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY, () -> SgGameTests::blueprintBookStoresBlueprintsRightAway);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
+        TEST_FUNCTIONS.register(SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::smithingRefusesUpgradesThatDoNotFit);
     }
 
     private SgGameTests() {}
@@ -357,6 +359,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_SURVIVES_CYCLING_AND_CRAFTING);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
+        registerFunctionTest(event, environment, SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -827,6 +830,40 @@ public final class SgGameTests {
             throw helper.assertionException("Smithing should not change the input sword");
         }
         helper.succeed();
+    }
+
+    /**
+     * The smithing table must not take an upgrade that the gear can't use or already has. It used to give the gear back
+     * unchanged, and the upgrade was lost.
+     */
+    private static void smithingRefusesUpgradesThatDoNotFit(GameTestHelper helper) {
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack magnetic = new ItemStack(CraftingItems.MAGNETIC_UPGRADE);
+        ItemStack widePlate = new ItemStack(CraftingItems.WIDE_PLATE_UPGRADE);
+
+        ItemStack upgraded = smithUpgrade(helper, sword, magnetic);
+        if (GearData.getPartOfType(upgraded, PartTypes.MISC_UPGRADE.get()) == null) {
+            throw helper.assertionException("Smithing should put a magnetic upgrade on a sword, got %s", upgraded);
+        }
+        if (!smithUpgrade(helper, upgraded, magnetic).isEmpty()) {
+            throw helper.assertionException("Smithing should not take a magnetic upgrade for a sword that has one");
+        }
+        if (!smithUpgrade(helper, sword, widePlate).isEmpty()) {
+            throw helper.assertionException("Smithing should not take a wide plate upgrade for a sword");
+        }
+        ItemStack hammer = createGear(helper, GearItemSets.HAMMER.gearItem());
+        if (GearData.getPartOfType(smithUpgrade(helper, hammer, widePlate), PartTypes.MISC_UPGRADE.get()) == null) {
+            throw helper.assertionException("Smithing should put a wide plate upgrade on a hammer");
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack smithUpgrade(GameTestHelper helper, ItemStack gear, ItemStack upgrade) {
+        var input = new SmithingRecipeInput(ItemStack.EMPTY, gear, upgrade);
+        return helper.getLevel().getServer().getRecipeManager()
+                .getRecipeFor(RecipeType.SMITHING, input, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(input))
+                .orElse(ItemStack.EMPTY);
     }
 
     /**

@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
+- The smithing table using up a misc upgrade that the gear can't use or already has. It now gives no result
 
 ## [26.4-4.5.3] - 2026-12-27
 ### Changed
