@@ -14,6 +14,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -28,6 +29,7 @@ import net.silentchaos512.gear.client.ColorHandlers;
 import net.silentchaos512.gear.client.DebugOverlay;
 import net.silentchaos512.gear.client.event.ExtraBlockBreakHandler;
 import net.silentchaos512.gear.client.event.GearHudOverlay;
+import net.silentchaos512.gear.client.util.LayerColorCache;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.material.GearDisplayManager;
 import net.silentchaos512.gear.client.util.ModItemModelProperties;
@@ -207,6 +209,9 @@ class SideProxy implements IProxy {
 
             MinecraftForge.EVENT_BUS.register(ExtraBlockBreakHandler.INSTANCE);
             MinecraftForge.EVENT_BUS.register(new GearHudOverlay());
+            MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent event) -> {
+                if (event.phase == TickEvent.Phase.START) LayerColorCache.nextFrame();
+            });
             MinecraftForge.EVENT_BUS.register(TooltipHandler.INSTANCE);
             MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
 

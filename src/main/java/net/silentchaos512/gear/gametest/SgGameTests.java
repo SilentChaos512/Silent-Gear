@@ -470,6 +470,40 @@ public final class SgGameTests {
     }
 
     /**
+     * #724: colors are found once per layer and frame, not once per quad, and changes to an item show on the next frame.
+     */
+    @GameTest(template = EMPTY)
+    public static void gearColorsAreFoundOncePerLayer(GameTestHelper helper) {
+        ItemStack stack = new ItemStack(Items.STICK);
+        ItemStack other = new ItemStack(Items.STICK);
+        int[] calls = new int[1];
+        var cache = new net.silentchaos512.gear.client.util.LayerColorCache((s, layer) -> {
+            ++calls[0];
+            return s.getCount() * 10 + layer;
+        });
+        List<Integer> colors = new ArrayList<>();
+        for (int layer = 0; layer < 2; ++layer) {
+            for (int quad = 0; quad < 50; ++quad) {
+                colors.add(cache.getColor(stack, layer));
+            }
+        }
+        if (calls[0] != 2 || colors.get(49) != 10 || colors.get(99) != 11) {
+            throw new GameTestAssertException("Expected 2 lookups for 2 layers, but got " + calls[0] + " with colors " + colors);
+        }
+        other.setCount(2);
+        if (cache.getColor(other, 1) != 21) {
+            throw new GameTestAssertException("A different item got the last item's color");
+        }
+        cache.getColor(stack, 1);
+        stack.setCount(3);
+        net.silentchaos512.gear.client.util.LayerColorCache.nextFrame();
+        if (cache.getColor(stack, 1) != 31) {
+            throw new GameTestAssertException("The color did not change after the item did");
+        }
+        helper.succeed();
+    }
+
+    /**
      * #598: a prospector hammer scans away from the clicked face in every direction, including up and down. Traits that
      * work on the top and bottom of blocks, like Refractive, still do.
      */

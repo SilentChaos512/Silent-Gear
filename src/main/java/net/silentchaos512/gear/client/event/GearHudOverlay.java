@@ -15,6 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.silentchaos512.gear.util.GearHelper;
 
@@ -34,6 +35,9 @@ public class GearHudOverlay {
 
     @SubscribeEvent
     public void renderOverlay(RenderGuiOverlayEvent.Post event) {
+        // This event fires for every part of the HUD, but the indicator only needs to be drawn once (#724)
+        if (event.getOverlay() != VanillaGuiOverlay.CROSSHAIR.type()) return;
+
         this.scaledWidth = this.mc.getWindow().getGuiScaledWidth();
         this.scaledHeight = this.mc.getWindow().getGuiScaledHeight();
 

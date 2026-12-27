@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prospector hammers can now prospect up and down, by using them on the bottom or top of a block. If the hammer has a trait that places blocks, like Refractive, the trait is used instead [#598]
 
 ### Fixed
+- Gear items, parts, and custom materials lowering the frame rate while they are on screen, more so with more of them. Their colors were looked up many times per frame, and holding a melee weapon also repeated the search for a target in reach [#724]
 - Blueprint books losing changes if the player quits, is disconnected, or the server stops while the book is open. Blueprints are now stored right away [#651]
 - Blueprint books changing their own NBT when looked at, which can confuse storage mods [#651]
 - Crash when pressing the offhand swap key over a slot in the blueprint book's screen
