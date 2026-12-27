@@ -4,10 +4,13 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearHelper;
@@ -25,6 +28,12 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 public class CurioGearItemCapability {
+    private static final AttributeModifier ELYTRA_FLIGHT = new AttributeModifier(
+            SilentGear.getId("elytra_flight"),
+            1,
+            AttributeModifier.Operation.ADD_VALUE
+    );
+
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(
                 CuriosCapability.ITEM,
@@ -36,6 +45,15 @@ public class CurioGearItemCapability {
         event.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new GearCurio(stack, builder -> {}) {
+                    @Override
+                    protected void addAttributeModifiers(CurioAttributeModifiers.Builder builder, String slot) {
+                        super.addAttributeModifiers(builder, slot);
+                        // NeoForge only lets elytra glide in the chest slot, so allow it here
+                        if (canGlideWith(stack)) {
+                            builder.addModifier(NeoForgeMod.GLIDING_FLIGHT, ELYTRA_FLIGHT, slot);
+                        }
+                    }
+
                     @Override
                     public void curioTick(SlotContext context) {
                         if (context.entity().level().isClientSide() || !canGlideWith(stack)) {
@@ -87,9 +105,13 @@ public class CurioGearItemCapability {
             CurioAttributeModifiers.Builder builder = CurioAttributeModifiers.builder();
 
             for (String slot : slots.keySet()) {
-                TraitHelper.addAttributeModifiersFromTraits(this.stack, (attribute, modifier) -> builder.addModifier(attribute, modifier, slot));
+                addAttributeModifiers(builder, slot);
             }
             return builder.build();
+        }
+
+        protected void addAttributeModifiers(CurioAttributeModifiers.Builder builder, String slot) {
+            TraitHelper.addAttributeModifiersFromTraits(this.stack, (attribute, modifier) -> builder.addModifier(attribute, modifier, slot));
         }
 
         @Override

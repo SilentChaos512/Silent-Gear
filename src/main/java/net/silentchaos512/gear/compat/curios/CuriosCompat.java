@@ -6,11 +6,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.gear.trait.Trait;
+import net.silentchaos512.gear.item.gear.GearElytraItem;
 import net.silentchaos512.gear.util.TraitHelper;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class CuriosCompat {
@@ -30,6 +33,20 @@ public final class CuriosCompat {
             });
         });
         return max.get();
+    }
+
+    /**
+     * Gets the Silent Gear elytra worn in a Curios slot, unless the player has hidden that slot.
+     */
+    public static ItemStack getVisibleElytra(LivingEntity entity) {
+        return CuriosApi.getCuriosInventory(entity)
+                .map(inventory -> inventory.findCurios(stack -> stack.getItem() instanceof GearElytraItem))
+                .orElse(List.of())
+                .stream()
+                .filter(slot -> slot.slotContext().visible())
+                .map(SlotResult::stack)
+                .findFirst()
+                .orElse(ItemStack.EMPTY);
     }
 
     public static Collection<ItemStack> getEquippedCurios(LivingEntity entity) {

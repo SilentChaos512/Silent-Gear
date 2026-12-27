@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -27,6 +28,7 @@ import net.silentchaos512.gear.block.SgContainerBlockEntity;
 import net.silentchaos512.gear.block.paintmixer.PaintUtils;
 import net.silentchaos512.gear.client.event.TooltipHandler;
 import net.silentchaos512.gear.client.gui.book.MaterialBookScreen;
+import net.silentchaos512.gear.client.renderer.entity.CurioElytraLayer;
 import net.silentchaos512.gear.client.setup.SgClientRegistries;
 import net.silentchaos512.gear.gear.material.MaterialSerializers;
 import net.silentchaos512.gear.gear.part.CoreGearPart;
@@ -34,6 +36,7 @@ import net.silentchaos512.gear.gear.part.PartSerializers;
 import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.setup.*;
 import net.silentchaos512.gear.setup.gear.*;
+import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.lib.event.Greetings;
 import net.silentchaos512.lib.event.InitialSpawnItems;
 
@@ -215,6 +218,10 @@ class SideProxy implements IProxy {
 
             modEventBus.addListener(Client::clientSetup);
             modEventBus.addListener(Client::postSetup);
+
+            if (ModList.get().isLoaded(Const.CURIOS)) {
+                CurioElytraLayer.registerEventHandlers(modEventBus);
+            }
 
             NeoForge.EVENT_BUS.register(TooltipHandler.INSTANCE);
             NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
