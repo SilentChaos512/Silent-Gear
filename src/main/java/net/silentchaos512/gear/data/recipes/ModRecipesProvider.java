@@ -1349,10 +1349,13 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
     private void registerSmithing() {
         SgItems.getItems(GearHelper::isStandardGear).forEach(item -> {
-            if (((GearItem) item).getGearType() != GearTypes.ELYTRA.get()) {
+            GearType gearType = ((GearItem) item).getGearType();
+            if (gearType != GearTypes.ELYTRA.get()) {
                 GearSmithingRecipeBuilder.coating(item).save(this.output);
             }
-            GearSmithingRecipeBuilder.upgrade(item, PartTypes.MISC_UPGRADE.get()).save(this.output);
+            if (!gearType.excludesPart(PartTypes.MISC_UPGRADE)) {
+                GearSmithingRecipeBuilder.upgrade(item, PartTypes.MISC_UPGRADE.get()).save(this.output);
+            }
         });
 
         shapelessExt(RecipeCategory.MISC, SgItems.COATING_SMITHING_TEMPLATE)

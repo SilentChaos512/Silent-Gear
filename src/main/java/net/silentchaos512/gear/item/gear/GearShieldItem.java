@@ -1,6 +1,5 @@
 package net.silentchaos512.gear.item.gear;
 
-import com.google.common.collect.ImmutableList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
@@ -15,15 +14,12 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearType;
-import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.setup.gear.GearProperties;
-import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -72,11 +68,6 @@ public class GearShieldItem extends BasicGearItem {
             }
             gear.set(DataComponents.BREAK_SOUND, SoundEvents.SHIELD_BREAK);
         }
-    }
-
-    @Override
-    public Collection<PartType> getRequiredParts() {
-        return ImmutableList.of(PartTypes.MAIN.get(), PartTypes.ROD.get());
     }
 
     @Override

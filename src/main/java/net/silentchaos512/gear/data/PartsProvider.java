@@ -39,7 +39,7 @@ public final class PartsProvider extends PartsProviderBase {
         Collection<PartBuilder> ret = new ArrayList<>();
 
         ret.add(part("binding", GearTypes.ALL, PartTypes.BINDING)
-                .crafting(itemWithGearTypeBlacklist(SgItems.BINDING, GearTypes.ARROW))
+                .crafting(SgItems.BINDING)
         );
         ret.add(part("coating", GearTypes.ALL, PartTypes.COATING)
                 .crafting(itemWithGearTypeBlacklist(SgItems.COATING, GearTypes.ELYTRA))

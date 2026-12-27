@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.item.gear;
 
-import com.google.common.base.Suppliers;
-import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -20,26 +18,18 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import net.silentchaos512.gear.api.item.GearArmor;
 import net.silentchaos512.gear.api.item.GearType;
-import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.setup.gear.GearProperties;
-import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.TraitHelper;
 
 import javax.annotation.Nullable;
-import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class GearElytraItem extends BasicGearItem implements GearArmor {
-    private static final Supplier<Collection<PartType>> REQUIRED_PARTS = Suppliers.memoize(() -> ImmutableSet.of(
-            PartTypes.MAIN.get(),
-            PartTypes.BINDING.get()
-    ));
-
     private final Supplier<GearType> gearType;
 
     public GearElytraItem(Supplier<GearType> gearType, Item.Properties properties) {
@@ -81,11 +71,6 @@ public class GearElytraItem extends BasicGearItem implements GearArmor {
         }
 
         super.buildAttributes(gear, builder);
-    }
-
-    @Override
-    public Collection<PartType> getRequiredParts() {
-        return REQUIRED_PARTS.get();
     }
 
     @Override

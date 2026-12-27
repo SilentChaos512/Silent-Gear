@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.item.gear;
 
-import com.google.common.base.Suppliers;
-import com.google.common.collect.ImmutableList;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.server.level.ServerLevel;
@@ -19,34 +17,18 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
-import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.client.util.GearClientHelper;
 import net.silentchaos512.gear.entity.projectile.GearArrowEntity;
 import net.silentchaos512.gear.setup.gear.GearProperties;
-import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.silentchaos512.lib.util.MathUtils;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.function.Supplier;
 
 public class GearArrowItem extends ArrowItem implements GearItem {
-    private static final Supplier<Collection<PartType>> REQUIRED_PARTS = Suppliers.memoize(() -> ImmutableList.of(
-            PartTypes.MAIN.get(),
-            PartTypes.ROD.get(),
-            PartTypes.FLETCHING.get()
-    ));
-    private static final Supplier<Collection<PartType>> SUPPORTED_PARTS = Suppliers.memoize(() -> ImmutableList.of(
-            PartTypes.MAIN.get(),
-            PartTypes.ROD.get(),
-            PartTypes.FLETCHING.get(),
-            PartTypes.TIP.get(),
-            PartTypes.COATING.get()
-    ));
-
     private final Supplier<GearType> gearType;
 
     public GearArrowItem(Supplier<GearType> gearType, Item.Properties properties) {
@@ -57,11 +39,6 @@ public class GearArrowItem extends ArrowItem implements GearItem {
     @Override
     public GearType getGearType() {
         return this.gearType.get();
-    }
-
-    @Override
-    public Collection<PartType> getRequiredParts() {
-        return REQUIRED_PARTS.get();
     }
 
     public static int getStackCount(ItemInstance result) {

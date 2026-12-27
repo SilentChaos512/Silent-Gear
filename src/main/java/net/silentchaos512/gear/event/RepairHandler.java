@@ -36,6 +36,9 @@ public final class RepairHandler {
     }
 
     private static void handleUpgradeApplication(AnvilUpdateEvent event, PartInstance part) {
+        // No output, or the anvil would take the upgrade and levels for nothing
+        if (!GearHelper.getType(event.getLeft()).supportsPart(part)) return;
+
         ItemStack result = event.getLeft().copy();
         applyName(event, result);
 

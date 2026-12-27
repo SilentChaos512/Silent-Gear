@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.item.gear;
 
-import com.google.common.base.Suppliers;
-import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -25,24 +23,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
-import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.client.util.GearClientHelper;
-import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.gear.util.GearHelper;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class GearFishingRodItem extends FishingRodItem implements GearItem {
-    private static final Supplier<Collection<PartType>> REQUIRED_PARTS = Suppliers.memoize(() -> ImmutableSet.of(
-            PartTypes.MAIN.get(),
-            PartTypes.ROD.get(),
-            PartTypes.CORD.get()
-    ));
-
     private final Supplier<GearType> gearType;
 
     public GearFishingRodItem(Supplier<GearType> gearType, Item.Properties properties) {
@@ -53,11 +42,6 @@ public class GearFishingRodItem extends FishingRodItem implements GearItem {
     @Override
     public GearType getGearType() {
         return this.gearType.get();
-    }
-
-    @Override
-    public Collection<PartType> getRequiredParts() {
-        return REQUIRED_PARTS.get();
     }
 
     @Override

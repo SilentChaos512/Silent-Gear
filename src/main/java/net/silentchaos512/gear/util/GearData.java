@@ -465,7 +465,7 @@ public final class GearData {
         List<PartInstance> parts = new ArrayList<>(getConstruction(gear).parts());
 
         // Make sure the upgrade is valid for the gear type
-        if (!part.get().canAddToGear(GearHelper.getType(gear))) {
+        if (!GearHelper.getType(gear).supportsPart(part)) {
             return;
         }
         // Only one allowed of this type? Remove existing if needed.

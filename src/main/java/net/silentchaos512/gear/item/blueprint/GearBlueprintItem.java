@@ -112,8 +112,7 @@ public class GearBlueprintItem extends AbstractBlueprintItem {
                     if (type != PartTypes.MAIN.get()) {
                         List<GearPart> partsOfType = SgRegistries.PART.getPartsOfType(type);
 
-                        var dummyPart = PartInstance.of(partsOfType.getFirst());
-                        if (!partsOfType.isEmpty() && gearType().supportsPart(dummyPart)) {
+                        if (!partsOfType.isEmpty() && gearType().supportsPart(PartInstance.of(partsOfType.getFirst()))) {
                             builder.add(type.getDisplayName());
                         }
                     }

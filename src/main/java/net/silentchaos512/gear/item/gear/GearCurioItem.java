@@ -1,7 +1,5 @@
 package net.silentchaos512.gear.item.gear;
 
-import com.google.common.base.Suppliers;
-import com.google.common.collect.ImmutableList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -11,21 +9,13 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.neoforged.fml.ModList;
 import net.silentchaos512.gear.api.item.GearType;
-import net.silentchaos512.gear.api.part.PartType;
-import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.silentchaos512.gear.util.Const;
 import net.silentchaos512.gear.util.TextUtil;
 
-import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class GearCurioItem extends BasicGearItem {
-    private static final Supplier<Collection<PartType>> REQUIRED_PARTS = Suppliers.memoize(() -> ImmutableList.of(
-            PartTypes.MAIN.get(),
-            PartTypes.SETTING.get()
-    ));
-
     private final Supplier<GearType> gearType;
     private final String slot;
 
@@ -42,11 +32,6 @@ public class GearCurioItem extends BasicGearItem {
     @Override
     public GearType getGearType() {
         return this.gearType.get();
-    }
-
-    @Override
-    public Collection<PartType> getRequiredParts() {
-        return REQUIRED_PARTS.get();
     }
 
     @SuppressWarnings("deprecation")

@@ -32,6 +32,8 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.util.Mth;
 import net.silentchaos512.gear.crafting.recipe.QuickRepairRecipe;
 import net.minecraft.util.Unit;
@@ -222,6 +224,7 @@ public final class SgGameTests {
     private static final String BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY = "blueprint_book_stores_blueprints_right_away";
     private static final String BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP = "blueprint_book_allows_offhand_swap";
     private static final String GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS = "gear_types_require_and_support_the_right_parts";
+    private static final String ARROWS_REFUSE_MISC_UPGRADES = "arrows_refuse_misc_upgrades";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -284,6 +287,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY, () -> SgGameTests::blueprintBookStoresBlueprintsRightAway);
         TEST_FUNCTIONS.register(BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP, () -> SgGameTests::blueprintBookAllowsOffhandSwap);
         TEST_FUNCTIONS.register(GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS, () -> SgGameTests::gearTypesRequireAndSupportTheRightParts);
+        TEST_FUNCTIONS.register(ARROWS_REFUSE_MISC_UPGRADES, () -> SgGameTests::arrowsRefuseMiscUpgrades);
     }
 
     private SgGameTests() {}
@@ -360,6 +364,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_STORES_BLUEPRINTS_RIGHT_AWAY);
         registerFunctionTest(event, environment, BLUEPRINT_BOOK_ALLOWS_OFFHAND_SWAP);
         registerFunctionTest(event, environment, GEAR_TYPES_REQUIRE_AND_SUPPORT_THE_RIGHT_PARTS);
+        registerFunctionTest(event, environment, ARROWS_REFUSE_MISC_UPGRADES);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -3127,5 +3132,50 @@ public final class SgGameTests {
             throw helper.assertionException("Wrong parts on gear types: %s", String.join("; ", failures));
         }
         helper.succeed();
+    }
+
+    /**
+     * Misc upgrades must not go on arrows in an anvil or smithing table, just like in the crafting grid. The anvil must
+     * also refuse upgrades that don't fit, instead of taking the upgrade and levels for nothing.
+     */
+    private static void arrowsRefuseMiscUpgrades(GameTestHelper helper) {
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack arrow = createGear(helper, GearItemSets.ARROW.gearItem());
+        ItemStack magnetic = new ItemStack(CraftingItems.MAGNETIC_UPGRADE);
+        ItemStack widePlate = new ItemStack(CraftingItems.WIDE_PLATE_UPGRADE);
+
+        ItemStack upgradedSword = getAnvilResult(helper, sword, magnetic);
+        if (GearData.getPartOfType(upgradedSword, PartTypes.MISC_UPGRADE.get()) == null) {
+            throw helper.assertionException("The anvil should put a magnetic upgrade on a sword, got %s", upgradedSword);
+        }
+        if (!getAnvilResult(helper, arrow, magnetic).isEmpty()) {
+            throw helper.assertionException("The anvil should not take a magnetic upgrade for an arrow");
+        }
+        if (!getAnvilResult(helper, sword, widePlate).isEmpty()) {
+            throw helper.assertionException("The anvil should not take a wide plate upgrade for a sword");
+        }
+
+        var recipeManager = helper.getLevel().getServer().getRecipeManager();
+        var swordInput = new SmithingRecipeInput(ItemStack.EMPTY, sword, magnetic);
+        ItemStack smithedSword = recipeManager.getRecipeFor(RecipeType.SMITHING, swordInput, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(swordInput))
+                .orElse(ItemStack.EMPTY);
+        if (GearData.getPartOfType(smithedSword, PartTypes.MISC_UPGRADE.get()) == null) {
+            throw helper.assertionException("The smithing table should put a magnetic upgrade on a sword, got %s", smithedSword);
+        }
+        var arrowInput = new SmithingRecipeInput(ItemStack.EMPTY, arrow, magnetic);
+        if (recipeManager.getRecipeFor(RecipeType.SMITHING, arrowInput, helper.getLevel()).isPresent()) {
+            throw helper.assertionException("No smithing recipe should put a magnetic upgrade on an arrow");
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack getAnvilResult(GameTestHelper helper, ItemStack left, ItemStack right) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AnvilMenu menu = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
+        menu.getSlot(AnvilMenu.INPUT_SLOT).set(left.copy());
+        menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(right.copy());
+        menu.createResult();
+        return menu.getSlot(AnvilMenu.RESULT_SLOT).getItem();
     }
 }
