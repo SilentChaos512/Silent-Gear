@@ -14,6 +14,10 @@ Some materials will have "conditions" attached to some of their traits. When vie
 
 A material's property tooltip lists each trait's conditions under it, such as "Only on Tools" or "50% of material". Most often, trait conditions check that a **certain number of or percentage of the materials have the trait**. Some traits will only appear on certain types of gear. When trying to obtain a conditional trait, be careful when mixing materials. Check the trait you want will be on the item before you finish crafting it!
 
+## Bows and Arrows
+
+When an arrow hits something, the traits of both the arrow and the weapon that fired it apply. If both have the same trait, only the higher level counts. Before 4.5.4 (MC 26.4), a Silent Gear arrow's traits replaced the weapon's.
+
 ## For data pack makers
 
 In Silent Gear 4, each trait is a JSON file with any number of effects. [Trait Effect Types](Trait-Effect-Types) explains how effects work, and the top of the [Trait List](Trait-List) lists the effect types.

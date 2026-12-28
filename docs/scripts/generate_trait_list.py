@@ -169,6 +169,8 @@ def effect_lines(effect):
         if effect.get("affected_type") == "tagged":
             target = f"mobs in `#{effect.get('affected_entities_tag')}`"
         out.append(f"+{number(effect['bonus_damage_per_level'])} damage per level against {target}")
+    elif kind == "ignite_target":
+        out.append(f"Burns for {number(effect['seconds_per_level'])} seconds per level")
     elif kind == "self_repair":
         amount = effect.get("repair_amount", 1)
         verb = "restoring" if amount > 0 else "losing"

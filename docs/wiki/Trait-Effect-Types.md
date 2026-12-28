@@ -242,6 +242,21 @@ Prevents items from being destroyed when dropped in fire or lava.
 
 - No fields. The item can't be destroyed by fire or lava.
 
+## `silentgear:ignite_target`
+
+Sets attacked entities on fire. _Added in Silent Gear 4.5.4 for Minecraft 26.4._
+
+- `seconds_per_level` - how long the target burns, in seconds per trait level.
+
+Example, from the Incendiary trait:
+
+```json
+{
+  "type": "silentgear:ignite_target",
+  "seconds_per_level": 4.0
+}
+```
+
 ## `silentgear:item_magnet`
 
 Attracts certain items to the player.

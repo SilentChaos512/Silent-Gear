@@ -241,6 +241,7 @@ public final class Const {
         public static final DataResource<Trait> HEAT_RESISTANT = DataResource.trait("heat_resistant");
         public static final DataResource<Trait> HEAVY = DataResource.trait("heavy");
         public static final DataResource<Trait> HOLY = DataResource.trait("holy");
+        public static final DataResource<Trait> INCENDIARY = DataResource.trait("incendiary");
         public static final DataResource<Trait> INDESTRUCTIBLE = DataResource.trait("indestructible");
         public static final DataResource<Trait> IGNITE = DataResource.trait("ignite");
         public static final DataResource<Trait> IMPERIAL = DataResource.trait("imperial");

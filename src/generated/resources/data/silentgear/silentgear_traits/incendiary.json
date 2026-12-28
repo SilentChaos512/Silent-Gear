@@ -1,0 +1,30 @@
+{
+  "conditions": [
+    {
+      "type": "silentgear:or",
+      "values": [
+        {
+          "type": "silentgear:gear_type",
+          "gear_type": "silentgear:weapon"
+        },
+        {
+          "type": "silentgear:gear_type",
+          "gear_type": "silentgear:projectile"
+        }
+      ]
+    }
+  ],
+  "description": {
+    "translate": "trait.silentgear.incendiary.desc"
+  },
+  "effects": [
+    {
+      "type": "silentgear:ignite_target",
+      "seconds_per_level": 4.0
+    }
+  ],
+  "max_level": 3,
+  "name": {
+    "translate": "trait.silentgear.incendiary"
+  }
+}

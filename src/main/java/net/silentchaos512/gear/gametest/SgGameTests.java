@@ -194,6 +194,8 @@ public final class SgGameTests {
     private static final String IGNITE_PLACES_FIRE = "ignite_places_fire";
     private static final String SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW = "snow_walker_boots_walk_on_powder_snow";
     private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
+    private static final String PROJECTILE_HITS_COMBINE_TRAITS = "projectile_hits_combine_traits";
+    private static final String ON_HIT_TRAITS_WORK_ON_ARROWS = "on_hit_traits_work_on_arrows";
     private static final String PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY = "parts_without_item_describe_safely";
     private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
@@ -255,6 +257,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(IGNITE_PLACES_FIRE, () -> SgGameTests::ignitePlacesFire);
         TEST_FUNCTIONS.register(SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW, () -> SgGameTests::snowWalkerBootsWalkOnPowderSnow);
         TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
+        TEST_FUNCTIONS.register(PROJECTILE_HITS_COMBINE_TRAITS, () -> SgGameTests::projectileHitsCombineTraits);
+        TEST_FUNCTIONS.register(ON_HIT_TRAITS_WORK_ON_ARROWS, () -> SgGameTests::onHitTraitsWorkOnArrows);
         TEST_FUNCTIONS.register(PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY, () -> SgGameTests::partsWithoutItemDescribeSafely);
         TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
@@ -330,6 +334,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, IGNITE_PLACES_FIRE);
         registerFunctionTest(event, environment, SNOW_WALKER_BOOTS_WALK_ON_POWDER_SNOW);
         registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
+        registerFunctionTest(event, environment, PROJECTILE_HITS_COMBINE_TRAITS);
+        registerFunctionTest(event, environment, ON_HIT_TRAITS_WORK_ON_ARROWS);
         registerFunctionTest(event, environment, PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY);
         registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
@@ -2170,6 +2176,80 @@ public final class SgGameTests {
 
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Traits of both the bow and the arrow apply when an arrow hits. If both have the same trait, it applies once. The
+     * bow's traits come from the bow that fired, not from what the player is holding when the arrow hits.
+     */
+    private static void projectileHitsCombineTraits(GameTestHelper helper) {
+        if (!explosionCounterRegistered) {
+            explosionCounterRegistered = true;
+            NeoForge.EVENT_BUS.addListener((ExplosionEvent.Start event) -> ++explosionCount);
+        }
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        DataResource<Material> breezeRod = DataResource.material("breeze_rod");
+        List<String> failures = new ArrayList<>();
+
+        for (boolean bowHasTrait : new boolean[]{false, true}) {
+            for (boolean arrowHasTrait : new boolean[]{false, true}) {
+                ItemStack bow = buildGear(helper, GearItemSets.BOW.gearItem(), Map.of(
+                        PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), bowHasTrait ? breezeRod : Const.Materials.WOOD,
+                        PartTypes.CORD.get(), Const.Materials.STRING));
+                ItemStack arrow = buildGear(helper, GearItemSets.ARROW.gearItem(), Map.of(
+                        PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), arrowHasTrait ? breezeRod : Const.Materials.WOOD,
+                        PartTypes.FLETCHING.get(), Const.Materials.FEATHER));
+                String name = "bow " + (bowHasTrait ? "with" : "without") + " and arrow " + (arrowHasTrait ? "with" : "without") + " Wind Blast";
+
+                var shot = shoot(helper, player, bow, arrow.copyWithCount(1), fullChargeTicks(bow, player));
+                if (shot == null) {
+                    failures.add(name + " did not fire");
+                    continue;
+                }
+                // Holding a different weapon by the time the arrow hits must not change anything
+                player.setItemInHand(InteractionHand.MAIN_HAND, buildGear(helper, GearItemSets.SWORD.gearItem(), Map.of(
+                        PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), bowHasTrait ? Const.Materials.WOOD : breezeRod)));
+                int before = explosionCount;
+                float dealt = hitWithArrow(helper, shot);
+                int explosions = explosionCount - before;
+                int expected = bowHasTrait || arrowHasTrait ? 1 : 0;
+                if (dealt <= 0) {
+                    failures.add(name + " missed");
+                } else if (explosions != expected) {
+                    failures.add(name + " triggered Wind Blast " + explosions + " times, expected " + expected);
+                }
+                shot.discard();
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Holy works on arrows, and Incendiary is allowed on arrows and sets targets on fire.
+     */
+    private static void onHitTraitsWorkOnArrows(GameTestHelper helper) {
+        ItemStack arrow = buildGear(helper, GearItemSets.ARROW.gearItem(), Map.of(
+                PartTypes.MAIN.get(), Const.Materials.IRON, PartTypes.ROD.get(), Const.Materials.WOOD,
+                PartTypes.FLETCHING.get(), Const.Materials.FEATHER, PartTypes.TIP.get(), DataResource.material("lapis_lazuli")));
+        if (!TraitHelper.hasTrait(arrow, Const.Traits.HOLY)) {
+            throw helper.assertionException("An arrow with a lapis tip should have Holy, but has " + TraitHelper.getTraits(arrow));
+        }
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        zombie.clearFire();
+        Const.Traits.INCENDIARY.get().onAttackEntity(new TraitActionContext(player, Const.Traits.INCENDIARY.get(), 2, arrow), zombie, 1f);
+        int fireTicks = zombie.getRemainingFireTicks();
+        zombie.discard();
+        if (fireTicks != 160) {
+            throw helper.assertionException("Incendiary 2 should set targets on fire for 160 ticks, got " + fireTicks);
         }
         helper.succeed();
     }
