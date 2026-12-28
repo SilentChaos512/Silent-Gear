@@ -16,10 +16,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.material.Material;
@@ -41,6 +43,7 @@ import java.util.stream.Collectors;
 public class MaterialManager extends DataResourceManager<Material> {
     private static final Collection<String> INGREDIENT_CONFLICT_LIST = new ArrayList<>();
     private final Multimap<String, Material> ingredientChecks = HashMultimap.create();
+    private final MaterialAdditionManager additions = new MaterialAdditionManager();
     private boolean needsSyncValidation = false;
 
     public MaterialManager() {
@@ -56,12 +59,21 @@ public class MaterialManager extends DataResourceManager<Material> {
     }
 
     @Override
+    public void onResourceManagerReload(ResourceManager resourceManager) {
+        // Additions are applied in onReloadPost, so they must be loaded first
+        this.additions.injectContext(ICondition.IContext.EMPTY, getRegistryLookup());
+        this.additions.onResourceManagerReload(resourceManager);
+        super.onResourceManagerReload(resourceManager);
+    }
+
+    @Override
     public void validate(Material value, JsonObject json) {
         addIngredientChecks(value, json);
     }
 
     @Override
     public void onReloadPost() {
+        this.additions.applyTo(copyOfMap());
         checkForIngredientConflicts();
         this.ingredientChecks.clear();
         this.needsSyncValidation = true;
@@ -280,6 +292,7 @@ public class MaterialManager extends DataResourceManager<Material> {
     @Override
     public Collection<Component> getErrorMessages(ServerPlayer player) {
         Collection<Component> ret = super.getErrorMessages(player);
+        ret.addAll(this.additions.getErrorMessages(player));
         INGREDIENT_CONFLICT_LIST.forEach(line -> {
             MutableComponent text = TextUtil.withColor(Component.literal(line), ChatFormatting.YELLOW);
             ret.add(Component.literal("[Silent Gear] ").append(text));

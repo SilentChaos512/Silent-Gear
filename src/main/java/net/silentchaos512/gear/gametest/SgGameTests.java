@@ -215,6 +215,9 @@ public final class SgGameTests {
     private static final String ROAD_MAKER_SKIPS_COVERED_GRASS = "road_maker_skips_covered_grass";
     private static final String ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER = "item_lookup_matches_testing_each_in_order";
     private static final String ITEM_LOOKUP_SEES_RELOADED_MATERIALS = "item_lookup_sees_reloaded_materials";
+    private static final String MATERIAL_ADDITIONS_COMBINE = "material_additions_combine";
+    private static final String MATERIAL_ADDITIONS_KEEP_OR_REPLACE_NUMBERS = "material_additions_keep_or_replace_numbers";
+    private static final String MATERIAL_ADDITIONS_SKIP_BAD_TARGETS = "material_additions_skip_bad_targets";
     private static final String INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE = "indestructible_gear_keeps_its_damage";
     private static final String BROKEN_ARMOR_GIVES_NO_PROTECTION = "broken_armor_gives_no_protection";
     private static final String REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG = "repairs_without_kit_follow_config";
@@ -276,6 +279,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ROAD_MAKER_SKIPS_COVERED_GRASS, () -> SgGameTests::roadMakerSkipsCoveredGrass);
         TEST_FUNCTIONS.register(ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER, () -> SgGameTests::itemLookupMatchesTestingEachInOrder);
         TEST_FUNCTIONS.register(ITEM_LOOKUP_SEES_RELOADED_MATERIALS, () -> SgGameTests::itemLookupSeesReloadedMaterials);
+        TEST_FUNCTIONS.register(MATERIAL_ADDITIONS_COMBINE, () -> SgGameTests::materialAdditionsCombine);
+        TEST_FUNCTIONS.register(MATERIAL_ADDITIONS_KEEP_OR_REPLACE_NUMBERS, () -> SgGameTests::materialAdditionsKeepOrReplaceNumbers);
+        TEST_FUNCTIONS.register(MATERIAL_ADDITIONS_SKIP_BAD_TARGETS, () -> SgGameTests::materialAdditionsSkipBadTargets);
         TEST_FUNCTIONS.register(INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE, () -> SgGameTests::indestructibleGearKeepsItsDamage);
         TEST_FUNCTIONS.register(BROKEN_ARMOR_GIVES_NO_PROTECTION, () -> SgGameTests::brokenArmorGivesNoProtection);
         TEST_FUNCTIONS.register(REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG, () -> SgGameTests::repairsWithoutKitFollowConfig);
@@ -351,6 +357,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ROAD_MAKER_SKIPS_COVERED_GRASS);
         registerFunctionTest(event, environment, ITEM_LOOKUP_MATCHES_TESTING_EACH_IN_ORDER);
         registerFunctionTest(event, environment, ITEM_LOOKUP_SEES_RELOADED_MATERIALS);
+        registerFunctionTest(event, environment, MATERIAL_ADDITIONS_COMBINE);
+        registerFunctionTest(event, environment, MATERIAL_ADDITIONS_KEEP_OR_REPLACE_NUMBERS);
+        registerFunctionTest(event, environment, MATERIAL_ADDITIONS_SKIP_BAD_TARGETS);
         registerFunctionTest(event, environment, INDESTRUCTIBLE_GEAR_KEEPS_ITS_DAMAGE);
         registerFunctionTest(event, environment, BROKEN_ARMOR_GIVES_NO_PROTECTION);
         registerFunctionTest(event, environment, REPAIRS_WITHOUT_KIT_FOLLOW_CONFIG);
@@ -1554,6 +1563,124 @@ public final class SgGameTests {
             throw helper.assertionException("Bedrock should not be a material after reloading without it");
         }
         helper.succeed();
+    }
+
+    /**
+     * Two additions for the same material are both applied, only to the gear type they name, and only once.
+     */
+    private static void materialAdditionsCombine(GameTestHelper helper) {
+        var resources = withMaterialAddition(helper.getLevel().getServer().getResourceManager(), "test_a", """
+                {"target": "silentgear:silver", "properties": {"silentgear:main": {
+                  "traits/arrow": [{"trait": "silentgear:holy", "level": 3}]
+                }}}""");
+        resources = withMaterialAddition(resources, "test_b", """
+                {"target": "silentgear:silver", "properties": {"silentgear:main": {
+                  "traits/arrow": [{"trait": "silentgear:holy", "level": 1}, {"trait": "silentgear:heavy", "level": 2}]
+                }, "silentgear:fletching": {}}}""");
+
+        var manager = reloadMaterials(helper, new MaterialManager(), helper.getLevel().getServer().getResourceManager());
+        var original = getTraitLevels(manager, "silver", GearTypes.ARROW.get());
+        var expected = new HashMap<>(original);
+        expected.put("silentgear:holy", 3);
+        expected.put("silentgear:heavy", 2);
+
+        // Reload twice to check that additions are not applied on top of each other
+        for (int i = 0; i < 2; ++i) {
+            reloadMaterials(helper, manager, resources);
+            var arrow = getTraitLevels(manager, "silver", GearTypes.ARROW.get());
+            if (!expected.equals(arrow)) {
+                throw helper.assertionException("Silver arrow traits should be " + expected + ", got " + arrow);
+            }
+            var sword = getTraitLevels(manager, "silver", GearTypes.SWORD.get());
+            if (!original.equals(sword)) {
+                throw helper.assertionException("Silver sword traits should still be " + original + ", got " + sword);
+            }
+            if (!getMaterial(manager, "silver").isAllowedInPart(MaterialInstance.of(DataResource.material("silver")), PartTypes.FLETCHING.get())) {
+                throw helper.assertionException("Silver should support the part type that was added");
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Numbers a material already has are only changed if the addition says to replace them.
+     */
+    private static void materialAdditionsKeepOrReplaceNumbers(GameTestHelper helper) {
+        var base = helper.getLevel().getServer().getResourceManager();
+        String json = """
+                {"target": "silentgear:silver", "replace": %s, "properties": {"silentgear:main": {
+                  "durability": 1234, "durability/sword": 4321
+                }}}""";
+        var manager = reloadMaterials(helper, new MaterialManager(), base);
+        float original = getDurability(manager, "silver", GearTypes.PICKAXE.get());
+
+        reloadMaterials(helper, manager, withMaterialAddition(base, "test", json.formatted(false)));
+        assertDurability(helper, manager, GearTypes.PICKAXE.get(), original);
+        assertDurability(helper, manager, GearTypes.SWORD.get(), 4321f);
+
+        reloadMaterials(helper, manager, withMaterialAddition(base, "test", json.formatted(true)));
+        assertDurability(helper, manager, GearTypes.PICKAXE.get(), 1234f);
+        assertDurability(helper, manager, GearTypes.SWORD.get(), 4321f);
+        helper.succeed();
+    }
+
+    /**
+     * An addition for a missing material is ignored, and one for a child material is reported as an error.
+     */
+    private static void materialAdditionsSkipBadTargets(GameTestHelper helper) {
+        var base = helper.getLevel().getServer().getResourceManager();
+        String json = """
+                {"target": "%s", "properties": {"silentgear:main": {"rarity": 99}}}""";
+        var manager = reloadMaterials(helper, new MaterialManager(), base);
+        int errors = manager.getErrorMessages(null).size();
+
+        reloadMaterials(helper, manager, withMaterialAddition(base, "test", json.formatted("silentgear:not_a_material")));
+        if (manager.getErrorMessages(null).size() != errors) {
+            throw helper.assertionException("An addition for a missing material should not be an error");
+        }
+
+        reloadMaterials(helper, manager, withMaterialAddition(base, "test", json.formatted("silentgear:netherwood")));
+        if (manager.getErrorMessages(null).size() <= errors) {
+            throw helper.assertionException("An addition for a child material should be an error");
+        }
+        helper.succeed();
+    }
+
+    private static ResourceManager withMaterialAddition(ResourceManager base, String name, String json) {
+        return withExtraResource(base, SilentGear.getId("silentgear_material_additions/" + name + ".json"), json);
+    }
+
+    private static MaterialManager reloadMaterials(GameTestHelper helper, MaterialManager manager, ResourceManager resources) {
+        manager.injectContext(ICondition.IContext.EMPTY, helper.getLevel().getServer().registryAccess());
+        manager.onResourceManagerReload(resources);
+        return manager;
+    }
+
+    private static Material getMaterial(MaterialManager manager, String name) {
+        return Objects.requireNonNull(manager.get(SilentGear.getId(name)), name);
+    }
+
+    private static Map<String, Integer> getTraitLevels(MaterialManager manager, String name, GearType gearType) {
+        var instance = MaterialInstance.of(DataResource.material(name));
+        var key = PropertyKey.of(GearProperties.TRAITS.get(), gearType);
+        Map<String, Integer> levels = new HashMap<>();
+        for (var list : getMaterial(manager, name).getPropertyModifiers(instance, PartTypes.MAIN.get(), key)) {
+            list.value().forEach(trait -> levels.put(trait.getTraitId().toString(), trait.getLevel()));
+        }
+        return levels;
+    }
+
+    private static float getDurability(MaterialManager manager, String name, GearType gearType) {
+        var instance = MaterialInstance.of(DataResource.material(name));
+        var key = PropertyKey.of(GearProperties.DURABILITY.get(), gearType);
+        return getMaterial(manager, name).getPropertyModifiers(instance, PartTypes.MAIN.get(), key).iterator().next().value();
+    }
+
+    private static void assertDurability(GameTestHelper helper, MaterialManager manager, GearType gearType, float expected) {
+        float actual = getDurability(manager, "silver", gearType);
+        if (actual != expected) {
+            throw helper.assertionException("Silver durability for " + gearType + " should be " + expected + ", got " + actual);
+        }
     }
 
     private static String readResource(GameTestHelper helper, ResourceManager resourceManager, Identifier id) {
