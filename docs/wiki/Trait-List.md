@@ -19,6 +19,7 @@ Each trait has any number of effects. These are the effect types:
 - `silentgear:enchantment` - Adds enchantments to an item without conflicting with traditional enchantments
 - `silentgear:extra_damage` - Deals extra damage when attacking certain types of mobs
 - `silentgear:fireproof` - Prevents items from being destroyed when dropped in fire or lava
+- `silentgear:ignite_target` - Sets attacked entities on fire
 - `silentgear:item_magnet` - Attracts certain items to the player
 - `silentgear:negate_damage` - Armor reduces damage taken from certain sources
 - `silentgear:number_property_modifier` - Applies modifiers to numerical properties based as durability lost
@@ -425,7 +426,7 @@ Each trait has any number of effects. These are the effect types:
 - Deals extra damage to the undead
 - Found On:
   - Materials: **Barrier** _(Main)_, **Lapis Lazuli** _(Tip Upgrade)_
-- Conditions: (Only on Weapon)
+- Conditions: (Only on Weapon OR Only on Projectile)
 - ID: `silentgear:holy`
 - Max Level: 5
 - Effects:
@@ -454,6 +455,17 @@ Each trait has any number of effects. These are the effect types:
 - Effects:
   - `silentgear:bonus_drops`
     - 15% chance per level of dropping 50% more gems
+
+### [Incendiary](https://github.com/SilentChaos512/Silent-Gear/blob/master/src/generated/resources/data/silentgear/silentgear_traits/incendiary.json)
+- Sets targets on fire
+- Found On:
+  - Materials: Nothing
+- Conditions: (Only on Weapon OR Only on Projectile)
+- ID: `silentgear:incendiary`
+- Max Level: 3
+- Effects:
+  - `silentgear:ignite_target`
+    - Burns for 4 seconds per level
 
 ### [Indestructible](https://github.com/SilentChaos512/Silent-Gear/blob/master/src/generated/resources/data/silentgear/silentgear_traits/indestructible.json)
 - Prevents durability loss

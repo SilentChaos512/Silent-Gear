@@ -1130,6 +1130,8 @@
   "trait.silentgear.ignite.desc": "Lights blocks on fire at a small durability cost",
   "trait.silentgear.imperial": "Imperial",
   "trait.silentgear.imperial.desc": "Sometimes increases gem drops when mining",
+  "trait.silentgear.incendiary": "Incendiary",
+  "trait.silentgear.incendiary.desc": "Sets targets on fire",
   "trait.silentgear.indestructible": "Indestructible",
   "trait.silentgear.indestructible.desc": "Prevents durability loss",
   "trait.silentgear.jabberwocky": "Jabberwocky",

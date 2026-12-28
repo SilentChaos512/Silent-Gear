@@ -3,6 +3,17 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Incendiary trait and `silentgear:ignite_target` trait effect, which set targets on fire. They work on melee weapons, ranged weapons, and arrows. No built-in materials have the trait
+
+### Changed
+- Hits with Silent Gear arrows now use the traits of both the arrow and the weapon that fired it. Before, the arrow's traits replaced the weapon's. If both have the same trait, only the higher level counts
+- The Holy trait now works on arrows, such as those with a lapis lazuli tip
+
+### Fixed
+- Arrow hits using the traits of whatever the player is holding when the arrow hits, instead of the weapon that fired it. This also affected bows used in the offhand
+
 ## [26.4-4.5.3] - 2026-12-27
 ### Changed
 - Tested on Minecraft 26.4.1. The same file works on both 26.4 and 26.4.1

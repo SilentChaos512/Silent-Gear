@@ -602,9 +602,15 @@ public class TraitsProvider extends TraitsProviderBase {
                 )
         );
         ret.add(TraitBuilder.of(Const.Traits.HOLY, 5)
-                .withGearTypeCondition(GearTypes.WEAPON)
+                .withGearTypeCondition(GearTypes.WEAPON, GearTypes.PROJECTILE)
                 .effects(
                         ExtraDamageTraitEffect.affecting(EntityTypeTags.UNDEAD, 2.0f)
+                )
+        );
+        ret.add(TraitBuilder.of(Const.Traits.INCENDIARY, 3)
+                .withGearTypeCondition(GearTypes.WEAPON, GearTypes.PROJECTILE)
+                .effects(
+                        new IgniteTargetTraitEffect(4.0f)
                 )
         );
 

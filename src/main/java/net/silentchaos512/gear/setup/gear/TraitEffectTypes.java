@@ -81,6 +81,12 @@ public class TraitEffectTypes {
             FireproofTraitEffect.STREAM_CODEC,
             "Prevents items from being destroyed when dropped in fire or lava"
     );
+    public static final Supplier<TraitEffectType<IgniteTargetTraitEffect>> IGNITE_TARGET = register(
+            "ignite_target",
+            IgniteTargetTraitEffect.CODEC,
+            IgniteTargetTraitEffect.STREAM_CODEC,
+            "Sets attacked entities on fire"
+    );
     public static final Supplier<TraitEffectType<ItemMagnetTraitEffect>> ITEM_MAGNET = register(
             "item_magnet",
             ItemMagnetTraitEffect.CODEC,

@@ -63,8 +63,10 @@ import net.silentchaos512.gear.api.property.NumberPropertyValue;
 import net.silentchaos512.gear.api.property.TraitListPropertyValue;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.api.traits.TraitInstance;
+import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.setup.SgAttributes;
 import net.silentchaos512.gear.setup.SgCriteriaTriggers;
+import net.silentchaos512.gear.setup.SgDataComponents;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.setup.gear.PartTypes;
@@ -72,8 +74,12 @@ import net.silentchaos512.gear.util.*;
 import net.silentchaos512.lib.event.ServerTicks;
 
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 @EventBusSubscriber
@@ -86,18 +92,62 @@ public final class GearEvents {
     private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /**
-     * The gear item that dealt the damage: a Silent Gear arrow or trident that hit the target, otherwise the weapon in
-     * the attacker's main hand.
+     * A trait that applies to an attack, and the gear item it is from.
      */
-    private static ItemStack getAttackingGear(Player attacker, DamageSource source) {
+    private record AttackTrait(TraitInstance trait, ItemStack gear) {
+    }
+
+    /**
+     * The traits that apply when a player damages something. For projectiles, this combines the traits of the weapon
+     * that fired it and the projectile itself. If both have a trait, only the higher level applies. For other attacks,
+     * these are the traits of the item in the attacker's main hand.
+     */
+    private static Collection<AttackTrait> getAttackTraits(Player attacker, DamageSource source) {
+        Map<Trait, AttackTrait> traits = new LinkedHashMap<>();
         if (source.getDirectEntity() instanceof AbstractArrow projectile) {
             ItemStack projectileStack = projectile.getPickupItemStackOrigin();
+            @Nullable ItemStack weapon = projectile.getWeaponItem();
+            if (weapon != null && !weapon.isEmpty()) {
+                // A thrown trident is its own weapon
+                boolean isThrown = ItemStack.isSameItem(weapon, projectileStack);
+                addAttackTraits(traits, isThrown ? weapon : findHeldWeapon(attacker, weapon));
+                addAttackTraits(traits, projectileStack);
+                return traits.values();
+            }
             if (GearHelper.isGear(projectileStack)) {
-                return projectileStack;
+                addAttackTraits(traits, projectileStack);
+                return traits.values();
             }
         }
+
         ItemStack mainHand = attacker.getMainHandItem();
-        return mainHand.getItem() instanceof GearTool ? mainHand : ItemStack.EMPTY;
+        if (mainHand.getItem() instanceof GearTool) {
+            addAttackTraits(traits, mainHand);
+        }
+        return traits.values();
+    }
+
+    private static void addAttackTraits(Map<Trait, AttackTrait> traits, ItemStack gear) {
+        for (TraitInstance trait : TraitHelper.getTraits(gear)) {
+            if (trait.isValid()) {
+                traits.merge(trait.getTrait(), new AttackTrait(trait, gear),
+                        (current, added) -> added.trait().getLevel() > current.trait().getLevel() ? added : current);
+            }
+        }
+    }
+
+    /**
+     * Projectiles only have a copy of the weapon that fired them. If the attacker is still holding the weapon, this
+     * gets the real one, so that traits which change the item (like oxidation) work.
+     */
+    private static ItemStack findHeldWeapon(Player attacker, ItemStack firedFrom) {
+        for (ItemStack held : List.of(attacker.getMainHandItem(), attacker.getOffhandItem())) {
+            if (ItemStack.isSameItem(held, firedFrom)
+                    && Objects.equals(held.get(SgDataComponents.GEAR_CONSTRUCTION), firedFrom.get(SgDataComponents.GEAR_CONSTRUCTION))) {
+                return held;
+            }
+        }
+        return firedFrom;
     }
 
     @SubscribeEvent
@@ -108,17 +158,14 @@ public final class GearEvents {
         DamageSource source = event.getSource();
         @Nullable Entity attacker = source.getEntity();
 
-        ItemStack weapon = attacker instanceof Player attackingPlayer
-                ? getAttackingGear(attackingPlayer, source)
-                : ItemStack.EMPTY;
-
         // Traits that effect the entity being attacked
-        if (attacker instanceof Player attackingPlayer && !weapon.isEmpty() && target != attacker) {
-            final float baseDamage = event.getAmount();
-            final float newDamage = TraitHelper.activateTraits(weapon, baseDamage, (trait, value) -> {
-                return trait.getTrait().onAttackEntity(new TraitActionContext(attackingPlayer, trait, weapon), target, value);
-            });
-            event.setAmount(newDamage);
+        if (attacker instanceof Player attackingPlayer && target != attacker) {
+            float damage = event.getAmount();
+            for (AttackTrait attackTrait : getAttackTraits(attackingPlayer, source)) {
+                var context = new TraitActionContext(attackingPlayer, attackTrait.trait(), attackTrait.gear());
+                damage = attackTrait.trait().getTrait().onAttackEntity(context, target, damage);
+            }
+            event.setAmount(damage);
         }
 
         // Traits that protect the target entity
