@@ -3,6 +3,10 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Material additions: data packs and add-ons can add properties, traits, and part types to existing materials without overriding their files. These go in `data/*/silentgear_material_additions`
+
 ## [26.4-4.5.3] - 2026-12-27
 ### Changed
 - Tested on Minecraft 26.4.1. The same file works on both 26.4 and 26.4.1

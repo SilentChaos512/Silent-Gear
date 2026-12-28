@@ -10,7 +10,7 @@ See also: [Part Types](Parts#part-types)
 
 All material data files should be placed in `data/my_namespace/silentgear_materials`, where `my_namespace` is a namespace that you have chosen for your data pack or mod. All files in `data/*/silentgear_materials` will be considered as materials.
 
-**You should never use the `silentgear` namespace** unless you are overriding existing materials!
+**You should never use the `silentgear` namespace** unless you are overriding existing materials! To change only some properties of an existing material, use a [material addition](#material-additions) instead.
 
 ## Examples
 
@@ -380,3 +380,46 @@ A list of trait instances, containing trait ID, level, and conditions. Encoded a
 ### Other Properties
 
 At the time of writing there are two additional properties, "kinetic weapon" and "swing animation" which I will not detail. These primarily exist for spears and currently have values calculated at runtime from other gear properties for all materials. You do not need to set these properties for spears to be craftable and usable.
+
+# Material Additions
+
+_Added in Silent Gear 4.5.4 for Minecraft 26.4._
+
+A material addition adds properties to an existing material without overriding its file. Several mods and data packs can add to the same material.
+
+Additions go in `data/my_namespace/silentgear_material_additions`. The file name can be anything.
+
+This example gives silver swords the Holy trait, but not other silver gear:
+
+```json
+{
+  "target": "silentgear:silver",
+  "properties": {
+    "silentgear:main": {
+      "traits/sword": [
+        {
+          "trait": "silentgear:holy",
+          "level": 3
+        }
+      ]
+    }
+  }
+}
+```
+
+- `target` (string) - The ID of the material to add to. If there is no such material, the addition is skipped, so you can support optional mods.
+- `priority` (optional, integer) - Additions with a higher priority are applied later. Defaults to 0. Additions with the same priority are applied in order of ID.
+- `replace` (optional, boolean) - Whether to replace properties the material already has. Defaults to false.
+- `properties` (object) - The properties to add, in the same format as a material's [`properties`](#properties). Adding a part type the material doesn't have lets it be used for that part.
+
+If the material already has a property:
+
+- **Trait lists** are combined. If both lists have a trait, the higher level is kept.
+- **Other properties** are not changed, and a warning is logged.
+- If `replace` is true, the property is replaced, including trait lists.
+
+A new trait list for a gear type, like `traits/sword` above, also includes the traits from the material's more general list. Silver swords keep silver's other traits. With `replace`, they do not.
+
+You cannot add to materials that have a parent or to compound materials. Add to the parent instead.
+
+A trait's own conditions still apply. Holy, for example, only works on weapons, so adding it to arrows would do nothing.
