@@ -20,6 +20,7 @@ import net.silentchaos512.gear.client.renderer.GearShieldClientExtensions;
 import net.silentchaos512.gear.client.renderer.SgClientItemExtensions;
 import net.silentchaos512.gear.entity.GearFishingHook;
 import net.silentchaos512.gear.entity.projectile.GearArrowEntity;
+import net.silentchaos512.gear.entity.projectile.GearDartEntity;
 import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
 import net.silentchaos512.gear.entity.projectile.SlingshotProjectile;
 import net.silentchaos512.gear.item.gear.GearArmorItem;
@@ -29,6 +30,10 @@ public final class SgEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<GearArrowEntity>> ARROW = register("arrow",
             GearArrowEntity::new,
+            MobCategory.MISC
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<GearDartEntity>> DART = register("dart",
+            GearDartEntity::new,
             MobCategory.MISC
     );
     public static final DeferredHolder<EntityType<?>, EntityType<GearFishingHook>> FISHING_HOOK = register("fishing_hook",

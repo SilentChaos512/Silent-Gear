@@ -131,6 +131,15 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.ATTACK_SPEED, 1, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1)
             )
+            .put(GearTypes.BLOWGUN.get(), b -> b
+                    .numberProperty(GearProperties.RANGED_DAMAGE, 1, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.DRAW_SPEED, 1, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1)
+                    .numberProperty(GearProperties.ENCHANTMENT_VALUE, -0.45f, NumberProperty.Operation.MULTIPLY_BASE)
+            )
+            .put(GearTypes.DART.get(), b -> b
+                    .numberProperty(GearProperties.ENCHANTMENT_VALUE, 0, NumberProperty.Operation.MULTIPLY_TOTAL)
+            )
             .put(GearTypes.BOOTS.get(), b -> b
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1)
             )

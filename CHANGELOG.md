@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Blowguns, a ranged weapon that shoots darts as soon as it is used, with a short cooldown. The blueprint and two main materials make a blowgun tube, which makes a blowgun on its own. Grips, bindings, and other upgrades are optional. The tube's draw speed sets the cooldown
+- Darts, ammo for blowguns, made from the blueprint and one main material. Darts may break when they hit something, but durable materials break less often. The others can be picked up again, even after hitting a mob
+
 ### Fixed
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result

@@ -37,11 +37,13 @@ Includes all gear types added by Silent Gear, all of which are under the `silent
                 - bow
                 - crossbow
                 - slingshot
+                - blowgun
             - hybrid_weapon
                 - trident
         - shield
     - projectile
         - arrow
+        - dart
     - armor
         - boots
         - chestplate

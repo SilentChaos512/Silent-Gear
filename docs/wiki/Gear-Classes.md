@@ -37,12 +37,17 @@ Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a 
 - **Bow** - Similar to vanilla bows. Since 4.4.2 (MC 26.3), the best bows and arrows do about twice the damage of vanilla ones; before that, up to four times.
 - **Crossbow** - Similar to vanilla crossbows.
 - **Slingshot** - Fast draw speed, low damage. Can only fire pebbles right now, but will support custom bullets soon.
+- **Blowgun** - Added after 4.5.3 (MC 26.4). Shoots a dart as soon as it is used, then has a short cooldown, which is shorter with more draw speed. Weaker than a fully drawn bow.
+  - Crafting requires only a **blowgun tube** (the main part). Grips, bindings, and other upgrades are optional.
 
 # Projectiles
 
 - **Arrow** - Works with bows and crossbows. ([Issue #270](https://github.com/SilentChaos512/Silent-Gear/issues/270), where vanilla crossbows destroyed Silent Gear arrows, is closed.)
   - Crafting requires an **arrow head** (the "main part" or "head" of the arrows), a **tool rod**, and a **fletching part**.
   - Upgrades added while crafting cover the whole batch. Upgrading finished arrows only affects one arrow at a time.
+- **Dart** - Added after 4.5.3 (MC 26.4). Only works with blowguns.
+  - Crafting requires the blueprint and one main material. Darts take no other parts.
+  - Darts can break when they hit something, less often if the material has more durability. The others can be picked up again, even after hitting a mob.
 
 # Other Tools
 

@@ -128,7 +128,9 @@ public class ModItemModelProvider extends ItemModelGenerators {
         tempGearStandardTool(GearItemSets.SHEARS);
         gearFishingRodItem(GearItemSets.FISHING_ROD);
         // Bow, crossbow, and slingshot are manually created right now
+        gearMainOnlyItem(GearItemSets.BLOWGUN, true);
         gearArrowItem(GearItemSets.ARROW);
+        gearMainOnlyItem(GearItemSets.DART, false);
         gearArmorItem(GearItemSets.HELMET);
         gearArmorItem(GearItemSets.CHESTPLATE);
         gearArmorItem(GearItemSets.LEGGINGS);
@@ -162,6 +164,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.BOW);
         mainPartItem(GearItemSets.CROSSBOW);
         mainPartItem(GearItemSets.SLINGSHOT);
+        mainPartItem(GearItemSets.BLOWGUN);
         mainPartItem(GearItemSets.SHIELD);
         mainPartItem(GearItemSets.HELMET);
         mainPartItem(GearItemSets.CHESTPLATE);
@@ -169,6 +172,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.BOOTS);
         mainPartItem(GearItemSets.ELYTRA);
         mainPartItem(GearItemSets.ARROW);
+        mainPartItem(GearItemSets.DART);
         mainPartItem(GearItemSets.RING);
         mainPartItem(GearItemSets.BRACELET);
         mainPartItem(GearItemSets.NECKLACE);
@@ -348,6 +352,18 @@ public class ModItemModelProvider extends ItemModelGenerators {
                         PartTypes.NONE, "broken/_highlight",
                         PartTypes.BINDING, "broken/binding_generic"))
                 .generateModel(this.itemModelOutput, this.modelOutput);
+    }
+
+    private void gearMainOnlyItem(GearItemSet<? extends GearItem> itemSet, boolean canBreak) {
+        var builder = GearItemModelBuilder.handheldItem(itemSet)
+                .tintedLayer(PartTypes.MAIN, "main_generic_hc")
+                .simpleLayer(PartTypes.NONE, "_highlight");
+        if (canBreak) {
+            builder.withBrokenTextures(Map.of(
+                    PartTypes.MAIN, "broken/main_generic_hc",
+                    PartTypes.NONE, "broken/_highlight"));
+        }
+        builder.generateModel(this.itemModelOutput, this.modelOutput);
     }
 
     private void gearArrowItem(GearItemSet<? extends GearItem> itemSet) {

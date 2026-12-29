@@ -35,6 +35,10 @@ public final class ProjectileHelper {
      * How much each point of a bow's or crossbow's ranged damage above 1 adds to the base damage of arrows it fires.
      */
     public static final float WEAPON_DAMAGE_WEIGHT = 0.4f;
+    /**
+     * Base damage of darts, relative to arrows with the same stats. Blowguns shoot without being drawn first.
+     */
+    public static final float DART_DAMAGE_MULTIPLIER = 0.6f;
 
     private ProjectileHelper() {}
 
@@ -54,6 +58,15 @@ public final class ProjectileHelper {
     public static double getWeaponDamageBonus(ItemStack weapon) {
         float rangedDamage = GearData.getProperties(weapon).getNumber(GearProperties.RANGED_DAMAGE);
         return WEAPON_DAMAGE_WEIGHT * (rangedDamage - 1);
+    }
+
+    /**
+     * @param dart A Silent Gear dart item
+     * @return The chance, from 0 to 1, that the dart breaks when it hits something. Lower for durable materials
+     */
+    public static float getDartBreakChance(ItemStack dart) {
+        float durability = GearData.getProperties(dart).getNumber(GearProperties.DURABILITY);
+        return 100f / (100f + Math.max(0f, durability));
     }
 
     /**

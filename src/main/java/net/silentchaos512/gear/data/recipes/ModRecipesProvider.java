@@ -169,8 +169,10 @@ public class ModRecipesProvider extends LibRecipeProvider {
         toolBlueprint("bow", GearItemSets.BOW, " #/", "# /", " #/");
         toolBlueprint("crossbow", GearItemSets.CROSSBOW, "/#/", "###", " / ");
         toolBlueprint("slingshot", GearItemSets.SLINGSHOT, "# #", " / ", " / ");
+        toolBlueprint("blowgun", GearItemSets.BLOWGUN, "#/", "#/", "#/");
         toolBlueprint("shield", GearItemSets.SHIELD, tag(Tags.Items.INGOTS_IRON), "#@#", "///", " # ");
         toolBlueprint("arrow", GearItemSets.ARROW, tag(Tags.Items.FEATHERS), "#", "/", "@");
+        toolBlueprint("dart", GearItemSets.DART, tag(Tags.Items.FEATHERS), "#@", "/ ");
         armorBlueprint("helmet", GearItemSets.HELMET, "###", "# #");
         armorBlueprint("chestplate", GearItemSets.CHESTPLATE, "# #", "###", "###");
         armorBlueprint("leggings", GearItemSets.LEGGINGS, "###", "# #", "# #");
@@ -573,6 +575,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         bowRecipes("crossbow", 3, GearItemSets.CROSSBOW);
         bowRecipes("slingshot", 2, GearItemSets.SLINGSHOT);
         arrowRecipes("arrow", GearItemSets.ARROW);
+        blowgunRecipes();
         curioRecipes("ring", 2, GearItemSets.RING);
         curioRecipes("bracelet", 3, GearItemSets.BRACELET);
         curioRecipes("necklace", 3, GearItemSets.NECKLACE);
@@ -1348,6 +1351,8 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
     private void registerSmithing() {
         SgItems.getItems(item -> item instanceof GearItem).forEach(item -> {
+            // Darts are a single material and take no other parts
+            if (item == GearItemSets.DART.gearItem()) return;
             if (((GearItem) item).getGearType() != GearTypes.ELYTRA.get()) {
                 GearSmithingRecipeBuilder.coating(item).save(this.output);
             }
@@ -1567,6 +1572,22 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .save(this.output, modId("gear/" + name + "_quick"));
     }
 
+    private void blowgunRecipes() {
+        // Grips, bindings, and other upgrades can be added to the second recipe, like any gear recipe
+        shapelessPart(RecipeCategory.COMBAT, GearItemSets.BLOWGUN.mainPart())
+                .requires(BlueprintIngredient.of(GearItemSets.BLOWGUN))
+                .requires(PartMaterialIngredient.of(PartTypes.MAIN.get(), GearTypes.BLOWGUN.get()), 2)
+                .save(this.output, modId("gear/blowgun_main"));
+        shapelessGear(RecipeCategory.COMBAT, GearItemSets.BLOWGUN.gearItem())
+                .requires(GearItemSets.BLOWGUN.mainPart())
+                .save(this.output, modId("gear/blowgun"));
+        // Darts are a single material, so there is no separate recipe for the points
+        shapelessGear(RecipeCategory.COMBAT, GearItemSets.DART.gearItem())
+                .requires(BlueprintIngredient.of(GearItemSets.DART))
+                .requires(PartMaterialIngredient.of(PartTypes.MAIN.get(), GearTypes.DART.get()))
+                .save(this.output, modId("gear/dart"));
+    }
+
     private void armorRecipes(int mainCount, GearItemSet<? extends GearArmorItem> itemSet) {
         shapelessPart(RecipeCategory.COMBAT, itemSet.mainPart())
                 .requires(BlueprintIngredient.of(itemSet))
@@ -1703,7 +1724,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void gearSalvage(GearItem item) {
-        if (item == GearItemSets.ARROW.gearItem()) return;
+        if (item == GearItemSets.ARROW.gearItem() || item == GearItemSets.DART.gearItem()) return;
 
         SalvagingRecipeBuilder.gearBuilder(item)
                 .save(this.output, modId("salvaging/gear/" + NameUtils.fromItem(item).getPath()));

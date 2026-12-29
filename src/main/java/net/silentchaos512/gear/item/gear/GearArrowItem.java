@@ -83,11 +83,18 @@ public class GearArrowItem extends ArrowItem implements GearItem {
         return GearItem.super.supportsPart(gear, part) && SUPPORTED_PARTS.get().contains(part.getType());
     }
 
+    /**
+     * One craft makes one item for this much durability.
+     */
+    protected float getDurabilityPerItem() {
+        return 32.5f;
+    }
+
     @Override
     public ItemStack construct(Collection<PartInstance> parts) {
         ItemStack result = GearItem.super.construct(parts);
         float durability = GearData.getProperties(result).getNumber(GearProperties.DURABILITY);
-        int stackCount = MathUtils.clamp(Math.round(durability / 32.5f), 1, 64);
+        int stackCount = MathUtils.clamp(Math.round(durability / getDurabilityPerItem()), 1, 64);
         result.setCount(stackCount);
         GearData.recalculateGearData(result, CommonHooks.getCraftingPlayer());
         return result;

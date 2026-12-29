@@ -169,6 +169,9 @@ public final class SgGameTests {
     private static final String UPGRADING_ARROWS_DOES_NOT_DUPLICATE = "upgrading_arrows_does_not_duplicate";
     private static final String ARROWS_STACK_REGARDLESS_OF_PART_ORDER = "arrows_stack_regardless_of_part_order";
     private static final String ARROWS_DO_NOT_RETURN_PARTS = "arrows_do_not_return_parts";
+    private static final String BLOWGUN_AND_DART_CRAFTING = "blowgun_and_dart_crafting";
+    private static final String BLOWGUN_SHOOTS_DARTS = "blowgun_shoots_darts";
+    private static final String DARTS_MAY_BREAK_ON_IMPACT = "darts_may_break_on_impact";
     private static final String GEAR_CRAFTED_WITH_UPGRADES = "gear_crafted_with_upgrades";
     private static final String INGREDIENT_ITEMS_HAVE_KEYS = "ingredient_items_have_keys";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
@@ -233,6 +236,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(UPGRADING_ARROWS_DOES_NOT_DUPLICATE, () -> SgGameTests::upgradingArrowsDoesNotDuplicate);
         TEST_FUNCTIONS.register(ARROWS_STACK_REGARDLESS_OF_PART_ORDER, () -> SgGameTests::arrowsStackRegardlessOfPartOrder);
         TEST_FUNCTIONS.register(ARROWS_DO_NOT_RETURN_PARTS, () -> SgGameTests::arrowsDoNotReturnParts);
+        TEST_FUNCTIONS.register(BLOWGUN_AND_DART_CRAFTING, () -> SgGameTests::blowgunAndDartCrafting);
+        TEST_FUNCTIONS.register(BLOWGUN_SHOOTS_DARTS, () -> SgGameTests::blowgunShootsDarts);
+        TEST_FUNCTIONS.register(DARTS_MAY_BREAK_ON_IMPACT, () -> SgGameTests::dartsMayBreakOnImpact);
         TEST_FUNCTIONS.register(GEAR_CRAFTED_WITH_UPGRADES, () -> SgGameTests::gearCraftedWithUpgrades);
         TEST_FUNCTIONS.register(INGREDIENT_ITEMS_HAVE_KEYS, () -> SgGameTests::ingredientItemsHaveKeys);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
@@ -311,6 +317,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, UPGRADING_ARROWS_DOES_NOT_DUPLICATE);
         registerFunctionTest(event, environment, ARROWS_STACK_REGARDLESS_OF_PART_ORDER);
         registerFunctionTest(event, environment, ARROWS_DO_NOT_RETURN_PARTS);
+        registerFunctionTest(event, environment, BLOWGUN_AND_DART_CRAFTING);
+        registerFunctionTest(event, environment, BLOWGUN_SHOOTS_DARTS);
+        registerFunctionTest(event, environment, DARTS_MAY_BREAK_ON_IMPACT);
         registerFunctionTest(event, environment, GEAR_CRAFTED_WITH_UPGRADES);
         registerFunctionTest(event, environment, INGREDIENT_ITEMS_HAVE_KEYS);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
@@ -1868,6 +1877,182 @@ public final class SgGameTests {
     }
 
     private record ShotResult(double speed, float dealt) {}
+
+    /**
+     * Blowguns are a tube with optional upgrades, and darts are made directly from one material with the blueprint.
+     */
+    private static void blowgunAndDartCrafting(GameTestHelper helper) {
+        ItemStack tube = craft(helper, List.of(new ItemStack(GearItemSets.BLOWGUN.blueprint()), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)));
+        if (!tube.is(GearItemSets.BLOWGUN.mainPart())) {
+            throw helper.assertionException("Blueprint and iron should make a blowgun tube, but made " + tube);
+        }
+        ItemStack binding = craftingPart(helper, PartTypes.BINDING.get(), GearTypes.TOOL.get(), Const.Materials.STRING);
+        ItemStack grip = craftingPart(helper, PartTypes.GRIP.get(), GearTypes.TOOL.get(), Const.Materials.LEATHER);
+        ItemStack rod = craftingPart(helper, PartTypes.ROD.get(), GearTypes.TOOL.get(), Const.Materials.IRON);
+        ItemStack cord = craftingPart(helper, PartTypes.CORD.get(), GearTypes.BOW.get(), Const.Materials.STRING);
+        craftGear(helper, GearItemSets.BLOWGUN.gearItem(), 1, List.of(tube), List.of());
+        craftGear(helper, GearItemSets.BLOWGUN.gearItem(), 1, List.of(tube), List.of(grip, binding));
+
+        int flint = craftGear(helper, GearItemSets.DART.gearItem(), 1,
+                List.of(new ItemStack(GearItemSets.DART.blueprint()), new ItemStack(Items.FLINT)), List.of()).getCount();
+        int diamond = craftGear(helper, GearItemSets.DART.gearItem(), 1,
+                List.of(new ItemStack(GearItemSets.DART.blueprint()), new ItemStack(Items.DIAMOND)), List.of()).getCount();
+        if (flint < 2 || diamond <= flint) {
+            throw helper.assertionException("Diamond should make more darts than flint, but they made " + diamond + " and " + flint);
+        }
+
+        ItemStack blowgun = createGear(helper, GearItemSets.BLOWGUN.gearItem());
+        ItemStack dart = createGear(helper, GearItemSets.DART.gearItem());
+        for (ItemStack part : List.of(rod, cord)) {
+            if (GearItemSets.BLOWGUN.gearItem().supportsPart(blowgun, Objects.requireNonNull(PartInstance.from(part)))) {
+                throw helper.assertionException("Blowguns should not support " + part);
+            }
+        }
+        for (ItemStack part : List.of(rod, grip, binding)) {
+            if (GearItemSets.DART.gearItem().supportsPart(dart, Objects.requireNonNull(PartInstance.from(part)))) {
+                throw helper.assertionException("Darts should not support " + part);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Using a blowgun shoots one dart right away, uses one durability, and starts a cooldown that depends on the tube's
+     * draw speed. The dart's material decides most of the damage. Bows can't shoot darts.
+     */
+    private static void blowgunShootsDarts(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        // Flint has no trait that changes durability use
+        ItemStack blowgun = createGear(helper, GearItemSets.BLOWGUN.gearItem(), MaterialInstance.of(DataResource.material("flint")));
+
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, blowgun);
+        player.getInventory().add(new ItemStack(Items.ARROW));
+        if (blowgun.use(helper.getLevel(), player, InteractionHand.MAIN_HAND) != InteractionResult.FAIL) {
+            throw helper.assertionException("A blowgun should not shoot arrows");
+        }
+
+        List<Float> damage = new ArrayList<>();
+        for (var material : List.of(DataResource.<Material>material("flint"), Const.Materials.DIAMOND)) {
+            ItemStack weapon = blowgun.copy();
+            ItemStack darts = createGear(helper, GearItemSets.DART.gearItem(), MaterialInstance.of(material));
+            darts.setCount(5);
+            var dart = shootBlowgun(helper, player, weapon, darts);
+            int left = player.getInventory().countItem(GearItemSets.DART.gearItem());
+            if (left != 4) {
+                throw helper.assertionException("A shot should use 1 of 5 darts, but " + left + " are left");
+            }
+            if (weapon.getDamageValue() != 1) {
+                throw helper.assertionException("A shot should use 1 durability, but used " + weapon.getDamageValue());
+            }
+            if (!player.getCooldowns().isOnCooldown(weapon)) {
+                throw helper.assertionException("The blowgun should be on cooldown after a shot");
+            }
+            damage.add(hitWithArrow(helper, dart));
+            dart.discard();
+            // The dart may have dropped, and tests in the same chunk shoot from the same spot
+            helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(6),
+                    e -> e.getItem().is(GearItemSets.DART.gearItem())).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        SilentGear.LOGGER.info("Flint blowgun damage with flint and diamond darts: {}", damage);
+        // A fully drawn vanilla bow does 6, without critical hits
+        if (damage.get(0) < 2 || damage.get(0) >= 6 || damage.get(1) <= damage.get(0)) {
+            throw helper.assertionException("Flint darts should be weaker than vanilla arrows and diamond darts, but flint and diamond did " + damage);
+        }
+
+        var item = GearItemSets.BLOWGUN.gearItem();
+        int slow = item.getCooldownTicks(createGear(helper, item, MaterialInstance.of(DataResource.material("flint"))));
+        int fast = item.getCooldownTicks(createGear(helper, item, MaterialInstance.of(Const.Materials.GOLD)));
+        if (fast >= slow) {
+            throw helper.assertionException("A gold blowgun should have a shorter cooldown (" + fast + ") than a flint one (" + slow + ")");
+        }
+
+        if (((net.minecraft.world.item.ProjectileWeaponItem) Items.BOW).getAllSupportedProjectiles().test(new ItemStack(GearItemSets.DART.gearItem()))) {
+            throw helper.assertionException("Bows should not shoot darts");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Darts break on impact sometimes, more often when made of weak materials. The rest can be picked up, from blocks
+     * and from mobs they hit.
+     */
+    private static void dartsMayBreakOnImpact(GameTestHelper helper) {
+        ItemStack gold = createGear(helper, GearItemSets.DART.gearItem(), MaterialInstance.of(Const.Materials.GOLD));
+        ItemStack diamond = createGear(helper, GearItemSets.DART.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
+        float goldChance = ProjectileHelper.getDartBreakChance(gold);
+        float diamondChance = ProjectileHelper.getDartBreakChance(diamond);
+        if (!(diamondChance > 0 && diamondChance < 0.2f && goldChance > 0.5f && goldChance < 1)) {
+            throw helper.assertionException("Diamond darts should rarely break and gold darts often, but the chances are " + diamondChance + " and " + goldChance);
+        }
+
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        ItemStack blowgun = createGear(helper, GearItemSets.BLOWGUN.gearItem());
+
+        // Hitting a mob: diamond darts nearly always drop
+        int dropped = 0;
+        for (int i = 0; i < 10; ++i) {
+            var dart = shootBlowgun(helper, player, blowgun.copy(), diamond.copy());
+            if (hitWithArrow(helper, dart) <= 0 || !dart.isRemoved()) {
+                throw helper.assertionException("The dart should hit the target and be removed");
+            }
+            var box = player.getBoundingBox().inflate(6);
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box, e -> e.getItem().is(GearItemSets.DART.gearItem()))) {
+                if (!ItemStack.isSameItemSameComponents(item.getItem(), diamond)) {
+                    throw helper.assertionException("Recovered darts should stack with unused ones: " + item.getItem());
+                }
+                dropped += item.getItem().getCount();
+                item.discard();
+            }
+        }
+        if (dropped == 0 || dropped > 10) {
+            throw helper.assertionException("Most of 10 diamond darts should drop from mobs, but " + dropped + " did");
+        }
+
+        // Hitting a block: some gold darts stick, most break
+        // Close enough that the darts fly into it instead of stopping exactly on its surface
+        BlockPos wall = BlockPos.containing(player.getEyePosition().add(0, 0, 2));
+        var oldState = level.getBlockState(wall);
+        level.setBlockAndUpdate(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        int broken = 0;
+        final int shots = 60;
+        for (int i = 0; i < shots; ++i) {
+            var dart = shootBlowgun(helper, player, blowgun.copy(), gold.copy());
+            // Straight at the block, without the blowgun's inaccuracy
+            dart.setDeltaMovement(0, 0, 2.5);
+            for (int t = 0; t < 3 && !dart.isRemoved(); ++t) dart.tick();
+            if (dart.isRemoved()) {
+                ++broken;
+            } else if (dart.getDeltaMovement().lengthSqr() > 0) {
+                throw helper.assertionException("The dart should have hit the block");
+            }
+            dart.discard();
+        }
+        level.setBlockAndUpdate(wall, oldState);
+        if (broken == 0 || broken == shots) {
+            throw helper.assertionException("Some gold darts should break and some should not, but " + broken + " of " + shots + " broke");
+        }
+        helper.succeed();
+    }
+
+    private static AbstractArrow shootBlowgun(GameTestHelper helper, Player player, ItemStack blowgun, ItemStack darts) {
+        var level = helper.getLevel();
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, blowgun);
+        player.getInventory().add(darts);
+        var box = player.getBoundingBox().inflate(4);
+        Set<AbstractArrow> before = new HashSet<>(level.getEntitiesOfClass(AbstractArrow.class, box));
+        if (!blowgun.use(level, player, InteractionHand.MAIN_HAND).consumesAction()) {
+            throw helper.assertionException("The blowgun did not shoot");
+        }
+        return level.getEntitiesOfClass(net.silentchaos512.gear.entity.projectile.GearDartEntity.class, box).stream()
+                .filter(a -> !before.contains(a))
+                .findFirst()
+                .orElseThrow(() -> helper.assertionException("The blowgun did not spawn a dart"));
+    }
 
     /**
      * Moves a mock player to the middle of the test's own chunk, facing south, so their shots and targets stay inside

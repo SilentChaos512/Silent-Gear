@@ -231,6 +231,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 GearItemSets.BOW.gearItem(),
                 GearItemSets.CROSSBOW.gearItem(),
                 GearItemSets.SLINGSHOT.gearItem(),
+                GearItemSets.BLOWGUN.gearItem(),
                 GearItemSets.TRIDENT.gearItem());
         builder(Tags.Items.MINING_TOOL_TOOLS,
                 GearItemSets.HAMMER.gearItem(),
@@ -313,6 +314,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.BOW.gearItem())
                 .add(GearItemSets.CROSSBOW.gearItem())
                 .add(GearItemSets.SLINGSHOT.gearItem())
+                .add(GearItemSets.BLOWGUN.gearItem())
                 .add(GearItemSets.PICKAXE.gearItem())
                 .add(GearItemSets.SHOVEL.gearItem())
                 .add(GearItemSets.AXE.gearItem())
