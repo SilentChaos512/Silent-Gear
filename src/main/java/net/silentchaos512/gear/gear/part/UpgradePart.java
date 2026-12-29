@@ -74,6 +74,12 @@ public class UpgradePart extends AbstractGearPart {
         return this.gearTypes.test(GearHelper.getType(gear));
     }
 
+    @Override
+    public boolean replacesExistingInPosition(PartData part) {
+        // Gear can have many different misc upgrades
+        return false;
+    }
+
     public static class Serializer extends AbstractGearPart.Serializer<UpgradePart> {
         public Serializer(ResourceLocation serializerId, Function<ResourceLocation, UpgradePart> function) {
             super(serializerId, function);
