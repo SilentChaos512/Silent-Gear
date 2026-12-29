@@ -516,7 +516,9 @@ public final class SgGameTests {
         ItemStack hammer = createGear(SgItems.PROSPECTOR_HAMMER.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
         var hammerItem = (net.silentchaos512.gear.item.gear.GearProspectorHammerItem) hammer.getItem();
-        BlockPos center = helper.absolutePos(new BlockPos(1, 2, 1)).above(16);
+        // Near the top of the world, where there is only air. The test server's world has real terrain, and the tests run
+        // at a random spot, so natural ores could be in the scanned area anywhere lower.
+        BlockPos center = helper.absolutePos(new BlockPos(1, 2, 1)).atY(level.getMaxBuildHeight() - 20);
         List<String> failures = new ArrayList<>();
         for (Direction face : Direction.values()) {
             Direction scan = face.getOpposite();
