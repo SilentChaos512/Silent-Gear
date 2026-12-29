@@ -35,7 +35,11 @@ public final class RepairHandler {
     }
 
     private static void handleUpgradeApplication(AnvilUpdateEvent event, PartInstance part) {
-        ItemStack result = event.getLeft().copy();
+        ItemStack gear = event.getLeft();
+        // No result if the upgrade can't be applied, or the anvil would take it and the levels for nothing
+        if (!part.get().canAddToGear(gear, part) || GearData.hasPart(gear, part.get())) return;
+
+        ItemStack result = gear.copy();
         applyName(event, result);
 
         GearData.addUpgradePart(result, part);

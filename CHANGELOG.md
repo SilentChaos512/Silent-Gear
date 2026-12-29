@@ -3,6 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- The anvil using up a misc upgrade that the gear can't use or already has. It now gives no result
+- Adding a misc upgrade in an anvil deleting any other misc upgrades on the gear
+
 ## [1.21.1-4.2.9] - 2026-12-27
 ### Changed
 - Osmium, refined obsidian, and refined glowstone armor now has the same armor, toughness, knockback resistance, and durability as Mekanism's own armor [#667]

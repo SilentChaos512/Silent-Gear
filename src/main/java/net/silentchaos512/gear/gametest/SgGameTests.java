@@ -73,6 +73,8 @@ import net.silentchaos512.gear.crafting.recipe.QuickRepairRecipe;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -2612,6 +2614,68 @@ public final class SgGameTests {
             throw new GameTestAssertException("A blueprint book was moved into a blueprint book");
         }
         helper.succeed();
+    }
+
+    /**
+     * Like the smithing table, the anvil must not take an upgrade that the gear can't use or already has. It used to
+     * charge levels and take the upgrade for nothing.
+     */
+    @GameTest(template = EMPTY)
+    public static void anvilRefusesUpgradesThatDoNotFit(GameTestHelper helper) {
+        ItemStack sword = createGear(GearItemSets.SWORD.gearItem());
+        ItemStack hammer = createGear(GearItemSets.HAMMER.gearItem());
+        ItemStack upgrade = new ItemStack(CraftingItems.MAGNETIC_UPGRADE);
+        ItemStack widePlate = new ItemStack(CraftingItems.WIDE_PLATE_UPGRADE);
+        List<String> failures = new ArrayList<>();
+
+        ItemStack upgraded = getAnvilResult(helper, sword, upgrade);
+        if (GearData.getPartOfType(upgraded, PartTypes.MISC_UPGRADE.get()) == null) {
+            failures.add("did not put a magnetic upgrade on a sword");
+        }
+        if (GearData.getPartOfType(getAnvilResult(helper, hammer, widePlate), PartTypes.MISC_UPGRADE.get()) == null) {
+            failures.add("did not put a wide plate upgrade on a hammer");
+        }
+        if (!getAnvilResult(helper, upgraded, upgrade).isEmpty()) {
+            failures.add("took a magnetic upgrade for a sword that has one");
+        }
+        if (!getAnvilResult(helper, sword, widePlate).isEmpty()) {
+            failures.add("took a wide plate upgrade for a sword");
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException("The anvil " + String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Gear can have any number of different misc upgrades, so adding another one in an anvil must keep the old ones.
+     */
+    @GameTest(template = EMPTY)
+    public static void anvilKeepsExistingUpgrades(GameTestHelper helper) {
+        ItemStack gear = createGear(GearItemSets.HAMMER.gearItem());
+        int partCount = GearData.getConstruction(gear).parts().size();
+        var upgrades = List.of(CraftingItems.MAGNETIC_UPGRADE, CraftingItems.WIDE_PLATE_UPGRADE);
+        for (var upgrade : upgrades) {
+            gear = getAnvilResult(helper, gear, new ItemStack(upgrade));
+        }
+
+        var parts = GearData.getConstruction(gear).parts();
+        long upgradeCount = parts.stream().filter(part -> part.getType() == PartTypes.MISC_UPGRADE.get()).count();
+        if (upgradeCount != upgrades.size() || parts.size() != partCount + upgrades.size()) {
+            throw new GameTestAssertException(String.format("Hammer should have %d upgrades and %d parts in total, but has %d and %d",
+                    upgrades.size(), partCount + upgrades.size(), upgradeCount, parts.size()));
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack getAnvilResult(GameTestHelper helper, ItemStack left, ItemStack right) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AnvilMenu menu = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
+        menu.getSlot(AnvilMenu.INPUT_SLOT).set(left.copy());
+        menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(right.copy());
+        menu.createResult();
+        return menu.getSlot(AnvilMenu.RESULT_SLOT).getItem();
     }
 
     private static int countBlueprints(ItemStack book) {

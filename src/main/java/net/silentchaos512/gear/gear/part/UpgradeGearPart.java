@@ -63,6 +63,12 @@ public class UpgradeGearPart extends CoreGearPart {
     }
 
     @Override
+    public boolean replacesExistingInPosition(PartInstance part) {
+        // Gear can have many different misc upgrades
+        return false;
+    }
+
+    @Override
     public String toString() {
         return "UpgradeGearPart{" +
                 "id=" + SgRegistries.PART.getKey(this) +
