@@ -1049,6 +1049,60 @@ public final class SgGameTests {
     }
 
     /**
+     * #724: gear that does not store its material items, like converted vanilla gear, looks up a default item each time
+     * its name is needed, which is every tick for a held item. That was slow for large tags like planks, so the item must
+     * only be looked up again after ingredients change.
+     */
+    @GameTest(template = EMPTY)
+    public static void defaultMaterialItemsAreCached(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        int[] lookups = {0};
+        Item[] item = {Items.OAK_PLANKS};
+        IMaterial material = (IMaterial) java.lang.reflect.Proxy.newProxyInstance(IMaterial.class.getClassLoader(), new Class<?>[]{IMaterial.class}, (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "getIngredient" -> {
+                        ++lookups[0];
+                        yield net.minecraft.world.item.crafting.Ingredient.of(item[0]);
+                    }
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+
+        // Changing a returned stack must not affect later ones
+        MaterialManager.getDefaultItem(material).setCount(5);
+        ItemStack second = MaterialManager.getDefaultItem(material);
+        if (!second.is(Items.OAK_PLANKS) || second.getCount() != 1) {
+            failures.add("second lookup returned " + second);
+        }
+        if (lookups[0] != 1) {
+            failures.add("the ingredient was used " + lookups[0] + " times for 2 lookups");
+        }
+        item[0] = Items.BIRCH_PLANKS;
+        MaterialManager.onIngredientsChanged();
+        ItemStack changed = MaterialManager.getDefaultItem(material);
+        if (!changed.is(Items.BIRCH_PLANKS)) {
+            failures.add("lookup after the ingredient changed returned " + changed);
+        }
+
+        // Real converted gear still finds an item for each material
+        Recipe<?> recipe = helper.getLevel().getRecipeManager().byKey(SilentGear.getId("gear/convert/iron_pickaxe")).orElseThrow();
+        ItemStack gear = ((CraftingRecipe) recipe).assemble(craftingGrid(new ItemStack(Items.IRON_PICKAXE)), helper.getLevel().registryAccess());
+        for (PartData part : GearData.getConstructionParts(gear)) {
+            for (IMaterialInstance mat : part.getMaterials()) {
+                if (!mat.get().getIngredient().test(mat.getItem())) {
+                    failures.add(mat.getId() + " in a converted pickaxe has the item " + mat.getItem());
+                }
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GameTestAssertException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
      * #615: netherwood saplings must grow into trees on their soil.
      */
     @GameTest(template = EMPTY)

@@ -271,11 +271,7 @@ public final class MaterialInstance implements IMaterialInstance {
     }
 
     private static ItemStack getDefaultItem(IMaterial material) {
-        ItemStack[] array = material.getIngredient().getItems();
-        if (array.length > 0) {
-            return array[0].copy();
-        }
-        return ItemStack.EMPTY;
+        return MaterialManager.getDefaultItem(material);
     }
 
     @Override

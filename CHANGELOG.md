@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The anvil using up a misc upgrade that the gear can't use or already has. It now gives no result
 - Adding a misc upgrade in an anvil deleting any other misc upgrades on the gear
+- Holding gear converted from vanilla items lowering the frame rate, mostly in large modpacks. Finding its name searched every item that matches its materials, such as all planks, each time [#724]
 
 ## [1.20.1-3.6.10] - 2026-12-27
 ### Changed

@@ -31,6 +31,7 @@ import javax.annotation.Nullable;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -48,6 +49,8 @@ public class MaterialManager implements ResourceManagerReloadListener {
     // Rebuilt when needed after the materials or their ingredients change. Null means it must be rebuilt.
     private static volatile List<IMaterial> valuesSnapshot = null;
     private static volatile IngredientLookup<IMaterial> lookup = null;
+    // Finding these is slow for ingredients that match many items. Replaced after the materials or their ingredients change.
+    private static volatile Map<IMaterial, ItemStack> defaultItems = new ConcurrentHashMap<>();
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
@@ -167,13 +170,14 @@ public class MaterialManager implements ResourceManagerReloadListener {
     }
 
     /**
-     * Clears the cached material list and item lookup. Call this after materials or their ingredients change,
+     * Clears the cached material list, item lookup, and default items. Call this after materials or their ingredients change,
      * including when tags are reloaded.
      */
     public static void onIngredientsChanged() {
         synchronized (MATERIALS) {
             valuesSnapshot = null;
             lookup = null;
+            defaultItems = new ConcurrentHashMap<>();
         }
     }
 
@@ -196,6 +200,22 @@ public class MaterialManager implements ResourceManagerReloadListener {
         synchronized (MATERIALS) {
             return MATERIALS.get(id);
         }
+    }
+
+    /**
+     * Gets the first item that matches the material's ingredient. Used for gear that does not store which item a
+     * material came from, such as tools converted from vanilla ones.
+     *
+     * @param material The material
+     * @return A new copy of the item, or an empty stack if nothing matches
+     */
+    public static ItemStack getDefaultItem(IMaterial material) {
+        return defaultItems.computeIfAbsent(material, MaterialManager::findDefaultItem).copy();
+    }
+
+    private static ItemStack findDefaultItem(IMaterial material) {
+        ItemStack[] items = material.getIngredient().getItems();
+        return items.length > 0 ? items[0] : ItemStack.EMPTY;
     }
 
     @Nullable
