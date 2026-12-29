@@ -14,10 +14,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.silentchaos512.gear.Config;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.part.PartList;
 import net.silentchaos512.gear.gear.part.PartInstance;
+import net.silentchaos512.gear.util.GearData;
 import net.silentchaos512.lib.crafting.recipe.ExtendedShapelessRecipe;
 import net.silentchaos512.lib.util.NameUtils;
 
@@ -76,8 +78,10 @@ public final class ConversionRecipe extends ExtendedShapelessRecipe {
         ItemStack result = item.construct(getParts());
         ItemStack original = findOriginalItem(inv);
         if (!original.isEmpty()) {
-            // Copy data components
-            result.applyComponents(original.getComponents());
+            // Copy only what was changed on the original (enchantments, damage, name...). Its default components, like the
+            // item model and attributes, would replace the ones that were just set on the gear.
+            result.applyComponents(original.getComponentsPatch());
+            GearData.recalculateGearData(result, CommonHooks.getCraftingPlayer());
         }
         return result;
     }

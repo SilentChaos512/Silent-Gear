@@ -173,6 +173,7 @@ public final class SgGameTests {
     private static final String INGREDIENT_ITEMS_HAVE_KEYS = "ingredient_items_have_keys";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
     private static final String CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS = "converted_vanilla_gear_has_full_material_counts";
+    private static final String CONVERTED_VANILLA_GEAR_COMPONENTS = "converted_vanilla_gear_matches_constructed_gear";
     private static final String ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY = "alloys_repair_only_the_same_alloy";
     private static final String UNKNOWN_MAIN_PART_KEEPS_PROPERTIES = "gear_with_unknown_main_part_keeps_its_properties";
     private static final String MATERIAL_TAG_INGREDIENTS_RESOLVE = "material_tag_ingredients_resolve";
@@ -237,6 +238,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(INGREDIENT_ITEMS_HAVE_KEYS, () -> SgGameTests::ingredientItemsHaveKeys);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
         TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS, () -> SgGameTests::convertedVanillaGearHasFullMaterialCounts);
+        TEST_FUNCTIONS.register(CONVERTED_VANILLA_GEAR_COMPONENTS, () -> SgGameTests::convertedVanillaGearMatchesConstructedGear);
         TEST_FUNCTIONS.register(ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY, () -> SgGameTests::alloysRepairOnlyTheSameAlloy);
         TEST_FUNCTIONS.register(UNKNOWN_MAIN_PART_KEEPS_PROPERTIES, () -> SgGameTests::gearWithUnknownMainPartKeepsItsProperties);
         TEST_FUNCTIONS.register(MATERIAL_TAG_INGREDIENTS_RESOLVE, () -> SgGameTests::materialTagIngredientsResolve);
@@ -315,6 +317,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, INGREDIENT_ITEMS_HAVE_KEYS);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
         registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_MATERIAL_COUNTS);
+        registerFunctionTest(event, environment, CONVERTED_VANILLA_GEAR_COMPONENTS);
         registerFunctionTest(event, environment, ALLOYS_REPAIR_ONLY_THE_SAME_ALLOY);
         registerFunctionTest(event, environment, UNKNOWN_MAIN_PART_KEEPS_PROPERTIES);
         registerFunctionTest(event, environment, MATERIAL_TAG_INGREDIENTS_RESOLVE);
@@ -944,13 +947,43 @@ public final class SgGameTests {
         helper.succeed();
     }
 
-    private static void assertConvertedMaterialCounts(GameTestHelper helper, Item vanillaItem, int mainCount, int rodCount) {
-        String name = BuiltInRegistries.ITEM.getKey(vanillaItem).getPath();
+    /**
+     * Converted gear must not take over the vanilla item's own components, like its model and attributes, but must keep
+     * its enchantments, damage, and name.
+     */
+    private static void convertedVanillaGearMatchesConstructedGear(GameTestHelper helper) {
+        var unbreaking = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING);
+        for (Item vanillaItem : List.of(Items.IRON_PICKAXE, Items.IRON_SWORD, Items.DIAMOND_CHESTPLATE)) {
+            ItemStack converted = convertVanillaGear(helper, new ItemStack(vanillaItem));
+            ItemStack expected = ((GearItem) converted.getItem()).construct(GearData.getConstruction(converted).parts());
+            if (!ItemStack.isSameItemSameComponents(converted, expected)) {
+                throw helper.assertionException("Converted %s should have the components %s, has %s", vanillaItem, expected.getComponentsPatch(), converted.getComponentsPatch());
+            }
+
+            ItemStack original = new ItemStack(vanillaItem);
+            original.enchant(unbreaking, 2);
+            original.setDamageValue(10);
+            original.set(DataComponents.CUSTOM_NAME, Component.literal("Test"));
+            ItemStack changed = convertVanillaGear(helper, original);
+            if (changed.getEnchantments().getLevel(unbreaking) != 2 || changed.getDamageValue() != 10
+                    || !"Test".equals(changed.getHoverName().getString())) {
+                throw helper.assertionException("Converted %s should keep its enchantments, damage, and name, has %s", vanillaItem, changed.getComponentsPatch());
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack convertVanillaGear(GameTestHelper helper, ItemStack original) {
+        String name = BuiltInRegistries.ITEM.getKey(original.getItem()).getPath();
         ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, SilentGear.getId("gear/convert/" + name));
         var holder = helper.getLevel().getServer().getRecipeManager().byKey(key)
                 .orElseThrow(() -> helper.assertionException("No conversion recipe for %s", name));
-        CraftingInput input = CraftingInput.of(1, 1, List.of(new ItemStack(vanillaItem)));
-        ItemStack gear = ((CraftingRecipe) holder.value()).assemble(input);
+        return ((CraftingRecipe) holder.value()).assemble(CraftingInput.of(1, 1, List.of(original)));
+    }
+
+    private static void assertConvertedMaterialCounts(GameTestHelper helper, Item vanillaItem, int mainCount, int rodCount) {
+        String name = BuiltInRegistries.ITEM.getKey(vanillaItem).getPath();
+        ItemStack gear = convertVanillaGear(helper, new ItemStack(vanillaItem));
         var parts = GearData.getConstruction(gear).parts();
         assertMaterialCount(helper, parts.getMains(), mainCount, name + " main");
         if (rodCount > 0) {
