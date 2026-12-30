@@ -138,6 +138,9 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, -0.45f, NumberProperty.Operation.MULTIPLY_BASE)
                     .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.4f, NumberProperty.Operation.ADD)
             )
+            .put(GearTypes.BULLET.get(), b -> b
+                    .numberProperty(GearProperties.ENCHANTMENT_VALUE, 0, NumberProperty.Operation.MULTIPLY_TOTAL)
+            )
             .put(GearTypes.DART.get(), b -> b
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, 0, NumberProperty.Operation.MULTIPLY_TOTAL)
             )

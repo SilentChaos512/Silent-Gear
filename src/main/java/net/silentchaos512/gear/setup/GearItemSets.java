@@ -44,6 +44,7 @@ public class GearItemSets {
 
     public static final GearItemSet<GearArrowItem> ARROW = set(GearTypes.ARROW, "arrow_heads", GearArrowItem::new, p -> p.stacksTo(64).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
     public static final GearItemSet<GearDartItem> DART = set(GearTypes.DART, "dart_points", GearDartItem::new, p -> p.stacksTo(64).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
+    public static final GearItemSet<GearBulletItem> BULLET = set(GearTypes.BULLET, "bullet_slug", GearBulletItem::new, p -> p.stacksTo(64).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
 
     public static final GearItemSet<GearPickaxeItem> PICKAXE = set(GearTypes.PICKAXE, "pickaxe_head", GearPickaxeItem::new);
     public static final GearItemSet<GearShovelItem> SHOVEL = set(GearTypes.SHOVEL, "shovel_head", GearShovelItem::new);

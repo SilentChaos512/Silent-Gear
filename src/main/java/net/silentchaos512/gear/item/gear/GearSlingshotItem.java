@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.item.gear;
 
+import net.minecraft.world.item.ArrowItem;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ISlingshotAmmo;
-import net.silentchaos512.gear.item.SlingshotAmmoItem;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
@@ -39,7 +39,7 @@ public class GearSlingshotItem extends GearBowItem {
     }
 
     /**
-     * @return True for pebbles, and nuggets of any metal that is a material
+     * @return True for bullets, pebbles, and nuggets of any metal that is a material
      */
     public static boolean isAmmo(ItemStack stack) {
         return stack.getItem() instanceof ISlingshotAmmo || SgRegistries.MATERIAL.fromNugget(stack) != null;
@@ -50,13 +50,17 @@ public class GearSlingshotItem extends GearBowItem {
      */
     @Override
     public double getArrowDamage(ItemStack ammo) {
+        if (ammo.getItem() instanceof GearBulletItem) {
+            return ProjectileHelper.getBulletBaseDamage(ammo);
+        }
         Material material = SgRegistries.MATERIAL.fromNugget(ammo);
         return material != null ? ProjectileHelper.getNuggetBaseDamage(material) : super.getArrowDamage(ammo);
     }
 
     @Override
     protected Projectile createProjectile(Level pLevel, LivingEntity pShooter, ItemStack pWeapon, ItemStack pAmmo, boolean pIsCrit) {
-        SlingshotAmmoItem item = pAmmo.getItem() instanceof SlingshotAmmoItem slingshotAmmoItem ? slingshotAmmoItem : SgItems.PEBBLE.get();
+        // Nuggets and ammo from other mods use the same projectile as pebbles
+        ArrowItem item = pAmmo.getItem() instanceof ArrowItem arrowItem ? arrowItem : SgItems.PEBBLE.get();
         AbstractArrow projectile = item.createArrow(pLevel, pAmmo, pShooter, pWeapon);
         if (pIsCrit) {
             projectile.setCritArrow(true);

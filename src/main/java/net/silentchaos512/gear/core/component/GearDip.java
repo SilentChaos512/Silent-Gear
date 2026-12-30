@@ -50,11 +50,13 @@ public record GearDip(PotionContents potion, int hits) {
     );
 
     /**
-     * @return True for gear that hits things: tools, weapons, and projectiles. Not armor, curios, or shields.
+     * @return True for gear that hits things: tools, weapons, and projectiles. Not armor, curios, or shields. Slingshot
+     * bullets can't be dipped either: dipped ammo is for bows and blowguns, but the slingshot itself can be dipped.
      */
     public static boolean canDip(ItemStack stack) {
         if (!(stack.getItem() instanceof GearItem item)) return false;
         GearType type = item.getGearType();
+        if (type == GearTypes.BULLET.get()) return false;
         return isProjectile(stack) || type.matches(GearTypes.TOOL.get()) && !type.matches(GearTypes.SHIELD.get());
     }
 

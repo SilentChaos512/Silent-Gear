@@ -131,7 +131,8 @@ public class ModItemModelProvider extends ItemModelGenerators {
         // Bow, crossbow, and slingshot are manually created right now
         gearBlowgunItem(GearItemSets.BLOWGUN);
         gearArrowItem(GearItemSets.ARROW);
-        gearDartItem(GearItemSets.DART);
+        gearSingleMaterialAmmoItem(GearItemSets.DART);
+        gearSingleMaterialAmmoItem(GearItemSets.BULLET);
         gearArmorItem(GearItemSets.HELMET);
         gearArmorItem(GearItemSets.CHESTPLATE);
         gearArmorItem(GearItemSets.LEGGINGS);
@@ -174,6 +175,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.ELYTRA);
         mainPartItem(GearItemSets.ARROW);
         mainPartItem(GearItemSets.DART);
+        mainPartItem(GearItemSets.BULLET);
         mainPartItem(GearItemSets.RING);
         mainPartItem(GearItemSets.BRACELET);
         mainPartItem(GearItemSets.NECKLACE);
@@ -366,7 +368,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
                 .generateModel(this.itemModelOutput, this.modelOutput);
     }
 
-    private void gearDartItem(GearItemSet<? extends GearItem> itemSet) {
+    private void gearSingleMaterialAmmoItem(GearItemSet<? extends GearItem> itemSet) {
         GearItemModelBuilder.handheldItem(itemSet)
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")

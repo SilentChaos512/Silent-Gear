@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.util;
 
+import net.silentchaos512.gear.item.gear.GearBulletItem;
 import net.silentchaos512.gear.item.gear.GearSlingshotItem;
 import net.silentchaos512.gear.api.item.ISlingshotAmmo;
 import net.minecraft.world.entity.player.Player;
@@ -57,6 +58,14 @@ public final class ProjectileHelper {
      */
     public static double getArrowBaseDamage(ItemStack arrow) {
         return getArrowBaseDamage(GearData.getProperties(arrow).getNumber(GearProperties.RANGED_DAMAGE));
+    }
+
+    /**
+     * @param bullet A Silent Gear slingshot bullet item
+     * @return The base damage of the bullet, before the slingshot is considered. The same as a nugget's
+     */
+    public static double getBulletBaseDamage(ItemStack bullet) {
+        return Math.max(VANILLA_ARROW_DAMAGE, getArrowBaseDamage(bullet));
     }
 
     private static double getArrowBaseDamage(float rangedDamage) {
@@ -132,8 +141,8 @@ public final class ProjectileHelper {
     }
 
     /**
-     * Slingshots use up pebbles (or other real slingshot ammo) before nuggets, so that players don't shoot valuable
-     * nuggets they are only carrying. Ammo in either hand still comes first.
+     * Slingshots use up bullets first, then pebbles, then nuggets, so that players don't shoot valuable nuggets they
+     * are only carrying. Ammo in either hand still comes before all others.
      */
     @SubscribeEvent
     public static void onGetProjectile(LivingGetProjectileEvent event) {
@@ -141,7 +150,6 @@ public final class ProjectileHelper {
         if (!(event.getProjectileWeaponItemStack().getItem() instanceof GearSlingshotItem)
                 || !(event.getEntity() instanceof Player player)
                 || ammo.isEmpty()
-                || ammo.getItem() instanceof ISlingshotAmmo
                 || ammo == player.getOffhandItem()
                 || ammo == player.getMainHandItem()) {
             return;
@@ -149,11 +157,18 @@ public final class ProjectileHelper {
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); ++i) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.getItem() instanceof ISlingshotAmmo) {
-                event.setProjectileItemStack(stack);
-                return;
+            if (getSlingshotAmmoPriority(stack) > getSlingshotAmmoPriority(ammo)) {
+                ammo = stack;
             }
         }
+        event.setProjectileItemStack(ammo);
+    }
+
+    private static int getSlingshotAmmoPriority(ItemStack stack) {
+        if (stack.getItem() instanceof GearBulletItem) return 2;
+        if (stack.getItem() instanceof ISlingshotAmmo) return 1;
+        // Nuggets, or not ammo at all
+        return 0;
     }
 
     /**

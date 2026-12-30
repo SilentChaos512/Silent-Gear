@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "silentgear:blueprints/bullet",
+  "key": {
+    "#": "#silentgear:template_boards",
+    "@": "silentgear:pebble"
+  },
+  "pattern": [
+    "#@"
+  ],
+  "result": {
+    "id": "silentgear:bullet_template"
+  }
+}

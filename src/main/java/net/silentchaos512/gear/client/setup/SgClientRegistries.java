@@ -73,6 +73,7 @@ public final class SgClientRegistries {
         BLOCK_ENTITY_RENDERERS.registerRenderer(SgBlockEntities.STONE_ANVIL, StoneAnvilRenderer::new);
 
         ENTITY_RENDERERS.registerRenderer(SgEntities.ARROW, GearArrowRenderer::arrow);
+        ENTITY_RENDERERS.registerRenderer(SgEntities.BULLET, ThrownItemRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.DART, GearArrowRenderer::dart);
         ENTITY_RENDERERS.registerRenderer(SgEntities.FISHING_HOOK, FishingHookRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.SLINGSHOT_PROJECTILE, ThrownItemRenderer::new);

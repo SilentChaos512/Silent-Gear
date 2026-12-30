@@ -271,6 +271,10 @@ public class GearTypes {
             () -> GearType.Builder.of(PROJECTILE)
                     .build()
     );
+    public static final DeferredHolder<GearType, GearType> BULLET = REGISTRAR.register("bullet",
+            () -> GearType.Builder.of(PROJECTILE)
+                    .build()
+    );
     public static final DeferredHolder<GearType, GearType> DART = REGISTRAR.register("dart",
             () -> GearType.Builder.of(PROJECTILE)
                     .build()

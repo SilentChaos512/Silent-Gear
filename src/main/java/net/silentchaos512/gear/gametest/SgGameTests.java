@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.gametest;
 
+import net.silentchaos512.gear.entity.projectile.GearBulletEntity;
 import java.util.LinkedHashMap;
 import net.minecraft.world.level.ItemLike;
 import net.silentchaos512.gear.entity.projectile.SlingshotProjectile;
@@ -217,6 +218,8 @@ public final class SgGameTests {
     private static final String DISPENSERS_SHOOT_ARROWS_AND_DARTS = "dispensers_shoot_arrows_and_darts";
     private static final String SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW = "slingshot_damage_without_full_draw";
     private static final String SLINGSHOTS_SHOOT_NUGGETS = "slingshots_shoot_nuggets";
+    private static final String SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE = "slingshot_bullet_crafting_and_damage";
+    private static final String SLINGSHOT_BULLETS_BOUNCE = "slingshot_bullets_bounce";
     private static final String LIGHT_RANGED_WEAPON_ENCHANTMENTS = "light_ranged_weapon_enchantments";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
@@ -292,6 +295,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(DISPENSERS_SHOOT_ARROWS_AND_DARTS, () -> SgGameTests::dispensersShootArrowsAndDarts);
         TEST_FUNCTIONS.register(SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW, () -> SgGameTests::slingshotDamageWithoutFullDraw);
         TEST_FUNCTIONS.register(SLINGSHOTS_SHOOT_NUGGETS, () -> SgGameTests::slingshotsShootNuggets);
+        TEST_FUNCTIONS.register(SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE, () -> SgGameTests::slingshotBulletCraftingAndDamage);
+        TEST_FUNCTIONS.register(SLINGSHOT_BULLETS_BOUNCE, () -> SgGameTests::slingshotBulletsBounce);
         TEST_FUNCTIONS.register(LIGHT_RANGED_WEAPON_ENCHANTMENTS, () -> SgGameTests::lightRangedWeaponEnchantments);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
@@ -381,6 +386,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, DISPENSERS_SHOOT_ARROWS_AND_DARTS);
         registerFunctionTest(event, environment, SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW);
         registerFunctionTest(event, environment, SLINGSHOTS_SHOOT_NUGGETS);
+        registerFunctionTest(event, environment, SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE);
+        registerFunctionTest(event, environment, SLINGSHOT_BULLETS_BOUNCE);
         registerFunctionTest(event, environment, LIGHT_RANGED_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
@@ -3210,6 +3217,128 @@ public final class SgGameTests {
 
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Bullets are made of one material, do the same damage as its nuggets, and are used before other slingshot ammo.
+     * They use their material's projectile speed, but can't be dipped, and don't work in bows.
+     */
+    private static void slingshotBulletCraftingAndDamage(GameTestHelper helper) {
+        var bulletItem = GearItemSets.BULLET.gearItem();
+        ItemStack crafted = craftGear(helper, bulletItem, 1,
+                List.of(new ItemStack(GearItemSets.BULLET.blueprint()), new ItemStack(Items.IRON_INGOT)), List.of());
+        List<String> failures = new ArrayList<>();
+        if (crafted.getCount() < 2) {
+            failures.add("An iron ingot should make several bullets, but made " + crafted.getCount());
+        }
+        if (GearDip.canDip(crafted)) {
+            failures.add("Bullets should not be dippable");
+        }
+        if (GearItemSets.BOW.gearItem().getAllSupportedProjectiles().test(crafted) || GearItemSets.BLOWGUN.gearItem().getAllSupportedProjectiles().test(crafted)) {
+            failures.add("Only slingshots should shoot bullets");
+        }
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        ItemStack slingshot = createGear(helper, GearItemSets.SLINGSHOT.gearItem());
+        double bonus = ProjectileHelper.getWeaponDamageBonus(slingshot);
+        Map<DataResource<Material>, Double> damage = Map.of(Const.Materials.GOLD, 2.0, Const.Materials.IRON, 2.375, Const.Materials.TYRIAN_STEEL, 4.25);
+        damage.forEach((material, expected) -> {
+            ItemStack ammo = createGear(helper, bulletItem, MaterialInstance.of(material)).copyWithCount(5);
+            // Shooting empties the stack
+            float speed = ProjectileHelper.getSpeedMultiplier(ammo) * ProjectileHelper.getSpeedMultiplier(slingshot);
+            var projectile = shoot(helper, player, slingshot.copy(), ammo, 100);
+            if (!(projectile instanceof GearBulletEntity bullet)) {
+                failures.add(material.getId() + " bullet was not shot, got " + projectile);
+                return;
+            }
+            double actual = getBaseDamage(helper, bullet) - bonus;
+            if (Math.abs(actual - expected) > 0.01) {
+                failures.add(String.format("%s bullet has %.3f base damage, expected %.3f", material.getId(), actual, expected));
+            }
+            if (Math.abs(ProjectileHelper.getSpeedMultiplierOf(bullet) - speed) > 0.01) {
+                failures.add(material.getId() + " bullet does not use its projectile speed");
+            }
+            if (!bullet.getItem().is(bulletItem) || player.getInventory().countItem(bulletItem) != 4) {
+                failures.add(material.getId() + " bullet is not drawn as itself, or did not use one item");
+            }
+            bullet.discard();
+        });
+
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, slingshot);
+        for (ItemStack ammo : List.of(new ItemStack(Items.IRON_NUGGET), new ItemStack(SgItems.PEBBLE.get()), crafted.copyWithCount(1))) {
+            player.getInventory().add(ammo.copy());
+            if (!player.getProjectile(slingshot).is(ammo.getItem())) {
+                failures.add(ammo + " should be used before the ammo before it, but got " + player.getProjectile(slingshot));
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Bullets bounce off blocks twice, slower each time, and disappear on the third hit. They can hit a mob after
+     * bouncing, but not the shooter. A dispenser shoots them too.
+     */
+    private static void slingshotBulletsBounce(GameTestHelper helper) {
+        for (int x = 0; x < 3; ++x) {
+            for (int y = 1; y < 4; ++y) {
+                helper.setBlock(new BlockPos(x, y, 1), x == 1 ? Blocks.AIR : Blocks.STONE);
+            }
+        }
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack ammo = createGear(helper, GearItemSets.BULLET.gearItem()).copyWithCount(1);
+        Vec3 middle = helper.absoluteVec(new Vec3(1.5, 2.5, 1.5));
+        Vec3 east = helper.absoluteVec(new Vec3(2.5, 2.5, 1.5)).subtract(middle);
+        player.snapTo(middle.subtract(0, 1, 0));
+
+        var bullet = (GearBulletEntity) GearItemSets.BULLET.gearItem().createArrow(level, ammo, player, null);
+        bullet.setPos(middle);
+        bullet.setNoGravity(true);
+        bullet.setDeltaMovement(east);
+        List<Double> speeds = new ArrayList<>();
+        double last = 1;
+        for (int i = 0; i < 40 && !bullet.isRemoved(); ++i) {
+            bullet.tick();
+            double speed = bullet.getDeltaMovement().dot(east);
+            if (speed * last < 0) {
+                speeds.add(speed);
+            }
+            if (speed != 0) last = speed;
+        }
+        if (speeds.size() != GearBulletEntity.MAX_BOUNCES || !bullet.isRemoved()) {
+            throw helper.assertionException("A bullet should bounce twice, then disappear, but bounced at speeds " + speeds + ", removed: " + bullet.isRemoved());
+        }
+        if (Math.abs(speeds.getFirst() + GearBulletEntity.BOUNCE_SPEED) > 0.05 || Math.abs(speeds.getLast()) >= Math.abs(speeds.getFirst())) {
+            throw helper.assertionException("A bullet should lose speed with each bounce, but bounced at speeds " + speeds);
+        }
+        if (player.getHealth() < player.getMaxHealth()) {
+            throw helper.assertionException("A bullet should not hit the shooter after bouncing");
+        }
+
+        var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(1.5, 2, 1.5));
+        cow.setNoGravity(true);
+        var second = (GearBulletEntity) GearItemSets.BULLET.gearItem().createArrow(level, ammo, player, null);
+        // Starts between the cow and the wall, moving away from the cow
+        second.setPos(middle.add(east.scale(0.47)));
+        second.setNoGravity(true);
+        second.setDeltaMovement(east);
+        for (int i = 0; i < 5 && !second.isRemoved(); ++i) {
+            second.tick();
+        }
+        if (cow.getHealth() >= cow.getMaxHealth()) {
+            throw helper.assertionException("A bullet should hit a mob after bouncing");
+        }
+        if (!(GearItemSets.BULLET.gearItem().asProjectile(level, middle, ammo, Direction.EAST) instanceof GearBulletEntity)
+                || !ammo.has(net.minecraft.core.component.DataComponents.DISPENSE_BEHAVIOR)) {
+            throw helper.assertionException("Dispensers should shoot bullets");
         }
         helper.succeed();
     }

@@ -174,6 +174,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         toolBlueprint("shield", GearItemSets.SHIELD, tag(Tags.Items.INGOTS_IRON), "#@#", "///", " # ");
         toolBlueprint("arrow", GearItemSets.ARROW, tag(Tags.Items.FEATHERS), "#", "/", "@");
         toolBlueprint("dart", GearItemSets.DART, tag(Tags.Items.FEATHERS), "#@", "/ ");
+        toolBlueprint("bullet", GearItemSets.BULLET, Ingredient.of(SgItems.PEBBLE.get()), "#@");
         armorBlueprint("helmet", GearItemSets.HELMET, "###", "# #");
         armorBlueprint("chestplate", GearItemSets.CHESTPLATE, "# #", "###", "###");
         armorBlueprint("leggings", GearItemSets.LEGGINGS, "###", "# #", "# #");
@@ -1352,8 +1353,8 @@ public class ModRecipesProvider extends LibRecipeProvider {
 
     private void registerSmithing() {
         SgItems.getItems(item -> item instanceof GearItem).forEach(item -> {
-            // Darts are a single material and take no other parts
-            if (item == GearItemSets.DART.gearItem()) return;
+            // Darts and bullets are a single material and take no other parts
+            if (item == GearItemSets.DART.gearItem() || item == GearItemSets.BULLET.gearItem()) return;
             if (((GearItem) item).getGearType() != GearTypes.ELYTRA.get()) {
                 GearSmithingRecipeBuilder.coating(item).save(this.output);
             }
@@ -1587,6 +1588,11 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .requires(BlueprintIngredient.of(GearItemSets.DART))
                 .requires(PartMaterialIngredient.of(PartTypes.MAIN.get(), GearTypes.DART.get()))
                 .save(this.output, modId("gear/dart"));
+        // Same for slingshot bullets
+        shapelessGear(RecipeCategory.COMBAT, GearItemSets.BULLET.gearItem())
+                .requires(BlueprintIngredient.of(GearItemSets.BULLET))
+                .requires(PartMaterialIngredient.of(PartTypes.MAIN.get(), GearTypes.BULLET.get()))
+                .save(this.output, modId("gear/bullet"));
     }
 
     private void armorRecipes(int mainCount, GearItemSet<? extends GearArmorItem> itemSet) {
@@ -1728,7 +1734,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void gearSalvage(GearItem item) {
-        if (item == GearItemSets.ARROW.gearItem() || item == GearItemSets.DART.gearItem()) return;
+        if (item == GearItemSets.ARROW.gearItem() || item == GearItemSets.DART.gearItem() || item == GearItemSets.BULLET.gearItem()) return;
 
         SalvagingRecipeBuilder.gearBuilder(item)
                 .save(this.output, modId("salvaging/gear/" + NameUtils.fromItem(item).getPath()));

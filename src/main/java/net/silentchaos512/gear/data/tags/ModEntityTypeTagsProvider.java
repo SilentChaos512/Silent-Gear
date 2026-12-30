@@ -21,6 +21,7 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         // Enchantments like Power only affect entities in this tag (#1011)
         tag(EntityTypeTags.ARROWS)
                 .add(SgEntities.ARROW.get().builtInRegistryHolder().key())
+                .add(SgEntities.BULLET.get().builtInRegistryHolder().key())
                 .add(SgEntities.DART.get().builtInRegistryHolder().key())
                 .add(SgEntities.SLINGSHOT_PROJECTILE.get().builtInRegistryHolder().key());
         tag(SgTags.EntityTypes.TRIDENTS)

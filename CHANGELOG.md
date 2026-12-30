@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Power, Punch, and Flame can now be put on slingshots, and on blowguns too. They get less from Power and Flame than bows do: 40% less for blowguns and 30% less for slingshots
 - An advancement for crafting a blowgun
 - Slingshots can shoot nuggets of any metal that is a material, including those from other mods. Nuggets of better materials do more damage. Pebbles are used first, unless the nuggets are in the off hand
+- Slingshot bullets, made from the blueprint and one main material. They do the same damage as nuggets, but have their material's traits, projectile speed, and accuracy. They bounce off blocks up to twice, losing 30% of their speed and damage each time. Slingshots use them before other ammo. They can't be dipped or picked up again
 
 ### Changed
 - Slingshots now keep 50% of their main material's ranged damage instead of 25%, so better materials make more of a difference

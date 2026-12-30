@@ -43,6 +43,7 @@ Includes all gear types added by Silent Gear, all of which are under the `silent
         - shield
     - projectile
         - arrow
+        - bullet
         - dart
     - armor
         - boots

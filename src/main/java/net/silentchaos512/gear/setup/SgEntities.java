@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.setup;
 
+import net.silentchaos512.gear.entity.projectile.GearBulletEntity;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +32,10 @@ public final class SgEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<GearArrowEntity>> ARROW = register("arrow",
             GearArrowEntity::new,
+            MobCategory.MISC
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<GearBulletEntity>> BULLET = register("bullet",
+            GearBulletEntity::new,
             MobCategory.MISC
     );
     public static final DeferredHolder<EntityType<?>, EntityType<GearDartEntity>> DART = register("dart",
