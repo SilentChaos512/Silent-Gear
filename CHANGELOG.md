@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dipping gear in potions. Craft a tool or weapon with a potion, and its next 3 hits that deal damage apply the effects for 1/8 of the potion's duration, like tipped arrows. Instant effects like Harming always add their full damage to the hit. The number of hits can be changed in the config (`dipping_hits`). One potion also dips up to 8 arrows or darts, which get one hit each. Bows and other ranged weapons use their own dip for ammo that isn't dipped. Armor, shields, and curios can't be dipped
 - Power, Punch, and Flame can now be put on slingshots, and on blowguns too. They get less from Power and Flame than bows do: 40% less for blowguns and 30% less for slingshots
 - An advancement for crafting a blowgun
-- Slingshots can shoot nuggets of any metal that is a material, including those from other mods. Nuggets of better materials do more damage
+- Slingshots can shoot nuggets of any metal that is a material, including those from other mods. Nuggets of better materials do more damage. Pebbles are used first, unless the nuggets are in the off hand
 
 ### Changed
 - Slingshots now keep 50% of their main material's ranged damage instead of 25%, so better materials make more of a difference

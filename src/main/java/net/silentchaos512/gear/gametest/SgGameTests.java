@@ -3187,6 +3187,20 @@ public final class SgGameTests {
             projectile.discard();
         });
 
+        // Pebbles are used before nuggets, wherever they are, unless the nuggets are in the off hand
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, slingshot);
+        player.getInventory().add(new ItemStack(Items.IRON_NUGGET));
+        player.getInventory().add(new ItemStack(Items.STICK));
+        player.getInventory().add(new ItemStack(SgItems.PEBBLE.get()));
+        if (!player.getProjectile(slingshot).is(SgItems.PEBBLE.get())) {
+            failures.add("Pebbles should be used before nuggets, but got " + player.getProjectile(slingshot));
+        }
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.GOLD_NUGGET));
+        if (!player.getProjectile(slingshot).is(Items.GOLD_NUGGET)) {
+            failures.add("Nuggets in the off hand should be used first, but got " + player.getProjectile(slingshot));
+        }
+
         // Diamond shards are tagged as nuggets, but there are no diamond ingots
         for (ItemLike item : List.of(CraftingItems.DIAMOND_SHARD, Items.IRON_INGOT, Items.ARROW)) {
             if (GearSlingshotItem.isAmmo(new ItemStack(item))) {

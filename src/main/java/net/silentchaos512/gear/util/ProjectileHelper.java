@@ -1,5 +1,9 @@
 package net.silentchaos512.gear.util;
 
+import net.silentchaos512.gear.item.gear.GearSlingshotItem;
+import net.silentchaos512.gear.api.item.ISlingshotAmmo;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.util.PropertyKey;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
@@ -125,6 +129,31 @@ public final class ProjectileHelper {
     public static float getSpeedMultiplierOf(Entity projectile) {
         float value = projectile.getPersistentData().getFloatOr(SPEED_MULTIPLIER_KEY, 1f);
         return value > 0 ? value : 1f;
+    }
+
+    /**
+     * Slingshots use up pebbles (or other real slingshot ammo) before nuggets, so that players don't shoot valuable
+     * nuggets they are only carrying. Ammo in either hand still comes first.
+     */
+    @SubscribeEvent
+    public static void onGetProjectile(LivingGetProjectileEvent event) {
+        ItemStack ammo = event.getProjectileItemStack();
+        if (!(event.getProjectileWeaponItemStack().getItem() instanceof GearSlingshotItem)
+                || !(event.getEntity() instanceof Player player)
+                || ammo.isEmpty()
+                || ammo.getItem() instanceof ISlingshotAmmo
+                || ammo == player.getOffhandItem()
+                || ammo == player.getMainHandItem()) {
+            return;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); ++i) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.getItem() instanceof ISlingshotAmmo) {
+                event.setProjectileItemStack(stack);
+                return;
+            }
+        }
     }
 
     /**
