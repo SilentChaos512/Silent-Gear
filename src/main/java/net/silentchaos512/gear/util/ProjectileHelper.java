@@ -1,5 +1,7 @@
 package net.silentchaos512.gear.util;
 
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.LivingEntity;
 import net.silentchaos512.gear.item.gear.GearBulletItem;
 import net.silentchaos512.gear.item.gear.GearSlingshotItem;
 import net.silentchaos512.gear.api.item.ISlingshotAmmo;
@@ -138,6 +140,16 @@ public final class ProjectileHelper {
     public static float getSpeedMultiplierOf(Entity projectile) {
         float value = projectile.getPersistentData().getFloatOr(SPEED_MULTIPLIER_KEY, 1f);
         return value > 0 ? value : 1f;
+    }
+
+    /**
+     * Arrows that hit a mob add to the vanilla arrows drawn sticking out of it. Call this from {@code
+     * doPostHurtEffects} for projectiles that don't look like arrows, to undo that.
+     */
+    public static void removeStuckArrow(AbstractArrow projectile, LivingEntity target) {
+        if (!projectile.level().isClientSide() && projectile.getPierceLevel() <= 0 && target.getArrowCount() > 0) {
+            target.setArrowCount(target.getArrowCount() - 1);
+        }
     }
 
     /**

@@ -220,6 +220,8 @@ public final class SgGameTests {
     private static final String SLINGSHOTS_SHOOT_NUGGETS = "slingshots_shoot_nuggets";
     private static final String SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE = "slingshot_bullet_crafting_and_damage";
     private static final String SLINGSHOT_BULLETS_BOUNCE = "slingshot_bullets_bounce";
+    private static final String DISPENSERS_SHOOT_BULLETS = "dispensers_shoot_bullets";
+    private static final String DIPPED_SLINGSHOT_AND_STUCK_ARROWS = "dipped_slingshot_and_stuck_arrows";
     private static final String LIGHT_RANGED_WEAPON_ENCHANTMENTS = "light_ranged_weapon_enchantments";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
@@ -297,6 +299,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SLINGSHOTS_SHOOT_NUGGETS, () -> SgGameTests::slingshotsShootNuggets);
         TEST_FUNCTIONS.register(SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE, () -> SgGameTests::slingshotBulletCraftingAndDamage);
         TEST_FUNCTIONS.register(SLINGSHOT_BULLETS_BOUNCE, () -> SgGameTests::slingshotBulletsBounce);
+        TEST_FUNCTIONS.register(DISPENSERS_SHOOT_BULLETS, () -> SgGameTests::dispensersShootBullets);
+        TEST_FUNCTIONS.register(DIPPED_SLINGSHOT_AND_STUCK_ARROWS, () -> SgGameTests::dippedSlingshotAndStuckArrows);
         TEST_FUNCTIONS.register(LIGHT_RANGED_WEAPON_ENCHANTMENTS, () -> SgGameTests::lightRangedWeaponEnchantments);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
@@ -388,6 +392,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SLINGSHOTS_SHOOT_NUGGETS);
         registerFunctionTest(event, environment, SLINGSHOT_BULLET_CRAFTING_AND_DAMAGE);
         registerFunctionTest(event, environment, SLINGSHOT_BULLETS_BOUNCE);
+        registerFunctionTest(event, environment, DISPENSERS_SHOOT_BULLETS);
+        registerFunctionTest(event, environment, DIPPED_SLINGSHOT_AND_STUCK_ARROWS);
         registerFunctionTest(event, environment, LIGHT_RANGED_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
@@ -3099,30 +3105,84 @@ public final class SgGameTests {
      * Dispensers shoot Silent Gear arrows and darts instead of dropping them, and dipped ones still apply their potion.
      */
     private static void dispensersShootArrowsAndDarts(GameTestHelper helper) {
-        List<net.minecraft.world.entity.animal.cow.Cow> cows = new ArrayList<>();
-        int z = 0;
-        for (GearItem item : List.of(GearItemSets.ARROW.gearItem(), GearItemSets.DART.gearItem())) {
-            for (int x = 0; x < 3; ++x) {
-                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
-                // Tests are enclosed by barriers, which would stop the projectiles
-                helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
-                helper.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
-            }
-            BlockPos dispenserPos = new BlockPos(0, 1, z);
-            helper.setBlock(dispenserPos, Blocks.DISPENSER, helper.getTestRotation().rotate(Direction.EAST));
-            helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class)
-                    .setItem(0, dip(createGear(helper, item).copyWithCount(1), Potions.WEAKNESS));
-            cows.add(helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, z)));
-            helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
-            z += 3;
-        }
+        var arrowTarget = shootCowWithDispenser(helper, dip(createGear(helper, GearItemSets.ARROW.gearItem()), Potions.WEAKNESS), 0);
+        var dartTarget = shootCowWithDispenser(helper, dip(createGear(helper, GearItemSets.DART.gearItem()), Potions.WEAKNESS), 3);
         helper.succeedWhen(() -> {
-            for (int i = 0; i < cows.size(); ++i) {
-                if (!cows.get(i).hasEffect(MobEffects.WEAKNESS)) {
-                    throw helper.assertionException("The dispenser did not hit the cow with its dipped " + (i == 0 ? "arrow" : "dart"));
-                }
+            if (!arrowTarget.hasEffect(MobEffects.WEAKNESS) || !dartTarget.hasEffect(MobEffects.WEAKNESS)) {
+                throw helper.assertionException("Dispensers did not hit the cows with a dipped arrow and dart");
             }
         });
+    }
+
+    private static void dispensersShootBullets(GameTestHelper helper) {
+        var target = shootCowWithDispenser(helper, createGear(helper, GearItemSets.BULLET.gearItem()), 0);
+        helper.succeedWhen(() -> {
+            if (target.getHealth() >= target.getMaxHealth()) {
+                throw helper.assertionException("The dispenser did not hit the cow with its bullet");
+            }
+        });
+    }
+
+    /**
+     * Places a dispenser with one of the item, powers it, and spawns a cow in front of it.
+     */
+    private static LivingEntity shootCowWithDispenser(GameTestHelper helper, ItemStack ammo, int z) {
+        for (int x = 0; x < 3; ++x) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            // Tests are enclosed by barriers, which would stop the projectiles
+            helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
+        }
+        BlockPos dispenserPos = new BlockPos(0, 1, z);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER, helper.getTestRotation().rotate(Direction.EAST));
+        helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class).setItem(0, ammo.copyWithCount(1));
+        var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, z));
+        helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
+        return cow;
+    }
+
+    /**
+     * A dipped slingshot applies its potion with every kind of ammo, and uses one hit for each. Only arrows leave
+     * arrows sticking out of the target.
+     */
+    private static void dippedSlingshotAndStuckArrows(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        List<String> failures = new ArrayList<>();
+        ItemStack slingshot = createGear(helper, GearItemSets.SLINGSHOT.gearItem());
+        final int max = Config.Common.dippingHits.get();
+        for (ItemStack ammo : List.of(createGear(helper, GearItemSets.BULLET.gearItem()), new ItemStack(SgItems.PEBBLE.get()), new ItemStack(Items.IRON_NUGGET))) {
+            String name = ammo.toString();
+            ItemStack weapon = dip(slingshot, Potions.WEAKNESS);
+            var shot = Objects.requireNonNull(shoot(helper, player, weapon, ammo.copyWithCount(1), 100));
+            hitWithArrow(helper, shot, golem -> {
+                if (!golem.hasEffect(MobEffects.WEAKNESS)) failures.add(name + " did not apply the slingshot's potion");
+                if (golem.getArrowCount() != 0) failures.add(name + " left an arrow in the target");
+            });
+            shot.discard();
+            if (dipHits(weapon) != max - 1) {
+                failures.add(name + " should use 1 of " + max + " hits, but left " + dipHits(weapon));
+            }
+        }
+
+        var dart = shootBlowgun(helper, player, createGear(helper, GearItemSets.BLOWGUN.gearItem()), createGear(helper, GearItemSets.DART.gearItem()).copyWithCount(1));
+        hitWithArrow(helper, dart, golem -> {
+            if (golem.getArrowCount() != 0) failures.add("A dart left an arrow in the target");
+        });
+        dart.discard();
+        var arrow = Objects.requireNonNull(shoot(helper, player, createGear(helper, GearItemSets.BOW.gearItem()), createGear(helper, GearItemSets.ARROW.gearItem()).copyWithCount(1), 100));
+        hitWithArrow(helper, arrow, golem -> {
+            if (golem.getArrowCount() != 1) failures.add("An arrow should stick in the target, but it has " + golem.getArrowCount());
+        });
+        arrow.discard();
+        // The dart may have dropped, and tests in the same chunk shoot from the same spot
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(6),
+                e -> e.getItem().is(GearItemSets.DART.gearItem())).forEach(net.minecraft.world.entity.Entity::discard);
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
     }
 
     /**

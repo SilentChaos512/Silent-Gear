@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.entity.projectile;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -83,6 +84,12 @@ public class GearBulletEntity extends GearArrowEntity implements ItemSupplier {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.bounces = input.getIntOr(BOUNCES_KEY, 0);
+    }
+
+    @Override
+    protected void doPostHurtEffects(LivingEntity target) {
+        super.doPostHurtEffects(target);
+        ProjectileHelper.removeStuckArrow(this, target);
     }
 
     @Override

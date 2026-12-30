@@ -50,6 +50,7 @@ public class GearDartEntity extends GearArrowEntity {
     @Override
     protected void doPostHurtEffects(LivingEntity target) {
         super.doPostHurtEffects(target);
+        ProjectileHelper.removeStuckArrow(this, target);
         if (this.level() instanceof ServerLevel level && this.getPierceLevel() <= 0 && !breaksOnImpact() && this.pickup == Pickup.ALLOWED) {
             this.spawnAtLocation(level, this.getPickupItem(), 0.1f);
         }

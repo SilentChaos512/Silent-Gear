@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.entity.projectile;
 
+import net.silentchaos512.gear.util.ProjectileHelper;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,6 +47,12 @@ public class SlingshotProjectile extends AbstractArrow implements ItemSupplier {
     @Override
     protected ItemStack getDefaultPickupItem() {
         return ItemStack.EMPTY;
+    }
+
+    @Override
+    protected void doPostHurtEffects(LivingEntity target) {
+        super.doPostHurtEffects(target);
+        ProjectileHelper.removeStuckArrow(this, target);
     }
 
     @Override
