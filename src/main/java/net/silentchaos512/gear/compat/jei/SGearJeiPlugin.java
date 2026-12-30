@@ -87,6 +87,11 @@ public class SGearJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration reg) {
+        reg.getCraftingCategory().addExtension(DippingExampleRecipe.class, new DippingExampleRecipe.Extension());
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration reg) {
         // Repair kit hints. The ID must not match the kit's own crafting recipe, or viewers that deduplicate
         // recipes by ID (EMI with JEI installed) hide the real recipe (#714).
@@ -107,6 +112,8 @@ public class SGearJeiPlugin implements IModPlugin {
                     )
             )));
         }
+
+        reg.addRecipes(RecipeTypes.CRAFTING, DippingExampleRecipe.createAll());
 
         reg.addRecipes(GEAR_CRAFTING_TYPE, getRecipes(RecipeType.CRAFTING, CraftingRecipeExtension.class));
 

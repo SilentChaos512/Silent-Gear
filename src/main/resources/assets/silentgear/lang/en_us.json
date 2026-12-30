@@ -682,6 +682,7 @@
   "itemGroup.silentgear": "Silent Gear: Main",
   "itemGroup.silentgear.gear": "Silent Gear: Gear",
   "jei.silentgear.axe.desc": "A standard axe",
+  "jei.silentgear.blowgun.desc": "Shoots a dart as soon as it is used, with a short cooldown between shots. Weaker than a fully drawn bow. Only works with darts.",
   "jei.silentgear.blueprint.desc": "Blueprints and templates are used to craft tool heads and armor. Blueprints can be reused infinitely, templates are single-use. When used in the crafting station, you can mix materials. Otherwise, the materials must all be the same. Check the tooltip of the blueprint/template for details on crafting the final item.",
   "jei.silentgear.blueprintType": "Blueprint: %s",
   "jei.silentgear.bow.desc": "Similar to vanilla bows.",
