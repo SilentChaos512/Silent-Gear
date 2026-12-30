@@ -1,5 +1,10 @@
 package net.silentchaos512.gear.gear.material;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
@@ -254,6 +259,32 @@ public class MaterialManager extends DataResourceManager<Material> {
         // First match or null
         if (!matches.isEmpty()) {
             return matches.getFirst();
+        }
+        return null;
+    }
+
+    /**
+     * Finds the material of a nugget, by its tags. A nugget in {@code #c:nuggets/example} has the material that an
+     * item in {@code #c:ingots/example} is made of, so nuggets from other mods and data packs work too.
+     *
+     * @param stack Any item
+     * @return The material, or null if the item is not a nugget, or its ingot is not a material
+     */
+    @Nullable
+    public Material fromNugget(ItemStack stack) {
+        if (stack.isEmpty() || isReloading()) return null;
+
+        for (TagKey<Item> nuggetTag : stack.tags().toList()) {
+            Identifier id = nuggetTag.location();
+            if (!id.getNamespace().equals("c") || !id.getPath().startsWith("nuggets/")) continue;
+
+            var ingotTag = TagKey.create(Registries.ITEM, id.withPath("ingots/" + id.getPath().substring("nuggets/".length())));
+            for (Holder<Item> ingot : BuiltInRegistries.ITEM.getTagOrEmpty(ingotTag)) {
+                Material material = fromItem(new ItemStack(ingot));
+                if (material != null) {
+                    return material;
+                }
+            }
         }
         return null;
     }

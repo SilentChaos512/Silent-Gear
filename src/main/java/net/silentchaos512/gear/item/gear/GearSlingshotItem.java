@@ -13,7 +13,9 @@ import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.item.ISlingshotAmmo;
 import net.silentchaos512.gear.item.SlingshotAmmoItem;
+import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.setup.SgItems;
+import net.silentchaos512.gear.setup.SgRegistries;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -33,7 +35,23 @@ public class GearSlingshotItem extends GearBowItem {
 
     @Override
     public Predicate<ItemStack> getAllSupportedProjectiles() {
-        return stack -> stack.getItem() instanceof ISlingshotAmmo;
+        return GearSlingshotItem::isAmmo;
+    }
+
+    /**
+     * @return True for pebbles, and nuggets of any metal that is a material
+     */
+    public static boolean isAmmo(ItemStack stack) {
+        return stack.getItem() instanceof ISlingshotAmmo || SgRegistries.MATERIAL.fromNugget(stack) != null;
+    }
+
+    /**
+     * Nuggets do as much damage as an arrow with a head of the same material, but never less than a pebble
+     */
+    @Override
+    public double getArrowDamage(ItemStack ammo) {
+        Material material = SgRegistries.MATERIAL.fromNugget(ammo);
+        return material != null ? ProjectileHelper.getNuggetBaseDamage(material) : super.getArrowDamage(ammo);
     }
 
     @Override

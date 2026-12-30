@@ -1,5 +1,8 @@
 package net.silentchaos512.gear.gametest;
 
+import java.util.LinkedHashMap;
+import net.minecraft.world.level.ItemLike;
+import net.silentchaos512.gear.entity.projectile.SlingshotProjectile;
 import net.silentchaos512.gear.crafting.recipe.modkit.ModKitRemovePartRecipe;
 import net.silentchaos512.gear.api.item.GearType;
 import net.minecraft.world.item.crafting.Recipe;
@@ -213,6 +216,7 @@ public final class SgGameTests {
     private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
     private static final String DISPENSERS_SHOOT_ARROWS_AND_DARTS = "dispensers_shoot_arrows_and_darts";
     private static final String SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW = "slingshot_damage_without_full_draw";
+    private static final String SLINGSHOTS_SHOOT_NUGGETS = "slingshots_shoot_nuggets";
     private static final String LIGHT_RANGED_WEAPON_ENCHANTMENTS = "light_ranged_weapon_enchantments";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
@@ -287,6 +291,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
         TEST_FUNCTIONS.register(DISPENSERS_SHOOT_ARROWS_AND_DARTS, () -> SgGameTests::dispensersShootArrowsAndDarts);
         TEST_FUNCTIONS.register(SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW, () -> SgGameTests::slingshotDamageWithoutFullDraw);
+        TEST_FUNCTIONS.register(SLINGSHOTS_SHOOT_NUGGETS, () -> SgGameTests::slingshotsShootNuggets);
         TEST_FUNCTIONS.register(LIGHT_RANGED_WEAPON_ENCHANTMENTS, () -> SgGameTests::lightRangedWeaponEnchantments);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
@@ -375,6 +380,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
         registerFunctionTest(event, environment, DISPENSERS_SHOOT_ARROWS_AND_DARTS);
         registerFunctionTest(event, environment, SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW);
+        registerFunctionTest(event, environment, SLINGSHOTS_SHOOT_NUGGETS);
         registerFunctionTest(event, environment, LIGHT_RANGED_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
@@ -3136,6 +3142,58 @@ public final class SgGameTests {
                 }
             }
         }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Slingshots shoot nuggets if the ingot of the same metal is a material, with damage based on that material. The
+     * projectile must know its item, or it is invisible.
+     */
+    private static void slingshotsShootNuggets(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        ItemStack slingshot = createGear(helper, GearItemSets.SLINGSHOT.gearItem());
+        double bonus = ProjectileHelper.getWeaponDamageBonus(slingshot);
+        List<String> failures = new ArrayList<>();
+
+        // Base damage of each ammo. Gold's ranged damage is lower than a pebble's, so it does the same as a pebble
+        Map<ItemLike, Double> ammoDamage = new LinkedHashMap<>();
+        ammoDamage.put(SgItems.PEBBLE.get(), 2.0);
+        ammoDamage.put(Items.GOLD_NUGGET, 2.0);
+        ammoDamage.put(Items.IRON_NUGGET, 2.375);
+        ammoDamage.put(CraftingItems.CRIMSON_IRON_NUGGET, 2.75);
+        ammoDamage.put(CraftingItems.TYRIAN_STEEL_NUGGET, 4.25);
+        ammoDamage.forEach((item, expected) -> {
+            ItemStack ammo = new ItemStack(item, 5);
+            var projectile = shoot(helper, player, slingshot.copy(), ammo, 100);
+            if (projectile == null) {
+                failures.add(ammo + " was not shot");
+                return;
+            }
+            double actual = getBaseDamage(helper, projectile) - bonus;
+            if (Math.abs(actual - expected) > 0.01) {
+                failures.add(String.format("%s has %.3f base damage, expected %.3f", ammo, actual, expected));
+            }
+            if (!(projectile instanceof SlingshotProjectile shot) || !shot.getItem().is(item.asItem())) {
+                failures.add(ammo + " is not drawn as itself in flight");
+            }
+            int left = player.getInventory().countItem(item.asItem());
+            if (left != 4) {
+                failures.add("Shooting one of 5 " + ammo + " left " + left);
+            }
+            projectile.discard();
+        });
+
+        // Diamond shards are tagged as nuggets, but there are no diamond ingots
+        for (ItemLike item : List.of(CraftingItems.DIAMOND_SHARD, Items.IRON_INGOT, Items.ARROW)) {
+            if (GearSlingshotItem.isAmmo(new ItemStack(item))) {
+                failures.add(item.asItem() + " should not be slingshot ammo");
+            }
+        }
+
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));
         }

@@ -1,5 +1,10 @@
 package net.silentchaos512.gear.util;
 
+import net.silentchaos512.gear.api.material.Material;
+import net.silentchaos512.gear.api.util.PropertyKey;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.setup.gear.GearTypes;
+import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -47,8 +52,21 @@ public final class ProjectileHelper {
      * @return The base damage of the arrow, before the weapon it is fired from is considered
      */
     public static double getArrowBaseDamage(ItemStack arrow) {
-        float rangedDamage = GearData.getProperties(arrow).getNumber(GearProperties.RANGED_DAMAGE);
+        return getArrowBaseDamage(GearData.getProperties(arrow).getNumber(GearProperties.RANGED_DAMAGE));
+    }
+
+    private static double getArrowBaseDamage(float rangedDamage) {
         return Math.max(0.5, VANILLA_ARROW_DAMAGE + ARROW_DAMAGE_WEIGHT * (rangedDamage - 1));
+    }
+
+    /**
+     * @param material The material of a nugget shot from a slingshot
+     * @return The base damage of the nugget, before the slingshot is considered. Never less than a pebble's, which is
+     * the same as a vanilla arrow's
+     */
+    public static double getNuggetBaseDamage(Material material) {
+        float rangedDamage = MaterialInstance.of(material).getProperty(PartTypes.MAIN, PropertyKey.of(GearProperties.RANGED_DAMAGE, GearTypes.PROJECTILE));
+        return Math.max(VANILLA_ARROW_DAMAGE, getArrowBaseDamage(rangedDamage));
     }
 
     /**
