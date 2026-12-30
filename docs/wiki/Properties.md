@@ -34,6 +34,7 @@ IDs are in the `silentgear` namespace. "Grades" and "Synergy" say whether those 
 | Repair Efficiency | `repair_efficiency` | No | No | Multiplier for durability restored when the gear is repaired. Defaults to 100%. See [Repairing Gear](Repairing-Gear) |
 | Repair Bonus | `repair_value` | No | No | Multiplier for how much durability a material restores when used for repairs. Defaults to 100% |
 | Enchantment Value | `enchantment_value` | Yes | Yes | How well the item enchants in an enchanting table, as in vanilla. Formerly called enchantability. Hidden if enchanting is turned off in the config |
+| Enchantment Damage | `enchantment_damage` | No | No | Changes extra damage from enchantments like Sharpness, as a fraction: -0.25 is 25% less. After 4.5.3, also affects Power, and how long Flame burns targets. Not shown on gear tooltips |
 | Charging Value | `charging_value` | No | No | How strongly a material responds to [starcharging](Starlight-Charger). Main parts only |
 | Rarity | `rarity` | No | No | Affects [synergy](Synergy) (materials with similar rarity mix better) and the color of the item's name |
 
@@ -61,7 +62,6 @@ IDs are in the `silentgear` namespace. "Grades" and "Synergy" say whether those 
 | --- | --- | --- | --- | --- |
 | Attack Damage | `attack_damage` | Yes | Yes | Melee attack damage |
 | Attack Speed | `attack_speed` | No | No | Added to the gear type's base attack speed. Keep material values within a few tenths of zero (-3.9 to 4.0) |
-| Enchantment Damage | `enchantment_damage` | No | No | Changes extra damage from enchantments like Sharpness, as a fraction: -0.25 is 25% less. Not shown on gear tooltips |
 | Magic Damage | `magic_damage` | Yes | Yes | Kept for materials and starcharging; has no effect on attacks in current versions |
 | Attack Reach | `attack_reach` | No | No | Registered, but has no effect in current versions |
 | Swing Animation | `swing_animation` | No | No | Swing animation for spears. Not shown on tooltips |

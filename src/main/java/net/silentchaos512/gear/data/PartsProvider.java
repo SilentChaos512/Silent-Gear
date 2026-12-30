@@ -136,6 +136,7 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.DRAW_SPEED, 1, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1)
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, -0.45f, NumberProperty.Operation.MULTIPLY_BASE)
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.4f, NumberProperty.Operation.ADD)
             )
             .put(GearTypes.DART.get(), b -> b
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, 0, NumberProperty.Operation.MULTIPLY_TOTAL)
@@ -302,6 +303,7 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 2)
                     .numberProperty(GearProperties.ENCHANTMENT_VALUE, -0.65f, NumberProperty.Operation.MULTIPLY_BASE)
                     .numberProperty(GearProperties.RANGED_DAMAGE, -0.75f, NumberProperty.Operation.MULTIPLY_BASE)
+                    .numberProperty(GearProperties.ENCHANTMENT_DAMAGE, -0.3f, NumberProperty.Operation.ADD)
             )
             .put(GearTypes.SPEAR.get(), b -> b
                     .numberProperty(GearProperties.ATTACK_SPEED, 1.3f, NumberProperty.Operation.ADD)

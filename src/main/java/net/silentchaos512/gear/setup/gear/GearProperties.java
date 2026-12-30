@@ -219,8 +219,9 @@ public class GearProperties {
     );
     /**
      * Changes the extra damage from enchantments like Sharpness and Smite by a fraction (-0.25 is 25% less). Fast
-     * weapons like daggers use this to keep flat enchantment bonuses from scaling with their attack speed. Shown on
-     * part and material tooltips, but not on the gear item.
+     * weapons like daggers use this to keep flat enchantment bonuses from scaling with their attack speed. Also changes
+     * the damage from Power and the burn time from Flame, so it is in the general group, which melee and ranged weapons
+     * share. Shown on part and material tooltips, but not on the gear item.
      */
     public static final Supplier<NumberProperty> ENCHANTMENT_DAMAGE = REGISTRAR.register(
             "enchantment_damage",
@@ -229,7 +230,7 @@ public class GearProperties {
                     NumberProperty.DisplayFormat.PERCENTAGE,
                     false,
                     new GearProperty.Builder<>(0f, 0f, -1f, 10f)
-                            .group(GearPropertyGroups.ATTACK)
+                            .group(GearPropertyGroups.GENERAL)
                             .affectedByGrades(false)
                             .affectedBySynergy(false)
                             .visible(false)

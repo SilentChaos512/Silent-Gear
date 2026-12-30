@@ -210,6 +210,8 @@ public final class SgGameTests {
     private static final String WIND_BLAST_TRIGGERS_ON_HITS_ONLY = "wind_blast_triggers_on_hits_only";
     private static final String PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY = "parts_without_item_describe_safely";
     private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
+    private static final String DISPENSERS_SHOOT_ARROWS_AND_DARTS = "dispensers_shoot_arrows_and_darts";
+    private static final String LIGHT_RANGED_WEAPON_ENCHANTMENTS = "light_ranged_weapon_enchantments";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
     private static final String DAGGERS_TAKE_WEAPON_ENCHANTMENTS = "daggers_take_weapon_enchantments";
@@ -281,6 +283,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(WIND_BLAST_TRIGGERS_ON_HITS_ONLY, () -> SgGameTests::windBlastTriggersOnHitsOnly);
         TEST_FUNCTIONS.register(PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY, () -> SgGameTests::partsWithoutItemDescribeSafely);
         TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
+        TEST_FUNCTIONS.register(DISPENSERS_SHOOT_ARROWS_AND_DARTS, () -> SgGameTests::dispensersShootArrowsAndDarts);
+        TEST_FUNCTIONS.register(LIGHT_RANGED_WEAPON_ENCHANTMENTS, () -> SgGameTests::lightRangedWeaponEnchantments);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
         TEST_FUNCTIONS.register(DAGGERS_TAKE_WEAPON_ENCHANTMENTS, () -> SgGameTests::daggersTakeWeaponEnchantments);
@@ -366,6 +370,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, WIND_BLAST_TRIGGERS_ON_HITS_ONLY);
         registerFunctionTest(event, environment, PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY);
         registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
+        registerFunctionTest(event, environment, DISPENSERS_SHOOT_ARROWS_AND_DARTS);
+        registerFunctionTest(event, environment, LIGHT_RANGED_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
         registerFunctionTest(event, environment, DAGGERS_TAKE_WEAPON_ENCHANTMENTS);
@@ -3064,6 +3070,93 @@ public final class SgGameTests {
                 failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " killed by a player dropped no sinew");
             } else if (!shouldDrop && sinew > 0) {
                 failures.add("40 " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " dropped " + sinew + " sinew");
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Dispensers shoot Silent Gear arrows and darts instead of dropping them, and dipped ones still apply their potion.
+     */
+    private static void dispensersShootArrowsAndDarts(GameTestHelper helper) {
+        List<net.minecraft.world.entity.animal.cow.Cow> cows = new ArrayList<>();
+        int z = 0;
+        for (GearItem item : List.of(GearItemSets.ARROW.gearItem(), GearItemSets.DART.gearItem())) {
+            for (int x = 0; x < 3; ++x) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                // Tests are enclosed by barriers, which would stop the projectiles
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+                helper.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
+            }
+            BlockPos dispenserPos = new BlockPos(0, 1, z);
+            helper.setBlock(dispenserPos, Blocks.DISPENSER, helper.getTestRotation().rotate(Direction.EAST));
+            helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class)
+                    .setItem(0, dip(createGear(helper, item).copyWithCount(1), Potions.WEAKNESS));
+            cows.add(helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, z)));
+            helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
+            z += 3;
+        }
+        helper.succeedWhen(() -> {
+            for (int i = 0; i < cows.size(); ++i) {
+                if (!cows.get(i).hasEffect(MobEffects.WEAKNESS)) {
+                    throw helper.assertionException("The dispenser did not hit the cow with its dipped " + (i == 0 ? "arrow" : "dart"));
+                }
+            }
+        });
+    }
+
+    /**
+     * Blowguns and slingshots take bow enchantments, except Infinity, but get less extra damage from them than bows.
+     */
+    private static void lightRangedWeaponEnchantments(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+
+        // Normally, Power V adds 3 base damage, and Flame burns for 5 seconds
+        record Case(ItemStack weapon, ItemStack ammo, double speed, float scale) {}
+        List<String> failures = new ArrayList<>();
+        for (Case c : List.of(
+                new Case(createGear(helper, GearItemSets.BLOWGUN.gearItem()), createGear(helper, GearItemSets.DART.gearItem()), 2.5, 0.6f),
+                new Case(createGear(helper, GearItemSets.SLINGSHOT.gearItem()), new ItemStack(SgItems.PEBBLE.get()), 3, 0.7f)
+        )) {
+            String name = BuiltInRegistries.ITEM.getKey(c.weapon().getItem()).getPath();
+            for (var key : List.of(Enchantments.POWER, Enchantments.PUNCH, Enchantments.FLAME)) {
+                var enchantment = enchantments.getOrThrow(key);
+                if (!c.weapon().supportsEnchantment(enchantment) || !c.weapon().isPrimaryItemFor(enchantment)) {
+                    failures.add(name + " can't take " + key.identifier());
+                }
+            }
+            var infinity = enchantments.getOrThrow(Enchantments.INFINITY);
+            if (c.weapon().supportsEnchantment(infinity) || c.weapon().isPrimaryItemFor(infinity)) {
+                failures.add(name + " should not take Infinity");
+            }
+
+            float[] damage = new float[2];
+            int[] fireTicks = new int[1];
+            for (int i = 0; i < 2; ++i) {
+                ItemStack weapon = c.weapon().copy();
+                if (i == 1) {
+                    weapon.enchant(enchantments.getOrThrow(Enchantments.POWER), 5);
+                    weapon.enchant(enchantments.getOrThrow(Enchantments.FLAME), 1);
+                }
+                AbstractArrow projectile = weapon.getItem() instanceof GearBlowgunItem
+                        ? shootBlowgun(helper, player, weapon, c.ammo().copyWithCount(1))
+                        : shoot(helper, player, weapon, c.ammo().copyWithCount(1), fullChargeTicks(weapon, player));
+                damage[i] = hitWithArrow(helper, Objects.requireNonNull(projectile), golem -> fireTicks[0] = golem.getRemainingFireTicks());
+                projectile.discard();
+            }
+            float bonus = damage[1] - damage[0];
+            SilentGear.LOGGER.info("{} damage: {}, with Power V: {}, burns for {} ticks", name, damage[0], damage[1], fireTicks[0]);
+            // Damage is rounded up
+            if (Math.abs(bonus - 3 * c.scale() * c.speed()) > 1.1) {
+                failures.add(String.format("Power V on a %s should add about %.1f damage, but added %.1f", name, 3 * c.scale() * c.speed(), bonus));
+            }
+            if (Math.abs(fireTicks[0] - 100 * c.scale()) > 2) {
+                failures.add(String.format("Flame on a %s should burn for about %.0f ticks, but did for %d", name, 100 * c.scale(), fireTicks[0]));
             }
         }
         if (!failures.isEmpty()) {

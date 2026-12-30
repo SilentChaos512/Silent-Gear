@@ -120,7 +120,7 @@ public final class GearHelper {
     }
 
     /**
-     * Scales the part of an attack's damage that comes from enchantments, using the weapon's
+     * Scales the part of a melee or projectile attack's damage that comes from enchantments, using the weapon's
      * {@link GearProperties#ENCHANTMENT_DAMAGE} property.
      *
      * @param weapon          The attacking item

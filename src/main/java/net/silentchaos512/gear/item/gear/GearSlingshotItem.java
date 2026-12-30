@@ -1,6 +1,9 @@
 package net.silentchaos512.gear.item.gear;
 
 import net.silentchaos512.gear.util.ProjectileHelper;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -16,13 +19,16 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class GearSlingshotItem extends GearBowItem {
-    /**
-     * Extra damage added by "power" enchantment. Bows are 0.5.
-     */
-    private static final float POWER_SCALE = 0.35f;
-
     public GearSlingshotItem(Supplier<GearType> gearType, Item.Properties properties) {
         super(gearType, properties);
+    }
+
+    /**
+     * Infinity only works with vanilla arrows, which this can't shoot
+     */
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return !enchantment.is(Enchantments.INFINITY) && super.supportsEnchantment(stack, enchantment);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.setup;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -41,8 +42,8 @@ public class GearItemSets {
     public static final GearItemSet<GearSlingshotItem> SLINGSHOT = set(GearTypes.SLINGSHOT, "slingshot_limbs", GearSlingshotItem::new);
     public static final GearItemSet<GearBlowgunItem> BLOWGUN = set(GearTypes.BLOWGUN, "blowgun_tube", GearBlowgunItem::new);
 
-    public static final GearItemSet<GearArrowItem> ARROW = set(GearTypes.ARROW, "arrow_heads", GearArrowItem::new, p -> p.stacksTo(64));
-    public static final GearItemSet<GearDartItem> DART = set(GearTypes.DART, "dart_points", GearDartItem::new, p -> p.stacksTo(64));
+    public static final GearItemSet<GearArrowItem> ARROW = set(GearTypes.ARROW, "arrow_heads", GearArrowItem::new, p -> p.stacksTo(64).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
+    public static final GearItemSet<GearDartItem> DART = set(GearTypes.DART, "dart_points", GearDartItem::new, p -> p.stacksTo(64).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
 
     public static final GearItemSet<GearPickaxeItem> PICKAXE = set(GearTypes.PICKAXE, "pickaxe_head", GearPickaxeItem::new);
     public static final GearItemSet<GearShovelItem> SHOVEL = set(GearTypes.SHOVEL, "shovel_head", GearShovelItem::new);

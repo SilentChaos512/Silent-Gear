@@ -18,6 +18,10 @@
       "operation": "ADD",
       "value": 1.0
     },
+    "enchantment_damage": {
+      "operation": "ADD",
+      "value": -0.4
+    },
     "enchantment_value": {
       "operation": "MULTIPLY_BASE",
       "value": -0.45

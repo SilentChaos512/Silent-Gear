@@ -2,6 +2,9 @@ package net.silentchaos512.gear.item.gear;
 
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -75,6 +78,14 @@ public class GearBlowgunItem extends GearBowItem {
 
     public int getCooldownTicks(ItemStack stack) {
         return Mth.ceil(getDrawDelay(stack));
+    }
+
+    /**
+     * Infinity only works with vanilla arrows, which this can't shoot
+     */
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return !enchantment.is(Enchantments.INFINITY) && super.supportsEnchantment(stack, enchantment);
     }
 
     @Override

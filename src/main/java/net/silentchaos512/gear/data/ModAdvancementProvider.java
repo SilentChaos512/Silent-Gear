@@ -181,6 +181,8 @@ public class ModAdvancementProvider extends AdvancementSubProvider {
 
         AdvancementHolder crossbow = simpleGetItem(saver, GearItemSets.CROSSBOW.gearItem(), bow);
 
+        AdvancementHolder blowgun = simpleGetItem(saver, GearItemSets.BLOWGUN.gearItem(), bow);
+
         AdvancementHolder mattock = simpleGetItem(saver, GearItemSets.MATTOCK.gearItem(), standardTools);
 
         AdvancementHolder sickle = simpleGetItem(saver, GearItemSets.SICKLE.gearItem(), mattock);

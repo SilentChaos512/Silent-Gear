@@ -333,7 +333,11 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.LEGGINGS.gearItem())
                 .add(GearItemSets.BOOTS.gearItem())
                 .add(GearItemSets.ELYTRA.gearItem());
-        tag(ItemTags.BOW_ENCHANTABLE).add(GearItemSets.BOW.gearItem());
+        // Blowguns and slingshots don't accept Infinity, which only affects vanilla arrows
+        tag(ItemTags.BOW_ENCHANTABLE)
+                .add(GearItemSets.BOW.gearItem())
+                .add(GearItemSets.SLINGSHOT.gearItem())
+                .add(GearItemSets.BLOWGUN.gearItem());
         tag(ItemTags.EQUIPPABLE_ENCHANTABLE).add(GearItemSets.ELYTRA.gearItem());
         tag(ItemTags.CROSSBOW_ENCHANTABLE).add(GearItemSets.CROSSBOW.gearItem());
         tag(ItemTags.MACE_ENCHANTABLE).add(GearItemSets.MACE.gearItem());
