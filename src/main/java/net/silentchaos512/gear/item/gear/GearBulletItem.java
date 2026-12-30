@@ -44,6 +44,14 @@ public class GearBulletItem extends GearArrowItem implements ISlingshotAmmo {
         return part.getType() == PartTypes.MAIN.get() && super.supportsPart(gear, part);
     }
 
+    /**
+     * Otherwise, one gold ingot would only make one bullet, but nine nuggets which do the same damage
+     */
+    @Override
+    protected int getMinCraftedCount() {
+        return 4;
+    }
+
     @Override
     public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
         GearBulletEntity bullet = new GearBulletEntity(level, shooter, ammo.copyWithCount(1), weapon);

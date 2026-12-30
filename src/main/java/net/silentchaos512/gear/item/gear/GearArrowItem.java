@@ -90,11 +90,18 @@ public class GearArrowItem extends ArrowItem implements GearItem {
         return 32.5f;
     }
 
+    /**
+     * One craft always makes at least this many items, even if the material has very low durability.
+     */
+    protected int getMinCraftedCount() {
+        return 1;
+    }
+
     @Override
     public ItemStack construct(Collection<PartInstance> parts) {
         ItemStack result = GearItem.super.construct(parts);
         float durability = GearData.getProperties(result).getNumber(GearProperties.DURABILITY);
-        int stackCount = MathUtils.clamp(Math.round(durability / getDurabilityPerItem()), 1, 64);
+        int stackCount = MathUtils.clamp(Math.round(durability / getDurabilityPerItem()), getMinCraftedCount(), 64);
         result.setCount(stackCount);
         GearData.recalculateGearData(result, CommonHooks.getCraftingPlayer());
         return result;

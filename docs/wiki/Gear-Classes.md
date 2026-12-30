@@ -49,7 +49,7 @@ Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a 
   - Crafting requires the blueprint and one main material. Darts take no other parts.
   - Darts can break when they hit something, less often if the material has more durability. The others can be picked up again, even after hitting a mob.
 - **Slingshot Bullet** - Added after 4.5.3 (MC 26.4). Only works with slingshots.
-  - Crafting requires the blueprint and one main material. Bullets take no other parts, and can't be dipped.
+  - Crafting requires the blueprint and one main material. Durable materials make more bullets, but always at least 4. Bullets take no other parts, and can't be dipped.
   - Bullets do the same base damage as a nugget of the same material, but also have the material's traits, projectile speed, and projectile accuracy.
   - Bullets bounce off blocks up to twice, losing 30% of their speed and damage each time. They don't hit the shooter, and can't be picked up again.
 

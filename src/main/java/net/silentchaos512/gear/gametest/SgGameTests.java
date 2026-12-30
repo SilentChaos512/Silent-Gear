@@ -3230,8 +3230,10 @@ public final class SgGameTests {
         ItemStack crafted = craftGear(helper, bulletItem, 1,
                 List.of(new ItemStack(GearItemSets.BULLET.blueprint()), new ItemStack(Items.IRON_INGOT)), List.of());
         List<String> failures = new ArrayList<>();
-        if (crafted.getCount() < 2) {
-            failures.add("An iron ingot should make several bullets, but made " + crafted.getCount());
+        int goldCount = craftGear(helper, bulletItem, 1,
+                List.of(new ItemStack(GearItemSets.BULLET.blueprint()), new ItemStack(Items.GOLD_INGOT)), List.of()).getCount();
+        if (goldCount != 4 || crafted.getCount() <= goldCount) {
+            failures.add("A gold ingot should make 4 bullets, and iron should make more, but they made " + goldCount + " and " + crafted.getCount());
         }
         if (GearDip.canDip(crafted)) {
             failures.add("Bullets should not be dippable");
