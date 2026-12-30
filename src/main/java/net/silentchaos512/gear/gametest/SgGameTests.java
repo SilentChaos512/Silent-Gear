@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.item.gear.GearBlowgunItem;
+import net.silentchaos512.gear.item.gear.GearSlingshotItem;
 import net.silentchaos512.gear.item.gear.GearCrossbowItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -211,6 +212,7 @@ public final class SgGameTests {
     private static final String PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY = "parts_without_item_describe_safely";
     private static final String ANIMALS_DROP_SINEW = "animals_drop_sinew";
     private static final String DISPENSERS_SHOOT_ARROWS_AND_DARTS = "dispensers_shoot_arrows_and_darts";
+    private static final String SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW = "slingshot_damage_without_full_draw";
     private static final String LIGHT_RANGED_WEAPON_ENCHANTMENTS = "light_ranged_weapon_enchantments";
     private static final String DISPENSERS_USE_GEAR_SHEARS = "dispensers_use_gear_shears";
     private static final String GEAR_SHEARS_HARVEST_LEAVES = "gear_shears_harvest_leaves";
@@ -284,6 +286,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY, () -> SgGameTests::partsWithoutItemDescribeSafely);
         TEST_FUNCTIONS.register(ANIMALS_DROP_SINEW, () -> SgGameTests::animalsDropSinew);
         TEST_FUNCTIONS.register(DISPENSERS_SHOOT_ARROWS_AND_DARTS, () -> SgGameTests::dispensersShootArrowsAndDarts);
+        TEST_FUNCTIONS.register(SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW, () -> SgGameTests::slingshotDamageWithoutFullDraw);
         TEST_FUNCTIONS.register(LIGHT_RANGED_WEAPON_ENCHANTMENTS, () -> SgGameTests::lightRangedWeaponEnchantments);
         TEST_FUNCTIONS.register(DISPENSERS_USE_GEAR_SHEARS, () -> SgGameTests::dispensersUseGearShears);
         TEST_FUNCTIONS.register(GEAR_SHEARS_HARVEST_LEAVES, () -> SgGameTests::gearShearsHarvestLeaves);
@@ -371,6 +374,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, PARTS_WITHOUT_ITEM_DESCRIBE_SAFELY);
         registerFunctionTest(event, environment, ANIMALS_DROP_SINEW);
         registerFunctionTest(event, environment, DISPENSERS_SHOOT_ARROWS_AND_DARTS);
+        registerFunctionTest(event, environment, SLINGSHOT_DAMAGE_WITHOUT_FULL_DRAW);
         registerFunctionTest(event, environment, LIGHT_RANGED_WEAPON_ENCHANTMENTS);
         registerFunctionTest(event, environment, DISPENSERS_USE_GEAR_SHEARS);
         registerFunctionTest(event, environment, GEAR_SHEARS_HARVEST_LEAVES);
@@ -3106,6 +3110,46 @@ public final class SgGameTests {
                 }
             }
         });
+    }
+
+    /**
+     * A slingshot's ranged damage counts for every shot, like with bows. It used to only count for fully drawn ones.
+     */
+    private static void slingshotDamageWithoutFullDraw(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        List<String> failures = new ArrayList<>();
+        for (var material : List.of(Const.Materials.WOOD, Const.Materials.AZURE_ELECTRUM)) {
+            ItemStack slingshot = buildGear(helper, GearItemSets.SLINGSHOT.gearItem(), Map.of(
+                    PartTypes.MAIN.get(), material, PartTypes.ROD.get(), Const.Materials.WOOD, PartTypes.CORD.get(), Const.Materials.STRING));
+            double baseDamage = ProjectileHelper.VANILLA_ARROW_DAMAGE + ProjectileHelper.getWeaponDamageBonus(slingshot);
+            int fullCharge = Math.round(((GearSlingshotItem) slingshot.getItem()).getDrawDelay(slingshot));
+            for (int charge : new int[]{fullCharge * 3 / 4, fullCharge}) {
+                var pebble = Objects.requireNonNull(shoot(helper, player, slingshot.copy(), new ItemStack(SgItems.PEBBLE.get()), charge));
+                double actual = getBaseDamage(helper, pebble);
+                pebble.discard();
+                String result = String.format("%s slingshot drawn for %d of %d ticks has %.2f base damage, expected %.2f",
+                        material.getId().getPath(), charge, fullCharge, actual, baseDamage);
+                SilentGear.LOGGER.info(result);
+                if (Math.abs(actual - baseDamage) > 0.01) {
+                    failures.add(result);
+                }
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Arrows have no getter for this, but they save it. Differences between materials are too small to measure with
+     * hits, which are rounded up.
+     */
+    private static double getBaseDamage(GameTestHelper helper, AbstractArrow arrow) {
+        var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        arrow.saveWithoutId(output);
+        return output.buildResult().getDoubleOr("damage", -1);
     }
 
     /**

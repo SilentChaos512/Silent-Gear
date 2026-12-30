@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An advancement for crafting a blowgun
 
 ### Fixed
+- Slingshots ignoring their ranged damage unless fully drawn. Damage now works the same as with bows
 - Dispensers dropping Silent Gear arrows instead of shooting them. They also shoot darts
 - Arrows in flight not showing their materials' colors, and missing their fletching
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]

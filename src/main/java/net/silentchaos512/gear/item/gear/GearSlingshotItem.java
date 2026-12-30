@@ -42,8 +42,8 @@ public class GearSlingshotItem extends GearBowItem {
         AbstractArrow projectile = item.createArrow(pLevel, pAmmo, pShooter, pWeapon);
         if (pIsCrit) {
             projectile.setCritArrow(true);
-            projectile.setBaseDamage(Math.max(0, getArrowDamage(pAmmo) + ProjectileHelper.getWeaponDamageBonus(pWeapon)));
         }
+        projectile.setBaseDamage(Math.max(0, getArrowDamage(pAmmo) + ProjectileHelper.getWeaponDamageBonus(pWeapon)));
 
         return customArrow(projectile, pAmmo, pWeapon);
     }
