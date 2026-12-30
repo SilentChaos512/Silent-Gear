@@ -36,6 +36,14 @@ public class GearDartEntity extends GearArrowEntity {
     }
 
     /**
+     * Darts have no rod part. The whole needle is made from the main material.
+     */
+    @Override
+    public int getRodColor() {
+        return this.getTipColor();
+    }
+
+    /**
      * Called after a hit that dealt damage. The dart entity is always removed after this (unless it is piercing), so
      * drop the item if it survived.
      */

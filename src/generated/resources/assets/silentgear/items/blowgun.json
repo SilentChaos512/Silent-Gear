@@ -2,18 +2,36 @@
   "model": {
     "type": "minecraft:condition",
     "on_false": {
-      "type": "minecraft:model",
-      "model": "silentgear:item/blowgun",
-      "tints": [
-        {
-          "type": "silentgear:gear_part",
-          "part_type": "silentgear:main"
-        },
-        {
-          "type": "minecraft:constant",
-          "value": -1
-        }
-      ]
+      "type": "minecraft:condition",
+      "on_false": {
+        "type": "minecraft:model",
+        "model": "silentgear:item/blowgun",
+        "tints": [
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:main"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          }
+        ]
+      },
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "silentgear:item/blowgun_shooting",
+        "tints": [
+          {
+            "type": "silentgear:gear_part",
+            "part_type": "silentgear:main"
+          },
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          }
+        ]
+      },
+      "property": "silentgear:blowgun_shooting"
     },
     "on_true": {
       "type": "minecraft:model",

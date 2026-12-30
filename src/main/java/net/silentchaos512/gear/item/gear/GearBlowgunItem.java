@@ -15,6 +15,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.silentchaos512.gear.api.item.GearType;
 import net.silentchaos512.gear.api.part.PartType;
@@ -42,6 +44,12 @@ public class GearBlowgunItem extends GearBowItem {
 
     private static final float BASE_COOLDOWN = 16f;
     private static final float SHOT_POWER = 2.5f;
+
+    /**
+     * Replaces the normal swing when shooting. The type has no movement of its own, the client raises the blowgun to
+     * the player's mouth instead. Attacks still use the normal swing.
+     */
+    private static final SwingAnimation SHOOT_ANIMATION = new SwingAnimation(SwingAnimationType.NONE, 10);
 
     public GearBlowgunItem(Supplier<GearType> gearType, Item.Properties properties) {
         super(gearType, properties);
@@ -104,7 +112,16 @@ public class GearBlowgunItem extends GearBowItem {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.PLAYERS,
                 0.5f, 1.4f + level.getRandom().nextFloat() * 0.2f);
         player.awardStat(Stats.ITEM_USED.get(this));
-        return InteractionResult.SUCCESS;
+        // Other players are told about the swing by the server. CONSUME prevents the normal swing.
+        player.swing(hand, SHOOT_ANIMATION, false);
+        return InteractionResult.CONSUME;
+    }
+
+    /**
+     * Whether the swing is the animation for shooting a blowgun held in the given hand
+     */
+    public static boolean isShootAnimation(LivingEntity.@Nullable SwingDescription swing, InteractionHand hand) {
+        return swing != null && swing.hand() == hand && swing.animation().equals(SHOOT_ANIMATION);
     }
 
     /**

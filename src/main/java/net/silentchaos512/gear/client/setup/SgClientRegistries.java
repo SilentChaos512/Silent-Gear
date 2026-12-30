@@ -28,8 +28,8 @@ import net.silentchaos512.gear.client.color.item.PaintColor;
 import net.silentchaos512.gear.client.renderer.GearTridentSpecialRenderer;
 import net.silentchaos512.gear.client.renderer.blockentity.StoneAnvilRenderer;
 import net.silentchaos512.gear.client.renderer.entity.GearArrowRenderer;
-import net.silentchaos512.gear.client.renderer.entity.GearDartRenderer;
 import net.silentchaos512.gear.client.renderer.entity.GearThrownTridentRenderer;
+import net.silentchaos512.gear.client.renderer.item.BlowgunShootingProperty;
 import net.silentchaos512.gear.client.renderer.item.GearBrokenProperty;
 import net.silentchaos512.gear.client.renderer.item.GearPullProperty;
 import net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerScreen;
@@ -72,8 +72,8 @@ public final class SgClientRegistries {
 
         BLOCK_ENTITY_RENDERERS.registerRenderer(SgBlockEntities.STONE_ANVIL, StoneAnvilRenderer::new);
 
-        ENTITY_RENDERERS.registerRenderer(SgEntities.ARROW, GearArrowRenderer::new);
-        ENTITY_RENDERERS.registerRenderer(SgEntities.DART, GearDartRenderer::new);
+        ENTITY_RENDERERS.registerRenderer(SgEntities.ARROW, GearArrowRenderer::arrow);
+        ENTITY_RENDERERS.registerRenderer(SgEntities.DART, GearArrowRenderer::dart);
         ENTITY_RENDERERS.registerRenderer(SgEntities.FISHING_HOOK, FishingHookRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.SLINGSHOT_PROJECTILE, ThrownItemRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.TRIDENT_PROJECTILE, GearThrownTridentRenderer::new);
@@ -84,6 +84,7 @@ public final class SgClientRegistries {
 
         RANGE_SELECT_PROPERTIES.register("pull", () -> GearPullProperty.MAP_CODEC);
         CONDITIONAL_PROPERTIES.register("broken", () -> GearBrokenProperty.MAP_CODEC);
+        CONDITIONAL_PROPERTIES.register("blowgun_shooting", () -> BlowgunShootingProperty.MAP_CODEC);
 
         SPECIAL_MODEL_RENDERERS.register("gear_trident", () -> GearTridentSpecialRenderer.Unbaked.MAP_CODEC);
     }

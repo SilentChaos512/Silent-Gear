@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityTypes;
 import org.jetbrains.annotations.Nullable;
 import net.silentchaos512.gear.util.ProjectileHelper;
 import net.silentchaos512.gear.setup.gear.GearProperties;
+import net.silentchaos512.gear.item.gear.GearBlowgunItem;
 import net.silentchaos512.gear.item.gear.GearCrossbowItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -1964,6 +1965,9 @@ public final class SgGameTests {
             }
             if (!player.getCooldowns().isOnCooldown(weapon)) {
                 throw helper.assertionException("The blowgun should be on cooldown after a shot");
+            }
+            if (!GearBlowgunItem.isShootAnimation(player.getCurrentSwing(), InteractionHand.MAIN_HAND)) {
+                throw helper.assertionException("Shooting should play the blowgun's own animation, but the swing is " + player.getCurrentSwing());
             }
             damage.add(hitWithArrow(helper, dart));
             dart.discard();

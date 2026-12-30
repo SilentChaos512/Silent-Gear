@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.client.renderer.BlowgunClientExtensions;
 import net.silentchaos512.gear.client.renderer.GearShieldClientExtensions;
 import net.silentchaos512.gear.client.renderer.SgClientItemExtensions;
 import net.silentchaos512.gear.entity.GearFishingHook;
@@ -75,6 +76,11 @@ public final class SgEntities {
             event.registerItem(
                     new GearShieldClientExtensions(),
                     GearItemSets.SHIELD.gearItem()
+            );
+            // Raise the blowgun to the mouth when shooting
+            event.registerItem(
+                    new BlowgunClientExtensions(),
+                    GearItemSets.BLOWGUN.gearItem()
             );
             // Equipped armor colors
             event.registerItem(
