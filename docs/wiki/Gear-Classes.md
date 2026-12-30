@@ -60,6 +60,8 @@ Craft gear with a potion to dip it. The gear then applies the potion's effects t
 - **Bows, crossbows, slingshots, and blowguns** use a hit when their ammo hits a target. If the ammo is dipped (or is a vanilla tipped arrow), only the ammo's potion is used.
 - Armor, shields, and curios can't be dipped.
 
+Instant effects, like Harming, are added to the hit. Unlike with tipped arrows, Harming does its full damage no matter how much the hit did.
+
 Only hits that deal damage count. Dipping again replaces the old potion. Only regular potions work, not splash or lingering ones.
 
 Dipping is not related to the [coating](Parts) part. The potion is stored in the `silentgear:dip` data component, separate from the gear's parts: `{potion: "minecraft:poison", hits: 3}`.

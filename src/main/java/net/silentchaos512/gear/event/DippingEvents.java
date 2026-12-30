@@ -1,21 +1,26 @@
 package net.silentchaos512.gear.event;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.silentchaos512.gear.core.component.GearDip;
 import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
+import net.silentchaos512.gear.mixin.LivingEntityAccessor;
 import net.silentchaos512.gear.setup.SgDataComponents;
 
 import javax.annotation.Nullable;
@@ -39,12 +44,41 @@ public final class DippingEvents {
         GearDip dip = GearDip.get(stack);
         if (dip == null) return;
 
-        if (!target.isDeadOrDying()) {
-            DamageSource source = event.getSource();
-            Entity effectSource = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
-            dip.potion().forEachEffect(effect -> target.addEffect(effect, effectSource), GearDip.DURATION_SCALE);
-        }
         GearDip.useHit(stack);
+        DamageSource source = event.getSource();
+        Entity effectSource = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
+        dip.potion().forEachEffect(effect -> {
+            // Instant damage from an earlier effect may have killed the target
+            if (target.isDeadOrDying()) return;
+            if (effect.getEffect().value().isInstantaneous()) {
+                applyInstantEffect((ServerLevel) target.level(), target, effect, source.getEntity());
+            } else {
+                target.addEffect(effect, effectSource);
+            }
+        }, GearDip.DURATION_SCALE);
+    }
+
+    /**
+     * Applies an instant effect, like Harming, as a part of the hit. Added normally, it would do its damage a tick
+     * later, when the target only takes damage that is greater than the hit's. So dipped weapons that do more damage
+     * than the potion would gain nothing from it.
+     */
+    private static void applyInstantEffect(ServerLevel level, LivingEntity target, MobEffectInstance effect, @Nullable Entity attacker) {
+        if (!CommonHooks.canMobEffectBeApplied(target, effect, attacker)) return;
+
+        var accessor = (LivingEntityAccessor) target;
+        int cooldown = target.damageCooldownTime;
+        float lastHurt = accessor.silentgear$getLastHurt();
+        Vec3 movement = target.getDeltaMovement();
+
+        target.damageCooldownTime = 0;
+        // The attacker is the direct source too. Using the projectile would count this as another hit by it.
+        effect.getEffect().value().applyInstantaneousEffect(level, attacker, attacker, target, effect.getAmplifier(), 1.0);
+
+        // Later hits are resisted as if only the weapon had hit, and the target is not knocked back twice
+        target.damageCooldownTime = cooldown;
+        accessor.silentgear$setLastHurt(Math.max(lastHurt, accessor.silentgear$getLastHurt()));
+        target.setDeltaMovement(movement);
     }
 
     /**

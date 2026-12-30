@@ -177,6 +177,7 @@ public final class SgGameTests {
     private static final String BLOWGUN_SHOOTS_DARTS = "blowgun_shoots_darts";
     private static final String DARTS_MAY_BREAK_ON_IMPACT = "darts_may_break_on_impact";
     private static final String GEAR_CAN_BE_DIPPED = "gear_can_be_dipped";
+    private static final String DIPPED_HARMING_ADDS_DAMAGE = "dipped_harming_adds_damage";
     private static final String DIP_LASTS_FOR_A_FEW_HITS = "dip_lasts_for_a_few_hits";
     private static final String DIPPED_PROJECTILES_AND_RANGED_WEAPONS = "dipped_projectiles_and_ranged_weapons";
     private static final String GEAR_CRAFTED_WITH_UPGRADES = "gear_crafted_with_upgrades";
@@ -247,6 +248,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLOWGUN_SHOOTS_DARTS, () -> SgGameTests::blowgunShootsDarts);
         TEST_FUNCTIONS.register(DARTS_MAY_BREAK_ON_IMPACT, () -> SgGameTests::dartsMayBreakOnImpact);
         TEST_FUNCTIONS.register(GEAR_CAN_BE_DIPPED, () -> SgGameTests::gearCanBeDipped);
+        TEST_FUNCTIONS.register(DIPPED_HARMING_ADDS_DAMAGE, () -> SgGameTests::dippedHarmingAddsDamage);
         TEST_FUNCTIONS.register(DIP_LASTS_FOR_A_FEW_HITS, () -> SgGameTests::dipLastsForAFewHits);
         TEST_FUNCTIONS.register(DIPPED_PROJECTILES_AND_RANGED_WEAPONS, () -> SgGameTests::dippedProjectilesAndRangedWeapons);
         TEST_FUNCTIONS.register(GEAR_CRAFTED_WITH_UPGRADES, () -> SgGameTests::gearCraftedWithUpgrades);
@@ -331,6 +333,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLOWGUN_SHOOTS_DARTS);
         registerFunctionTest(event, environment, DARTS_MAY_BREAK_ON_IMPACT);
         registerFunctionTest(event, environment, GEAR_CAN_BE_DIPPED);
+        registerFunctionTest(event, environment, DIPPED_HARMING_ADDS_DAMAGE);
         registerFunctionTest(event, environment, DIP_LASTS_FOR_A_FEW_HITS);
         registerFunctionTest(event, environment, DIPPED_PROJECTILES_AND_RANGED_WEAPONS);
         registerFunctionTest(event, environment, GEAR_CRAFTED_WITH_UPGRADES);
@@ -2201,6 +2204,65 @@ public final class SgGameTests {
             throw helper.assertionException("Punching with a dart should not use its dip");
         }
         cow.discard();
+        helper.succeed();
+    }
+
+    /**
+     * Harming adds its full damage to hits that are stronger and weaker than it, once per hit, without letting other
+     * hits through the damage cooldown.
+     */
+    private static void dippedHarmingAddsDamage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        // Has no armor and lots of health
+        var golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, new BlockPos(0, 1, 0));
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        final int max = Config.Common.dippingHits.get();
+        for (float weaponDamage : new float[]{1, 20}) {
+            ItemStack dipped = dip(sword, Potions.HARMING);
+            player.setItemInHand(InteractionHand.MAIN_HAND, dipped);
+            golem.setHealth(golem.getMaxHealth());
+            golem.damageCooldownTime = 0;
+            golem.hurtServer(level, level.damageSources().playerAttack(player), weaponDamage);
+            float dealt = golem.getMaxHealth() - golem.getHealth();
+            if (Math.abs(dealt - weaponDamage - 6) > 0.01f || dipHits(dipped) != max - 1) {
+                throw helper.assertionException("A " + weaponDamage + " damage hit with Harming should do 6 more and use 1 of " + max + " hits, but did " + dealt + " and left " + dipHits(dipped));
+            }
+            // Same hit again during the cooldown. Harming's damage counts as the last hit if it was the strongest.
+            float before = golem.getHealth();
+            golem.hurtServer(level, level.damageSources().playerAttack(player), weaponDamage);
+            if (golem.getHealth() != before || dipHits(dipped) != max - 1) {
+                throw helper.assertionException("Harming should not reset the damage cooldown");
+            }
+        }
+
+        // Kills belong to the attacker
+        player.setItemInHand(InteractionHand.MAIN_HAND, dip(sword, Potions.HARMING));
+        golem.setHealth(3);
+        golem.damageCooldownTime = 0;
+        golem.hurtServer(level, level.damageSources().playerAttack(player), 1);
+        if (!golem.isDeadOrDying() || golem.getLastDamageSource() == null || golem.getLastDamageSource().getEntity() != player) {
+            throw helper.assertionException("The player should kill the target with Harming, but the last damage was " + golem.getLastDamageSource());
+        }
+        golem.discard();
+
+        // Projectiles, which must not count Harming as another hit
+        ItemStack trident = dip(createGear(helper, GearItemSets.TRIDENT.gearItem()), Potions.HARMING);
+        float[] damage = new float[2];
+        for (int i = 0; i < 2; ++i) {
+            ItemStack stack = i == 0 ? createGear(helper, GearItemSets.TRIDENT.gearItem()) : trident;
+            var thrown = new net.silentchaos512.gear.entity.projectile.GearThrownTrident(level, player, stack);
+            thrown.shootFromRotation(player, 0, 0, 0, 2.5f, 0);
+            damage[i] = hitWithArrow(helper, thrown);
+            if (i == 1 && dipHits(thrown.getPickupItemStackOrigin()) != max - 1) {
+                throw helper.assertionException("The trident should lose 1 of " + max + " hits, but has " + dipHits(thrown.getPickupItemStackOrigin()));
+            }
+            thrown.discard();
+        }
+        if (damage[0] <= 0 || Math.abs(damage[1] - damage[0] - 6) > 0.01f) {
+            throw helper.assertionException("Harming should add 6 damage to a trident, but it did " + damage[1] + " instead of " + damage[0]);
+        }
         helper.succeed();
     }
 
