@@ -19,6 +19,7 @@ import net.silentchaos512.gear.client.KeyTracker;
 import net.silentchaos512.gear.client.tooltip.FormatColorScheme;
 import net.silentchaos512.gear.client.util.GearTooltipFlag;
 import net.silentchaos512.gear.client.util.TextListBuilder;
+import net.silentchaos512.gear.core.component.GearDip;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.gear.part.CoreGearPart;
 import net.silentchaos512.gear.gear.part.PartInstance;
@@ -55,6 +56,11 @@ public class GearItemTooltips {
         if (GearData.isExampleGear(stack)) {
             newLines.add(TextUtil.withColor(misc("exampleOutput1"), Color.YELLOW));
             newLines.add(TextUtil.withColor(misc("exampleOutput2"), Color.YELLOW));
+        }
+
+        GearDip dip = GearDip.get(stack);
+        if (dip != null) {
+            newLines.add(dip.getTooltip());
         }
 
         PartList constructionParts = GearData.getConstruction(stack).parts();

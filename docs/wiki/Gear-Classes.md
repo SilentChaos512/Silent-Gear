@@ -49,6 +49,21 @@ Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a 
   - Crafting requires the blueprint and one main material. Darts take no other parts.
   - Darts can break when they hit something, less often if the material has more durability. The others can be picked up again, even after hitting a mob.
 
+# Dipping
+
+> Added after 4.5.3 (MC 26.4).
+
+Craft gear with a potion to dip it. The gear then applies the potion's effects to targets it hits, for 1/8 of the potion's duration, like tipped arrows. You get the empty bottle back. The tooltip shows the effects and the hits left.
+
+- **Tools and weapons** are dipped one at a time and get 3 hits. This can be changed with `dipping_hits` in `silentgear-common.toml`.
+- **Arrows and darts** get one hit each. One potion dips up to 8, one for each slot of the crafting grid. Those that miss are still dipped when you pick them up. Darts recovered from a mob are not.
+- **Bows, crossbows, slingshots, and blowguns** use a hit when their ammo hits a target. If the ammo is dipped (or is a vanilla tipped arrow), only the ammo's potion is used.
+- Armor, shields, and curios can't be dipped.
+
+Only hits that deal damage count. Dipping again replaces the old potion. Only regular potions work, not splash or lingering ones.
+
+Dipping is not related to the [coating](Parts) part. The potion is stored in the `silentgear:dip` data component, separate from the gear's parts: `{potion: "minecraft:poison", hits: 3}`.
+
 # Other Tools
 
 - **Shears** - Works mostly like vanilla shears.

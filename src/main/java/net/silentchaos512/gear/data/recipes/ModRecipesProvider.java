@@ -128,6 +128,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
     }
 
     private void registerSpecialRecipes() {
+        special(this.output, SgRecipes.DIPPING.get(), DippingRecipe::new);
         special(this.output, SgRecipes.FILL_REPAIR_KIT.get(), FillRepairKitRecipe::new);
         special(this.output, SgRecipes.SWAP_GEAR_PART.get(), GearPartSwapRecipe::new);
         special(this.output, SgRecipes.MOD_KIT_PAINT_PART.get(), ModKitPaintPartRecipe::new);

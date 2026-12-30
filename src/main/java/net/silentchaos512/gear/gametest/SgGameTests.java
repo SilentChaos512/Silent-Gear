@@ -82,7 +82,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.silentchaos512.gear.Config;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.core.component.GearDip;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.alchemy.Potions;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.material.Material;
 import net.silentchaos512.gear.api.part.GearPart;
@@ -172,6 +176,9 @@ public final class SgGameTests {
     private static final String BLOWGUN_AND_DART_CRAFTING = "blowgun_and_dart_crafting";
     private static final String BLOWGUN_SHOOTS_DARTS = "blowgun_shoots_darts";
     private static final String DARTS_MAY_BREAK_ON_IMPACT = "darts_may_break_on_impact";
+    private static final String GEAR_CAN_BE_DIPPED = "gear_can_be_dipped";
+    private static final String DIP_LASTS_FOR_A_FEW_HITS = "dip_lasts_for_a_few_hits";
+    private static final String DIPPED_PROJECTILES_AND_RANGED_WEAPONS = "dipped_projectiles_and_ranged_weapons";
     private static final String GEAR_CRAFTED_WITH_UPGRADES = "gear_crafted_with_upgrades";
     private static final String INGREDIENT_ITEMS_HAVE_KEYS = "ingredient_items_have_keys";
     private static final String SMITHING_TABLE_APPLIES_COATING = "smithing_table_applies_coating";
@@ -239,6 +246,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(BLOWGUN_AND_DART_CRAFTING, () -> SgGameTests::blowgunAndDartCrafting);
         TEST_FUNCTIONS.register(BLOWGUN_SHOOTS_DARTS, () -> SgGameTests::blowgunShootsDarts);
         TEST_FUNCTIONS.register(DARTS_MAY_BREAK_ON_IMPACT, () -> SgGameTests::dartsMayBreakOnImpact);
+        TEST_FUNCTIONS.register(GEAR_CAN_BE_DIPPED, () -> SgGameTests::gearCanBeDipped);
+        TEST_FUNCTIONS.register(DIP_LASTS_FOR_A_FEW_HITS, () -> SgGameTests::dipLastsForAFewHits);
+        TEST_FUNCTIONS.register(DIPPED_PROJECTILES_AND_RANGED_WEAPONS, () -> SgGameTests::dippedProjectilesAndRangedWeapons);
         TEST_FUNCTIONS.register(GEAR_CRAFTED_WITH_UPGRADES, () -> SgGameTests::gearCraftedWithUpgrades);
         TEST_FUNCTIONS.register(INGREDIENT_ITEMS_HAVE_KEYS, () -> SgGameTests::ingredientItemsHaveKeys);
         TEST_FUNCTIONS.register(SMITHING_TABLE_APPLIES_COATING, () -> SgGameTests::smithingTableAppliesCoating);
@@ -320,6 +330,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, BLOWGUN_AND_DART_CRAFTING);
         registerFunctionTest(event, environment, BLOWGUN_SHOOTS_DARTS);
         registerFunctionTest(event, environment, DARTS_MAY_BREAK_ON_IMPACT);
+        registerFunctionTest(event, environment, GEAR_CAN_BE_DIPPED);
+        registerFunctionTest(event, environment, DIP_LASTS_FOR_A_FEW_HITS);
+        registerFunctionTest(event, environment, DIPPED_PROJECTILES_AND_RANGED_WEAPONS);
         registerFunctionTest(event, environment, GEAR_CRAFTED_WITH_UPGRADES);
         registerFunctionTest(event, environment, INGREDIENT_ITEMS_HAVE_KEYS);
         registerFunctionTest(event, environment, SMITHING_TABLE_APPLIES_COATING);
@@ -2038,6 +2051,236 @@ public final class SgGameTests {
         helper.succeed();
     }
 
+    private static ItemStack potion(Holder<net.minecraft.world.item.alchemy.Potion> potion) {
+        return net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, potion);
+    }
+
+    private static ItemStack dip(ItemStack gear, Holder<net.minecraft.world.item.alchemy.Potion> potion) {
+        ItemStack result = gear.copy();
+        GearDip.set(result, new GearDip(new net.minecraft.world.item.alchemy.PotionContents(potion), GearDip.getMaxHits(gear)));
+        return result;
+    }
+
+    private static int dipHits(ItemStack stack) {
+        GearDip dip = GearDip.get(stack);
+        return dip == null ? 0 : dip.hits();
+    }
+
+    /**
+     * One potion dips one tool or weapon, or up to 8 projectiles, and leaves a bottle. The dip is separate from the
+     * item's parts and properties.
+     */
+    private static void gearCanBeDipped(GameTestHelper helper) {
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack poison = potion(Potions.POISON);
+
+        ItemStack dipped = craft(helper, List.of(sword, poison));
+        if (!dipped.is(sword.getItem()) || dipHits(dipped) != Config.Common.dippingHits.get()) {
+            throw helper.assertionException("Sword and potion should make a dipped sword, but made " + dipped);
+        }
+        if (!Objects.equals(sword.get(SgDataComponents.GEAR_CONSTRUCTION), dipped.get(SgDataComponents.GEAR_CONSTRUCTION))
+                || !Objects.equals(sword.get(SgDataComponents.GEAR_PROPERTIES), dipped.get(SgDataComponents.GEAR_PROPERTIES))) {
+            throw helper.assertionException("Dipping should not change parts or properties");
+        }
+        if (dipped.getHoverName().equals(sword.getHoverName())) {
+            throw helper.assertionException("Dipping should change the name, but it is " + dipped.getHoverName());
+        }
+        ItemStack recalculated = dipped.copy();
+        GearData.recalculateGearData(recalculated, null);
+        if (!ItemStack.isSameItemSameComponents(dipped, recalculated)) {
+            throw helper.assertionException("Recalculating should not change a dipped item");
+        }
+        var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+        ItemStack reloaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, dipped).getOrThrow()).getOrThrow();
+        if (!Objects.equals(GearDip.get(dipped), GearDip.get(reloaded))) {
+            throw helper.assertionException("The dip should be saved, but loaded " + GearDip.get(reloaded));
+        }
+
+        var remaining = net.silentchaos512.gear.crafting.recipe.DippingRecipe.INSTANCE.getRemainingItems(CraftingInput.of(2, 1, List.of(sword, poison)));
+        if (!remaining.get(0).isEmpty() || !remaining.get(1).is(Items.GLASS_BOTTLE)) {
+            throw helper.assertionException("Dipping should only leave a bottle, but left " + remaining);
+        }
+
+        // A second potion replaces the first, but is not wasted on an item that has a full dip of the same kind
+        if (!craft(helper, List.of(dipped, poison)).isEmpty()) {
+            throw helper.assertionException("Dipping again in the same potion should do nothing");
+        }
+        ItemStack redipped = craft(helper, List.of(dipped, potion(Potions.SLOWNESS)));
+        if (!ItemStack.isSameItemSameComponents(redipped, dip(sword, Potions.SLOWNESS))) {
+            throw helper.assertionException("A new potion should replace the old one, but made " + redipped);
+        }
+        ItemStack used = dipped.copy();
+        GearDip.useHit(used);
+        if (!ItemStack.isSameItemSameComponents(craft(helper, List.of(used, poison)), dipped)) {
+            throw helper.assertionException("Dipping again should refill the hits");
+        }
+
+        for (var item : List.of(GearItemSets.DART.gearItem(), GearItemSets.ARROW.gearItem())) {
+            ItemStack ammo = createGear(helper, item);
+            // Crafting uses one from each slot, so stacks must not be copied
+            ammo.setCount(16);
+            List<ItemStack> grid = new ArrayList<>(Collections.nCopies(8, ammo));
+            grid.add(poison);
+            ItemStack result = craft(helper, grid);
+            if (result.getCount() != 8 || dipHits(result) != 1) {
+                throw helper.assertionException("8 slots of ammo should make 8 with 1 hit, but made " + result);
+            }
+            if (craft(helper, List.of(ammo, poison)).getCount() != 1) {
+                throw helper.assertionException("1 slot of ammo should make 1");
+            }
+        }
+
+        ItemStack ironDart = createGear(helper, GearItemSets.DART.gearItem());
+        ItemStack goldDart = createGear(helper, GearItemSets.DART.gearItem(), MaterialInstance.of(Const.Materials.GOLD));
+        for (var grid : List.of(
+                List.of(sword, sword, poison),
+                List.of(sword, poison, poison),
+                List.of(sword, potion(Potions.WATER)),
+                List.of(ironDart, goldDart, poison),
+                List.of(createGear(helper, GearItemSets.CHESTPLATE.gearItem()), poison),
+                List.of(createGear(helper, GearItemSets.SHIELD.gearItem()), poison),
+                List.of(createGear(helper, GearItemSets.RING.gearItem()), poison))) {
+            ItemStack result = craft(helper, grid);
+            if (!result.isEmpty()) {
+                throw helper.assertionException(grid + " should not make anything, but made " + result);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Each melee hit that deals damage uses one hit of the dip and applies the potion for 1/8 of its duration. Then the
+     * item is the same as before it was dipped.
+     */
+    private static void dipLastsForAFewHits(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(0, 1, 0));
+        ItemStack sword = createGear(helper, GearItemSets.SWORD.gearItem());
+        ItemStack dipped = dip(sword, Potions.SLOWNESS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, dipped);
+
+        // Damage that doesn't come from the sword
+        cow.hurtServer(level, level.damageSources().thorns(player), 1);
+        // No damage
+        cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 100, 4));
+        hitCow(level, player, cow);
+        cow.removeEffect(MobEffects.RESISTANCE);
+        final int max = Config.Common.dippingHits.get();
+        if (dipHits(dipped) != max || cow.hasEffect(MobEffects.SLOWNESS)) {
+            throw helper.assertionException("Only hits with the sword that deal damage should count");
+        }
+
+        int fullDuration = Potions.SLOWNESS.value().getEffects().getFirst().getDuration();
+        for (int i = 1; i <= max; ++i) {
+            cow.removeAllEffects();
+            hitCow(level, player, cow);
+            var effect = cow.getEffect(MobEffects.SLOWNESS);
+            if (effect == null || effect.getDuration() != fullDuration / 8) {
+                throw helper.assertionException("Hit " + i + " should slow the target for 1/8 of " + fullDuration + " ticks, but the effect is " + effect);
+            }
+            if (dipHits(dipped) != max - i) {
+                throw helper.assertionException("Hit " + i + " of " + max + " should leave " + (max - i) + " but left " + dipHits(dipped));
+            }
+        }
+        cow.removeAllEffects();
+        hitCow(level, player, cow);
+        if (cow.hasEffect(MobEffects.SLOWNESS)) {
+            throw helper.assertionException("The dip should have run out");
+        }
+        if (!ItemStack.isSameItemSameComponents(dipped, sword)) {
+            throw helper.assertionException("The sword should be the same as before it was dipped");
+        }
+
+        // Punching with ammo
+        ItemStack dart = dip(createGear(helper, GearItemSets.DART.gearItem()), Potions.SLOWNESS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, dart);
+        hitCow(level, player, cow);
+        if (dipHits(dart) != 1 || cow.hasEffect(MobEffects.SLOWNESS)) {
+            throw helper.assertionException("Punching with a dart should not use its dip");
+        }
+        cow.discard();
+        helper.succeed();
+    }
+
+    private static void hitCow(ServerLevel level, Player player, LivingEntity cow) {
+        cow.setHealth(cow.getMaxHealth());
+        cow.damageCooldownTime = 0;
+        cow.hurtServer(level, level.damageSources().playerAttack(player), 1);
+    }
+
+    /**
+     * Dipped ammo is used before a dipped weapon. Weapons lose a hit when their projectile hits something, not when they
+     * shoot. Darts that are recovered from mobs are not dipped anymore.
+     */
+    private static void dippedProjectilesAndRangedWeapons(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        ItemStack blowgun = createGear(helper, GearItemSets.BLOWGUN.gearItem());
+        ItemStack dart = createGear(helper, GearItemSets.DART.gearItem(), MaterialInstance.of(Const.Materials.DIAMOND));
+        ItemStack dippedDart = dip(dart, Potions.SLOWNESS);
+        final int max = Config.Common.dippingHits.get();
+        Set<Holder<net.minecraft.world.effect.MobEffect>> effects = new HashSet<>();
+        var golemEffects = (java.util.function.Consumer<LivingEntity>) golem -> {
+            effects.clear();
+            golem.getActiveEffects().forEach(e -> effects.add(e.getEffect()));
+        };
+
+        // Weapon only
+        ItemStack weapon = dip(blowgun, Potions.WEAKNESS);
+        var shot = shootBlowgun(helper, player, weapon, dart.copy());
+        if (dipHits(weapon) != max) {
+            throw helper.assertionException("Shooting should not use the dip before the dart hits");
+        }
+        // Still counts if the shooter switches items
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(20, weapon);
+        hitWithArrow(helper, shot, golemEffects);
+        if (dipHits(player.getInventory().getItem(20)) != max - 1 || !effects.equals(Set.of(MobEffects.WEAKNESS))) {
+            throw helper.assertionException("The blowgun should lose 1 of " + max + " hits and cause weakness, but has " + dipHits(player.getInventory().getItem(20)) + " and caused " + effects);
+        }
+
+        // Both
+        weapon = dip(blowgun, Potions.WEAKNESS);
+        shot = shootBlowgun(helper, player, weapon, dippedDart.copy());
+        hitWithArrow(helper, shot, golemEffects);
+        if (dipHits(weapon) != max || !effects.equals(Set.of(MobEffects.SLOWNESS))) {
+            throw helper.assertionException("Only the dart's dip should be used, but the blowgun has " + dipHits(weapon) + " hits and the shot caused " + effects);
+        }
+        if (!ItemStack.isSameItemSameComponents(shot.getPickupItemStackOrigin(), dart)) {
+            throw helper.assertionException("A dart that hit a mob should be the same as one that was never dipped");
+        }
+
+        // Miss
+        BlockPos wall = BlockPos.containing(player.getEyePosition().add(0, 0, 2));
+        var oldState = helper.getLevel().getBlockState(wall);
+        helper.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        shot = shootBlowgun(helper, player, weapon, dippedDart.copy());
+        shot.setDeltaMovement(0, 0, 2.5);
+        for (int t = 0; t < 3 && !shot.isRemoved(); ++t) shot.tick();
+        helper.getLevel().setBlockAndUpdate(wall, oldState);
+        if (dipHits(shot.getPickupItemStackOrigin()) != 1 || dipHits(weapon) != max) {
+            throw helper.assertionException("Missing should not use any dip");
+        }
+        shot.discard();
+
+        // Thrown tridents use their own dip
+        ItemStack trident = dip(createGear(helper, GearItemSets.TRIDENT.gearItem()), Potions.SLOWNESS);
+        var thrown = new net.silentchaos512.gear.entity.projectile.GearThrownTrident(helper.getLevel(), player, trident);
+        thrown.shootFromRotation(player, 0, 0, 0, 2.5f, 0);
+        hitWithArrow(helper, thrown, golemEffects);
+        if (dipHits(thrown.getPickupItemStackOrigin()) != max - 1 || !effects.equals(Set.of(MobEffects.SLOWNESS))) {
+            throw helper.assertionException("The trident should lose 1 of " + max + " hits and cause slowness, but has " + dipHits(thrown.getPickupItemStackOrigin()) + " and caused " + effects);
+        }
+        thrown.discard();
+
+        // Darts may have dropped, and tests in the same chunk shoot from the same spot
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(6),
+                e -> e.getItem().is(GearItemSets.DART.gearItem())).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
     private static AbstractArrow shootBlowgun(GameTestHelper helper, Player player, ItemStack blowgun, ItemStack darts) {
         var level = helper.getLevel();
         player.getInventory().clearContent();
@@ -2074,6 +2317,10 @@ public final class SgGameTests {
      * {@linkplain #moveToShootingSpot shooting spot}.
      */
     private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow) {
+        return hitWithArrow(helper, arrow, golem -> {});
+    }
+
+    private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow, java.util.function.Consumer<LivingEntity> afterHit) {
         arrow.setCritArrow(false);
         // The arrow's path goes through the middle of the golem, 2 blocks ahead
         var golemPos = arrow.position().add(arrow.getDeltaMovement().normalize().scale(2)).subtract(0, 1.3, 0);
@@ -2087,6 +2334,7 @@ public final class SgGameTests {
             arrow.tick();
         }
         float dealt = before - golem.getHealth();
+        afterHit.accept(golem);
         golem.discard();
         return dealt;
     }

@@ -17,6 +17,7 @@ import net.silentchaos512.gear.api.part.MaterialGrade;
 import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.core.component.GearConstructionData;
+import net.silentchaos512.gear.core.component.GearDip;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.core.component.RepairKitCodecs;
 import net.silentchaos512.gear.core.component.TraitAddedEnchantments;
@@ -60,6 +61,13 @@ public class SgDataComponents {
             builder -> builder
                     .persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.INT)
+    );
+    // The potion a gear item is dipped in and the hits left. Not stored with the item's parts.
+    public static final Supplier<DataComponentType<GearDip>> DIP = REGISTRAR.registerComponentType(
+            "dip",
+            builder -> builder
+                    .persistent(GearDip.CODEC)
+                    .networkSynchronized(GearDip.STREAM_CODEC)
     );
     public static final Supplier<DataComponentType<TraitAddedEnchantments>> TRAIT_ENCHANTMENTS = REGISTRAR.registerComponentType(
             "trait_enchantments",
