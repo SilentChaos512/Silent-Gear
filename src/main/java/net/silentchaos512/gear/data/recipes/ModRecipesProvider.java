@@ -170,7 +170,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         toolBlueprint("bow", GearItemSets.BOW, " #/", "# /", " #/");
         toolBlueprint("crossbow", GearItemSets.CROSSBOW, "/#/", "###", " / ");
         toolBlueprint("slingshot", GearItemSets.SLINGSHOT, "# #", " / ", " / ");
-        toolBlueprint("blowgun", GearItemSets.BLOWGUN, "#/", "#/", "#/");
+        toolBlueprint("blowgun", GearItemSets.BLOWGUN, Ingredient.of(Items.BAMBOO), "#", "@", "#");
         toolBlueprint("shield", GearItemSets.SHIELD, tag(Tags.Items.INGOTS_IRON), "#@#", "///", " # ");
         toolBlueprint("arrow", GearItemSets.ARROW, tag(Tags.Items.FEATHERS), "#", "/", "@");
         toolBlueprint("dart", GearItemSets.DART, tag(Tags.Items.FEATHERS), "#@", "/ ");
@@ -1637,15 +1637,18 @@ public class ModRecipesProvider extends LibRecipeProvider {
         ShapedRecipeBuilder builderBlueprint = shaped(RecipeCategory.MISC, itemSet.blueprint())
                 .group("silentgear:blueprints/" + group)
                 .define('#', SgTags.Items.BLUEPRINT_PAPER)
-                .define('/', Tags.Items.RODS_WOODEN)
                 .unlockedBy("has_item", has(SgTags.Items.BLUEPRINT_PAPER));
 
         ShapedRecipeBuilder builderTemplate = shaped(RecipeCategory.MISC, itemSet.template())
                 .group("silentgear:blueprints/" + group)
                 .define('#', SgTags.Items.TEMPLATE_BOARDS)
-                .define('/', Tags.Items.RODS_WOODEN)
                 .unlockedBy("has_item", has(SgTags.Items.TEMPLATE_BOARDS));
 
+        // Unused keys are not allowed
+        if (String.join("", pattern).contains("/")) {
+            builderBlueprint.define('/', Tags.Items.RODS_WOODEN);
+            builderTemplate.define('/', Tags.Items.RODS_WOODEN);
+        }
         if (extra != null) {
             builderBlueprint.define('@', extra);
             builderTemplate.define('@', extra);

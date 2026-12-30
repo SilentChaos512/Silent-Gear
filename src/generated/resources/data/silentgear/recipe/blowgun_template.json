@@ -3,12 +3,12 @@
   "group": "silentgear:blueprints/blowgun",
   "key": {
     "#": "#silentgear:template_boards",
-    "/": "#c:rods/wooden"
+    "@": "minecraft:bamboo"
   },
   "pattern": [
-    "#/",
-    "#/",
-    "#/"
+    "#",
+    "@",
+    "#"
   ],
   "result": {
     "id": "silentgear:blowgun_template"
