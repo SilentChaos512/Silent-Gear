@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Power, Punch, and Flame can now be put on slingshots, and on blowguns too. They get less from Power and Flame than bows do: 40% less for blowguns and 30% less for slingshots
 - An advancement for crafting a blowgun
 
+### Changed
+- Slingshots now keep 50% of their main material's ranged damage instead of 25%, so better materials make more of a difference
+
 ### Fixed
 - Slingshots ignoring their ranged damage unless fully drawn. Damage now works the same as with bows
 - Dispensers dropping Silent Gear arrows instead of shooting them. They also shoot darts
