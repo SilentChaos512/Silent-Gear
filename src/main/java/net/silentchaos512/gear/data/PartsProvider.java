@@ -302,6 +302,14 @@ public final class PartsProvider extends PartsProviderBase {
                     .numberProperty(GearProperties.ATTACK_SPEED, 1.6f, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1f)
             )
+            .put(GearTypes.TOMAHAWK.get(), b -> b
+                    .numberProperty(GearProperties.RANGED_DAMAGE, 1, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.DRAW_SPEED, 1, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.ATTACK_DAMAGE, 4, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.ATTACK_SPEED, 1.1f, NumberProperty.Operation.ADD)
+                    .numberProperty(GearProperties.HARVEST_SPEED, -0.6f, NumberProperty.Operation.MULTIPLY_BASE)
+                    .numberProperty(GearProperties.REPAIR_EFFICIENCY, 1f)
+            )
             .put(GearTypes.TRIDENT.get(), b -> b
                     .numberProperty(GearProperties.RANGED_DAMAGE, 1, NumberProperty.Operation.ADD)
                     .numberProperty(GearProperties.DRAW_SPEED, 1, NumberProperty.Operation.ADD)

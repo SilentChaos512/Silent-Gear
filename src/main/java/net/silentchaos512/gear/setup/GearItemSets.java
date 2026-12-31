@@ -7,6 +7,7 @@ import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
+import net.silentchaos512.gear.core.component.ThrowableWeapon;
 import net.silentchaos512.gear.item.GearItemSet;
 import net.silentchaos512.gear.item.gear.*;
 import net.silentchaos512.gear.setup.gear.GearTypes;
@@ -32,6 +33,10 @@ public class GearItemSets {
                     .delayedHolderComponent(DataComponents.DAMAGE_TYPE, DamageTypes.SPEAR)
     );
     public static final GearItemSet<GearTridentItem> TRIDENT = set(GearTypes.TRIDENT, "trident_prongs", GearTridentItem::new);
+    public static final GearItemSet<GearTomahawkItem> TOMAHAWK = set(GearTypes.TOMAHAWK, "tomahawk_head", GearTomahawkItem::new,
+            p -> GearHelper.applyBasicItemProperties(p)
+                    .component(SgDataComponents.THROWABLE.get(), ThrowableWeapon.DEFAULT)
+    );
     public static final GearItemSet<GearMaceItem> MACE = set(GearTypes.MACE, "mace_core", GearMaceItem::new);
 
     public static final GearItemSet<GearShieldItem> SHIELD = set(GearTypes.SHIELD, "shield_plate", GearShieldItem::new);

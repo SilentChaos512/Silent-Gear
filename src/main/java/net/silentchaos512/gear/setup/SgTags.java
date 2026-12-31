@@ -31,6 +31,15 @@ public final class SgTags {
         public static final TagKey<Block> NETHERWOOD_SOIL = mod("netherwood_soil");
         public static final TagKey<Block> PROSPECTOR_HAMMER_TARGETS = mod("prospector_hammer_targets");
 
+        /**
+         * Broken by thrown weapons that hit them, which then keep flying
+         */
+        public static final TagKey<Block> THROWN_WEAPONS_BREAK = mod("thrown_weapons_break");
+        /**
+         * Thrown weapons fly through these
+         */
+        public static final TagKey<Block> THROWN_WEAPONS_PASS_THROUGH = mod("thrown_weapons_pass_through");
+
         public static final TagKey<Block> ORES_BORT = common("ores/bort");
         public static final TagKey<Block> ORES_CRIMSON_IRON = common("ores/crimson_iron");
         public static final TagKey<Block> ORES_AZURE_SILVER = common("ores/azure_silver");

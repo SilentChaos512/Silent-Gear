@@ -111,6 +111,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         tempGearStandardTool(GearItemSets.KATANA);
         tempGearStandardTool(GearItemSets.MACHETE);
         // Trident model created manually
+        tempGearStandardTool(GearItemSets.TOMAHAWK);
         tempGearStandardTool(GearItemSets.MACE);
         tempGearStandardTool(GearItemSets.KNIFE);
         tempGearStandardTool(GearItemSets.DAGGER);
@@ -143,6 +144,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.MACHETE);
         mainPartItemNewTextureNames(GearItemSets.SPEAR);
         mainPartItem(GearItemSets.TRIDENT);
+        mainPartItem(GearItemSets.TOMAHAWK);
         mainPartItem(GearItemSets.MACE);
         mainPartItem(GearItemSets.KNIFE);
         mainPartItem(GearItemSets.DAGGER);

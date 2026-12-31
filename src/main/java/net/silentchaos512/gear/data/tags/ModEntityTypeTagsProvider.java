@@ -21,6 +21,9 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         // Enchantments like Power only affect entities in this tag (#1011)
         tag(EntityTypeTags.ARROWS)
                 .add(SgEntities.ARROW.get().builtInRegistryHolder().key());
+        // Projectiles can only break blocks if they are in this tag
+        tag(EntityTypeTags.IMPACT_PROJECTILES)
+                .add(SgEntities.THROWN_WEAPON.get().builtInRegistryHolder().key());
         tag(SgTags.EntityTypes.TRIDENTS)
                 .add(EntityTypeIds.TRIDENT)
                 .add(SgEntities.TRIDENT_PROJECTILE.get().builtInRegistryHolder().key());

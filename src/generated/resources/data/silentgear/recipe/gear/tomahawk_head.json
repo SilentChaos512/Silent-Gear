@@ -1,0 +1,34 @@
+{
+  "type": "silentgear:compound_part",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "silentgear:blueprint",
+      "gear_type": "silentgear:tomahawk",
+      "part_type": "silentgear:main"
+    },
+    {
+      "neoforge:ingredient_type": "silentgear:material",
+      "gear_type": "silentgear:tomahawk",
+      "part_type": "silentgear:main"
+    },
+    {
+      "neoforge:ingredient_type": "silentgear:material",
+      "gear_type": "silentgear:tomahawk",
+      "part_type": "silentgear:main"
+    },
+    {
+      "neoforge:ingredient_type": "silentgear:material",
+      "gear_type": "silentgear:tomahawk",
+      "part_type": "silentgear:main"
+    },
+    {
+      "neoforge:ingredient_type": "silentgear:material",
+      "gear_type": "silentgear:tomahawk",
+      "part_type": "silentgear:main"
+    }
+  ],
+  "result": {
+    "id": "silentgear:tomahawk_head"
+  }
+}

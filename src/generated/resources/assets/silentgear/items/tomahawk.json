@@ -1,0 +1,42 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/tomahawk",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:rod"
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "silentgear:item/tomahawk_broken",
+      "tints": [
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:rod"
+        },
+        {
+          "type": "silentgear:gear_part",
+          "part_type": "silentgear:main"
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        }
+      ]
+    },
+    "property": "silentgear:broken"
+  }
+}

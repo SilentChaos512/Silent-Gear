@@ -1,6 +1,8 @@
 package net.silentchaos512.gear.setup;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -19,13 +21,16 @@ import net.silentchaos512.gear.api.util.DataResource;
 import net.silentchaos512.gear.core.component.GearConstructionData;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.core.component.RepairKitCodecs;
+import net.silentchaos512.gear.core.component.ThrowableWeapon;
 import net.silentchaos512.gear.core.component.TraitAddedEnchantments;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
 import net.silentchaos512.gear.util.TextUtil;
+import net.silentchaos512.gear.util.ThrowingHelper;
 import net.silentchaos512.lib.util.Color;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public class SgDataComponents {
@@ -134,6 +139,29 @@ public class SgDataComponents {
                     .persistent(RepairKitCodecs.MATERIAL_STORAGE_CODEC)
                     .networkSynchronized(RepairKitCodecs.MATERIAL_STORAGE_STREAM_CODEC)
     );
+    /**
+     * Lets any item with durability be thrown. See {@link ThrowingHelper}.
+     */
+    public static final Supplier<DataComponentType<ThrowableWeapon>> THROWABLE = REGISTRAR.registerComponentType(
+            "throwable",
+            builder -> builder
+                    .persistent(ThrowableWeapon.CODEC)
+                    .networkSynchronized(ThrowableWeapon.STREAM_CODEC)
+    );
+    // Not set on items with all of their throws
+    public static final Supplier<DataComponentType<Integer>> THROWS_USED = REGISTRAR.registerComponentType(
+            "throws_used",
+            builder -> builder
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+    );
+    // Matches thrown projectiles to the item they came from. Set by the first throw
+    public static final Supplier<DataComponentType<UUID>> THROWABLE_ID = REGISTRAR.registerComponentType(
+            "throwable_id",
+            builder -> builder
+                    .persistent(UUIDUtil.CODEC)
+                    .networkSynchronized(UUIDUtil.STREAM_CODEC)
+    );
 
     @EventBusSubscriber
     public static class TooltipHandler {
@@ -145,6 +173,11 @@ public class SgDataComponents {
                 int color = item.getOrDefault(PAINT_COLOR, 0) & 0xFFFFFF;
                 var text = Component.translatable("item.silentgear.paint.color", Color.format(color));
                 event.getToolTip().add(TextUtil.withColor(text, color | 0xFF000000));
+            }
+            var throwable = ThrowingHelper.getThrowable(item);
+            if (throwable != null) {
+                event.getToolTip().add(TextUtil.misc("throwsLeft", ThrowingHelper.getThrowsLeft(item), throwable.maxThrows())
+                        .withStyle(ChatFormatting.GRAY));
             }
         }
     }

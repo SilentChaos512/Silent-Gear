@@ -29,6 +29,7 @@ import net.silentchaos512.gear.client.renderer.GearTridentSpecialRenderer;
 import net.silentchaos512.gear.client.renderer.blockentity.StoneAnvilRenderer;
 import net.silentchaos512.gear.client.renderer.entity.GearArrowRenderer;
 import net.silentchaos512.gear.client.renderer.entity.GearThrownTridentRenderer;
+import net.silentchaos512.gear.client.renderer.entity.ThrownWeaponRenderer;
 import net.silentchaos512.gear.client.renderer.item.GearBrokenProperty;
 import net.silentchaos512.gear.client.renderer.item.GearPullProperty;
 import net.silentchaos512.gear.item.blueprint.book.BlueprintBookContainerScreen;
@@ -75,6 +76,7 @@ public final class SgClientRegistries {
         ENTITY_RENDERERS.registerRenderer(SgEntities.FISHING_HOOK, FishingHookRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.SLINGSHOT_PROJECTILE, ThrownItemRenderer::new);
         ENTITY_RENDERERS.registerRenderer(SgEntities.TRIDENT_PROJECTILE, GearThrownTridentRenderer::new);
+        ENTITY_RENDERERS.registerRenderer(SgEntities.THROWN_WEAPON, ThrownWeaponRenderer::new);
 
         ITEM_TINT_SOURCES.register("material", () -> MaterialColor.CODEC);
         ITEM_TINT_SOURCES.register("gear_part", () -> GearPartColor.CODEC);

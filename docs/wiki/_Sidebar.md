@@ -6,7 +6,7 @@
 - [Blueprints and Templates](Blueprints-and-Templates)
 
 **Gear and parts**
-- [Gear Classes](Gear-Classes)
+- [Gear Classes](Gear-Classes) · [Throwing Weapons](Throwing-Weapons)
 - [Parts](Parts)
 - [Curios](Curios)
 - [Repairing Gear](Repairing-Gear)

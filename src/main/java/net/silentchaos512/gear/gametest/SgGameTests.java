@@ -71,6 +71,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.silentchaos512.gear.util.TraitHelper;
+import net.silentchaos512.gear.util.ThrowingHelper;
+import net.silentchaos512.gear.entity.projectile.ThrownWeapon;
+import net.silentchaos512.gear.core.component.ThrowableWeapon;
+import net.neoforged.neoforge.event.EventHooks;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.util.ProblemReporter;
 import net.silentchaos512.gear.crafting.recipe.salvage.GearSalvagingRecipe;
 import net.silentchaos512.gear.item.CraftingItems;
 import net.minecraft.world.SimpleContainer;
@@ -105,6 +113,7 @@ import net.silentchaos512.gear.gear.trait.Trait;
 import net.silentchaos512.gear.gear.trait.effect.AttributeTraitEffect;
 import net.silentchaos512.gear.setup.GearItemSets;
 import net.silentchaos512.gear.setup.SgDataComponents;
+import net.silentchaos512.gear.setup.SgEntities;
 import net.silentchaos512.gear.setup.SgItems;
 import net.silentchaos512.gear.setup.SgRegistries;
 import net.silentchaos512.gear.setup.gear.GearTypes;
@@ -226,6 +235,10 @@ public final class SgGameTests {
     private static final String SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "smithing_refuses_upgrades_that_do_not_fit";
     private static final String ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "anvil_refuses_upgrades_that_do_not_fit";
     private static final String ANVIL_KEEPS_EXISTING_UPGRADES = "anvil_keeps_existing_upgrades";
+    private static final String THROWS_RETURN_WITHOUT_DUPLICATING = "throws_return_without_duplicating";
+    private static final String THROWN_WEAPONS_DEAL_DAMAGE = "thrown_weapons_deal_damage";
+    private static final String THROWN_WEAPONS_HIT_BLOCKS = "thrown_weapons_hit_blocks";
+    private static final String REPAIRS_RESTORE_THROWS = "repairs_restore_throws";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -290,6 +303,10 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::smithingRefusesUpgradesThatDoNotFit);
         TEST_FUNCTIONS.register(ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::anvilRefusesUpgradesThatDoNotFit);
         TEST_FUNCTIONS.register(ANVIL_KEEPS_EXISTING_UPGRADES, () -> SgGameTests::anvilKeepsExistingUpgrades);
+        TEST_FUNCTIONS.register(THROWS_RETURN_WITHOUT_DUPLICATING, () -> SgGameTests::throwsReturnWithoutDuplicating);
+        TEST_FUNCTIONS.register(THROWN_WEAPONS_DEAL_DAMAGE, () -> SgGameTests::thrownWeaponsDealDamage);
+        TEST_FUNCTIONS.register(THROWN_WEAPONS_HIT_BLOCKS, () -> SgGameTests::thrownWeaponsHitBlocks);
+        TEST_FUNCTIONS.register(REPAIRS_RESTORE_THROWS, () -> SgGameTests::repairsRestoreThrows);
     }
 
     private SgGameTests() {}
@@ -368,6 +385,10 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
         registerFunctionTest(event, environment, ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
         registerFunctionTest(event, environment, ANVIL_KEEPS_EXISTING_UPGRADES);
+        registerFunctionTest(event, environment, THROWS_RETURN_WITHOUT_DUPLICATING);
+        registerFunctionTest(event, environment, THROWN_WEAPONS_DEAL_DAMAGE);
+        registerFunctionTest(event, environment, THROWN_WEAPONS_HIT_BLOCKS);
+        registerFunctionTest(event, environment, REPAIRS_RESTORE_THROWS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -1889,9 +1910,17 @@ public final class SgGameTests {
      * {@linkplain #moveToShootingSpot shooting spot}.
      */
     private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow) {
+        // The middle of the golem
+        return hitWithArrow(helper, arrow, 1.3);
+    }
+
+    /**
+     * @param hitHeight How far above the golem's feet the arrow hits
+     */
+    private static float hitWithArrow(GameTestHelper helper, AbstractArrow arrow, double hitHeight) {
         arrow.setCritArrow(false);
-        // The arrow's path goes through the middle of the golem, 2 blocks ahead
-        var golemPos = arrow.position().add(arrow.getDeltaMovement().normalize().scale(2)).subtract(0, 1.3, 0);
+        // The arrow's path goes through the golem, 2 blocks ahead
+        var golemPos = arrow.position().add(arrow.getDeltaMovement().normalize().scale(2)).subtract(0, hitHeight, 0);
         if (!isEntityTicking(helper.getLevel(), EntityTypes.IRON_GOLEM.getDimensions().makeBoundingBox(golemPos).inflate(0.5))) {
             throw helper.assertionException("The target is not in an entity-ticking chunk, for the arrow at " + arrow.position());
         }
@@ -3108,5 +3137,278 @@ public final class SgGameTests {
             count += inventory.getStackInSlot(i).getCount();
         }
         return count;
+    }
+
+    /**
+     * Items that can be thrown: a tomahawk, and other gear and vanilla items that were given the component.
+     */
+    private static Map<String, ItemStack> makeThrowableItems(GameTestHelper helper) {
+        Map<String, ItemStack> items = new LinkedHashMap<>();
+        items.put("tomahawk", createGear(helper, GearItemSets.TOMAHAWK.gearItem()));
+        items.put("gear pickaxe", createGear(helper, GearItemSets.PICKAXE.gearItem()));
+        items.put("iron axe", new ItemStack(Items.IRON_AXE));
+        // Items with a use of their own
+        items.put("bow", new ItemStack(Items.BOW));
+        items.put("shield", new ItemStack(Items.SHIELD));
+        items.values().forEach(stack -> stack.set(SgDataComponents.THROWABLE.get(), ThrowableWeapon.DEFAULT));
+        return items;
+    }
+
+    /**
+     * Throws the item in the player's main hand, with the same events as a real player. Returns null if it didn't throw.
+     */
+    @Nullable
+    private static ThrownWeapon throwHeldItem(GameTestHelper helper, Player player, int chargeTicks) {
+        var result = CommonHooks.onItemRightClick(player, InteractionHand.MAIN_HAND);
+        if (result != InteractionResult.CONSUME || !player.isUsingItem()) return null;
+
+        var level = helper.getLevel();
+        var box = player.getBoundingBox().inflate(4);
+        Set<ThrownWeapon> before = new HashSet<>(level.getEntitiesOfClass(ThrownWeapon.class, box));
+        EventHooks.onUseItemStop(player, player.getMainHandItem(), player.getMainHandItem().getUseDuration(player) - chargeTicks);
+        player.stopUsingItem();
+        return level.getEntitiesOfClass(ThrownWeapon.class, box).stream()
+                .filter(e -> !before.contains(e))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static int countItems(Player player) {
+        int count = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); ++i) {
+            count += player.getInventory().getItem(i).getCount();
+        }
+        return count;
+    }
+
+    /**
+     * Any item with durability can be thrown if it has the component. The item stays with the player, who can throw it 4
+     * times. Picking up a projectile gives a throw back, never an item, and only to the player with the item it came
+     * from. This still works if the projectile is saved and loaded.
+     */
+    private static void throwsReturnWithoutDuplicating(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var otherPlayer = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        List<String> failures = new ArrayList<>();
+
+        var decoded = ThrowableWeapon.CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+        if (!decoded.equals(ThrowableWeapon.DEFAULT)) failures.add("An empty component should have the default settings, not " + decoded);
+
+        // Items without the component, or without durability, keep their normal use
+        for (ItemStack stack : List.of(new ItemStack(Items.IRON_AXE), new ItemStack(Items.STICK))) {
+            if (stack.is(Items.STICK)) stack.set(SgDataComponents.THROWABLE.get(), ThrowableWeapon.DEFAULT);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            if (CommonHooks.onItemRightClick(player, InteractionHand.MAIN_HAND) != null) failures.add(stack + " should not be throwable");
+        }
+
+        makeThrowableItems(helper).forEach((name, stack) -> {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            otherPlayer.getInventory().clearContent();
+            otherPlayer.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+            int maxThrows = ThrowableWeapon.DEFAULT.maxThrows();
+
+            if (stack.getUseAnimation() != ItemUseAnimation.TRIDENT || stack.getUseDuration(player) != ThrowingHelper.USE_DURATION) {
+                failures.add(name + " should be charged like a trident");
+            }
+            if (throwHeldItem(helper, player, ThrowingHelper.MIN_CHARGE_TICKS - 1) != null) failures.add(name + " was thrown by a quick click");
+
+            List<ThrownWeapon> thrown = new ArrayList<>();
+            for (int i = 0; i < maxThrows; ++i) {
+                var projectile = throwHeldItem(helper, player, 100);
+                if (projectile == null) {
+                    failures.add(name + " was not thrown the " + (i + 1) + ". time");
+                    return;
+                }
+                thrown.add(projectile);
+            }
+            if (player.getMainHandItem() != stack || countItems(player) != 1) failures.add(name + " should stay in the player's hand");
+            if (ThrowingHelper.getThrowsLeft(stack) != 0) failures.add(name + " should have no throws left, but has " + ThrowingHelper.getThrowsLeft(stack));
+            // Traits like Malleable can lower the durability cost of gear
+            int maxCost = maxThrows * ThrowableWeapon.DEFAULT.durabilityCost();
+            if (stack.getDamageValue() > maxCost || stack.getDamageValue() < (GearHelper.isGear(stack) ? 1 : maxCost)) {
+                failures.add(name + " has unexpected damage after throwing: " + stack.getDamageValue());
+            }
+            if (throwHeldItem(helper, player, 100) != null) failures.add(name + " was thrown with no throws left");
+
+            // Save and load one of them
+            var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            thrown.getFirst().saveWithoutId(output);
+            thrown.getFirst().discard();
+            var loaded = new ThrownWeapon(SgEntities.THROWN_WEAPON.get(), level);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
+            thrown.set(0, loaded);
+            if (!ItemStack.isSameItemSameComponents(loaded.getItem(), loaded.getPickupItemStackOrigin())) {
+                failures.add(name + " looks different after loading: " + loaded.getItem());
+            }
+
+            for (int i = 0; i < thrown.size(); ++i) {
+                var projectile = thrown.get(i);
+                // Can be picked up, as if it had landed
+                projectile.setNoPhysics(true);
+                projectile.shakeTime = 0;
+                projectile.playerTouch(otherPlayer);
+                if (projectile.isRemoved()) failures.add("A different player picked up the " + name);
+                projectile.playerTouch(player);
+                if (!projectile.isRemoved()) failures.add("The thrower could not pick up the " + name);
+                if (ThrowingHelper.getThrowsLeft(stack) != i + 1) {
+                    failures.add(String.format("%s should have %d throws after picking up, but has %d", name, i + 1, ThrowingHelper.getThrowsLeft(stack)));
+                }
+            }
+            if (countItems(player) != 1 || countItems(otherPlayer) != 1) failures.add("Picking up the " + name + " gave an item");
+        });
+
+        // Throws restored by repairs while a projectile is out must not add up to more than the maximum
+        ItemStack tomahawk = createGear(helper, GearItemSets.TOMAHAWK.gearItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, tomahawk);
+        var projectile = Objects.requireNonNull(throwHeldItem(helper, player, 100));
+        ThrowingHelper.restoreThrows(tomahawk, 10);
+        projectile.setNoPhysics(true);
+        projectile.shakeTime = 0;
+        projectile.playerTouch(player);
+        if (ThrowingHelper.getThrowsLeft(tomahawk) != 4) failures.add("A repaired tomahawk has " + ThrowingHelper.getThrowsLeft(tomahawk) + " throws");
+
+        // Broken gear can't be thrown
+        tomahawk.setDamageValue(tomahawk.getMaxDamage());
+        if (throwHeldItem(helper, player, 100) != null) failures.add("A broken tomahawk was thrown");
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Thrown damage follows the item's attack damage, grows with charge, and doubles for headshots.
+     */
+    private static void thrownWeaponsDealDamage(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        List<String> failures = new ArrayList<>();
+        makeThrowableItems(helper).forEach((name, stack) -> {
+            // Perfect aim, so every throw hits where the test expects
+            var throwable = new ThrowableWeapon(64, 14, 2f, 0f, 1f, 0f, 2f, 0, 45f);
+            stack.set(SgDataComponents.THROWABLE.get(), throwable);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            float expected = ThrowingHelper.getThrownDamage(stack, throwable);
+
+            float body = throwAtGolem(helper, player, 100, 1.3);
+            float head = throwAtGolem(helper, player, 100, 2.4);
+            float weak = throwAtGolem(helper, player, 5, 1.3);
+            SilentGear.LOGGER.info("Thrown {}: body {}, head {}, short charge {}, expected {}", name, body, head, weak, expected);
+            if (Math.abs(body - expected) > 0.1f) failures.add(String.format("%s should hit for %.2f, but hit for %.2f", name, expected, body));
+            if (Math.abs(head - 2 * expected) > 0.1f) failures.add(String.format("%s headshot should hit for %.2f, but hit for %.2f", name, 2 * expected, head));
+            if (weak <= 0 || weak >= body * 0.6f) failures.add(String.format("%s with a short charge hit for %.2f", name, weak));
+        });
+
+        ItemStack tomahawk = createGear(helper, GearItemSets.TOMAHAWK.gearItem());
+        float thrown = ThrowingHelper.getThrownDamage(tomahawk, ThrowableWeapon.DEFAULT);
+        if (thrown < 7 || thrown > 10) failures.add("An iron tomahawk should do about 8 damage when thrown, not " + thrown);
+        double melee = tomahawk.getAttributeModifiers().compute(Attributes.ATTACK_DAMAGE, 1.0, EquipmentSlot.MAINHAND);
+        if (melee < 5) failures.add("An iron tomahawk should also be a melee weapon, but only does " + melee);
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static float throwAtGolem(GameTestHelper helper, Player player, int chargeTicks, double hitHeight) {
+        var projectile = throwHeldItem(helper, player, chargeTicks);
+        if (projectile == null) {
+            throw helper.assertionException("Could not throw %s", player.getMainHandItem());
+        }
+        float dealt = hitWithArrow(helper, projectile, hitHeight);
+        projectile.discard();
+        return dealt;
+    }
+
+    /**
+     * Thrown weapons break glass, fly through leaves without harming them, and stick in other blocks, where they can be
+     * picked up.
+     */
+    private static void thrownWeaponsHitBlocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        ItemStack tomahawk = createGear(helper, GearItemSets.TOMAHAWK.gearItem());
+        tomahawk.set(SgDataComponents.THROWABLE.get(), new ThrowableWeapon(4, 14, 2f, 0f, 1f, 0f, 2f, 3, 45f));
+        player.setItemInHand(InteractionHand.MAIN_HAND, tomahawk);
+
+        // Three blocks tall, since the weapon falls as it flies
+        BlockPos eyes = BlockPos.containing(player.getEyePosition());
+        Map<Integer, Block> wall = Map.of(2, Blocks.GLASS, 3, Blocks.OAK_LEAVES, 4, Blocks.OAK_LEAVES, 6, Blocks.STONE);
+        wall.forEach((distance, block) -> {
+            for (int dy = -1; dy <= 1; ++dy) {
+                level.setBlockAndUpdate(eyes.offset(0, dy, distance), block.defaultBlockState());
+            }
+        });
+
+        var projectile = Objects.requireNonNull(throwHeldItem(helper, player, 100));
+        for (int i = 0; i < 40 && !projectile.isRemoved(); ++i) {
+            projectile.tick();
+        }
+        List<String> failures = new ArrayList<>();
+        int glass = 0;
+        int leaves = 0;
+        int stone = 0;
+        for (int dy = -1; dy <= 1; ++dy) {
+            if (level.getBlockState(eyes.offset(0, dy, 2)).is(Blocks.GLASS)) ++glass;
+            if (level.getBlockState(eyes.offset(0, dy, 3)).is(Blocks.OAK_LEAVES)) ++leaves;
+            if (level.getBlockState(eyes.offset(0, dy, 4)).is(Blocks.OAK_LEAVES)) ++leaves;
+            if (level.getBlockState(eyes.offset(0, dy, 6)).is(Blocks.STONE)) ++stone;
+        }
+        if (glass != 2) failures.add("One glass block should be broken, but " + (3 - glass) + " are");
+        if (leaves != 6) failures.add((6 - leaves) + " leaves were broken");
+        if (stone != 3) failures.add((3 - stone) + " stone blocks were broken");
+        double distance = projectile.getZ() - eyes.getZ();
+        if (distance < 5.5 || distance > 6.2) failures.add(String.format("The tomahawk should be stuck in the stone 6 blocks away, but is at %.2f", distance));
+        projectile.playerTouch(player);
+        if (!projectile.isRemoved() || ThrowingHelper.getThrowsLeft(tomahawk) != 4) failures.add("Could not pick up the landed tomahawk");
+
+        projectile.discard();
+        wall.keySet().forEach(z -> {
+            for (int dy = -1; dy <= 1; ++dy) level.setBlockAndUpdate(eyes.offset(0, dy, z), Blocks.AIR.defaultBlockState());
+        });
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Repairs give back one throw for each material, for gear and other items. Combining two items gives back all.
+     */
+    private static void repairsRestoreThrows(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        ItemStack tomahawk = createGear(helper, GearItemSets.TOMAHAWK.gearItem());
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        axe.set(SgDataComponents.THROWABLE.get(), ThrowableWeapon.DEFAULT);
+        for (ItemStack stack : List.of(tomahawk, axe)) {
+            stack.set(SgDataComponents.THROWS_USED.get(), 4);
+            stack.setDamageValue(12);
+            ItemStack repaired = getAnvilResult(helper, stack, new ItemStack(Items.IRON_INGOT));
+            if (ThrowingHelper.getThrowsLeft(repaired) != 1) {
+                failures.add(String.format("%s has %d throws after an anvil repair with 1 iron", stack, ThrowingHelper.getThrowsLeft(repaired)));
+            }
+        }
+
+        ItemStack combined = getAnvilResult(helper, axe, new ItemStack(Items.IRON_AXE));
+        if (ThrowingHelper.getThrowsLeft(combined) != 4) failures.add("Combining axes gives " + ThrowingHelper.getThrowsLeft(combined) + " throws");
+        ItemStack renamed = getAnvilResult(helper, axe, ItemStack.EMPTY);
+        if (!renamed.isEmpty() && ThrowingHelper.getThrowsLeft(renamed) != 0) failures.add("Renaming gave throws back");
+
+        ItemStack kit = new ItemStack(SgItems.CRUDE_REPAIR_KIT.get());
+        var input = CraftingInput.of(2, 2, List.of(tomahawk, kit, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)));
+        ItemStack quick = QuickRepairRecipe.INSTANCE.assemble(input);
+        if (ThrowingHelper.getThrowsLeft(quick) != 2) failures.add("A quick repair with 2 iron gives " + ThrowingHelper.getThrowsLeft(quick) + " throws");
+        if (ThrowingHelper.getThrowsLeft(tomahawk) != 0) failures.add("The repair changed the original item");
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
     }
 }

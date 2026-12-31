@@ -1,6 +1,7 @@
 package net.silentchaos512.gear.crafting.recipe;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
@@ -15,6 +16,7 @@ import net.silentchaos512.gear.item.RepairKitItem;
 import net.silentchaos512.gear.setup.SgRecipes;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 import net.silentchaos512.gear.util.GearData;
+import net.silentchaos512.gear.util.ThrowingHelper;
 import net.silentchaos512.lib.collection.StackList;
 
 import java.util.ArrayList;
@@ -93,15 +95,23 @@ public class QuickRepairRecipe extends CustomRecipe {
 
         // Repair with materials first
         repairWithLooseMaterials(gear, repairKit, mats);
+        int materialsUsed = mats.size();
 
         // Then use repair kit, if necessary
         if (gear.getDamageValue() > 0 && repairKit.getItem() instanceof RepairKitItem item) {
             int value = item.getDamageToRepair(gear, repairKit, RepairContext.Type.QUICK);
             if (value > 0) {
+                float kitMaterials = 0f;
+                for (float amount : item.getRepairMaterials(gear, repairKit, RepairContext.Type.QUICK).values()) {
+                    kitMaterials += amount;
+                }
+                materialsUsed += Mth.ceil(kitMaterials);
                 gear.setDamageValue(gear.getDamageValue() - value);
             }
         }
 
+        // Throwing weapons get one throw back for each material
+        ThrowingHelper.restoreThrows(gear, materialsUsed);
         GearData.incrementRepairedCount(gear, 1);
         GearData.recalculateGearData(gear, CommonHooks.getCraftingPlayer());
         return gear;

@@ -1,0 +1,14 @@
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    "silentgear:tomahawk_head",
+    {
+      "neoforge:ingredient_type": "silentgear:part_type",
+      "part_type": "silentgear:rod"
+    }
+  ],
+  "result": {
+    "id": "silentgear:tomahawk"
+  }
+}

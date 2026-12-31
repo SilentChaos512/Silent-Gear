@@ -4,6 +4,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Tomahawk, a throwing axe based on the one that was in Silent's Gems. It stays in your hand and can be thrown 4 times. Walk over a landed one to get the throw back, or repair the tomahawk to replace lost throws. Headshots do double damage
+- `silentgear:throwable` data component, which lets any item with durability be thrown the same way, including items from vanilla and other mods. For example, `/give @s iron_axe[silentgear:throwable={}]`
+- `silentgear:thrown_weapons_break` and `silentgear:thrown_weapons_pass_through` block tags. Thrown weapons break glass and fly through leaves by default
+
 ### Fixed
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result

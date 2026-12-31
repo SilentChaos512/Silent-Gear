@@ -28,6 +28,7 @@ Like harvest tools, these require a head (blade, etc.) and a rod to function. Up
 - **Mace** - Works like the vanilla mace, including the smash attack.
 - **Spear** - Works like vanilla spears since 4.1.0 (MC 1.21.11). On MC 1.21.1, spears are weaker than swords but have a longer attack reach. Spearheads were called spear tips before 4.1.0.
 - **Sword** - Just like vanilla swords, with similar damage and speed.
+- **Tomahawk** - A throwing axe that can be thrown 4 times without leaving your hand. See [Throwing Weapons](Throwing-Weapons). Can also chop wood, but slower than an axe, and it doesn't strip logs.
 - **Trident** - Works like the vanilla trident and can be thrown. Thrown damage, charge time and speed come from its ranged weapon and projectile properties.
 
 # Ranged Weapons
