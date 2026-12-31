@@ -226,6 +226,7 @@ public final class SgGameTests {
     private static final String SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "smithing_refuses_upgrades_that_do_not_fit";
     private static final String ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT = "anvil_refuses_upgrades_that_do_not_fit";
     private static final String ANVIL_KEEPS_EXISTING_UPGRADES = "anvil_keeps_existing_upgrades";
+    private static final String TRIDENTS_ARE_MELEE_WEAPONS = "tridents_are_melee_weapons";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -290,6 +291,7 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::smithingRefusesUpgradesThatDoNotFit);
         TEST_FUNCTIONS.register(ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT, () -> SgGameTests::anvilRefusesUpgradesThatDoNotFit);
         TEST_FUNCTIONS.register(ANVIL_KEEPS_EXISTING_UPGRADES, () -> SgGameTests::anvilKeepsExistingUpgrades);
+        TEST_FUNCTIONS.register(TRIDENTS_ARE_MELEE_WEAPONS, () -> SgGameTests::tridentsAreMeleeWeapons);
     }
 
     private SgGameTests() {}
@@ -368,6 +370,7 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, SMITHING_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
         registerFunctionTest(event, environment, ANVIL_REFUSES_UPGRADES_THAT_DO_NOT_FIT);
         registerFunctionTest(event, environment, ANVIL_KEEPS_EXISTING_UPGRADES);
+        registerFunctionTest(event, environment, TRIDENTS_ARE_MELEE_WEAPONS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -913,6 +916,28 @@ public final class SgGameTests {
         if (upgradeCount != upgrades.size() || parts.size() != partCount + upgrades.size()) {
             throw helper.assertionException("Hammer should have %s upgrades and %s parts in total, but has %s and %s",
                     upgrades.size(), partCount + upgrades.size(), upgradeCount, parts.size());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Tridents are hybrid weapons, not melee weapons, but must still use their attack damage and speed when held.
+     */
+    private static void tridentsAreMeleeWeapons(GameTestHelper helper) {
+        for (GearItem item : List.of(GearItemSets.TRIDENT.gearItem(), GearItemSets.SWORD.gearItem())) {
+            ItemStack weapon = createGear(helper, item);
+            var properties = GearData.getProperties(weapon);
+            var modifiers = weapon.getAttributeModifiers();
+            // Players have 1 attack damage and 4 attack speed without a weapon
+            double damage = modifiers.compute(Attributes.ATTACK_DAMAGE, 1.0, EquipmentSlot.MAINHAND);
+            double speed = modifiers.compute(Attributes.ATTACK_SPEED, 4.0, EquipmentSlot.MAINHAND);
+            double expectedDamage = 1.0 + properties.getNumber(GearProperties.ATTACK_DAMAGE);
+            double expectedSpeed = properties.getNumber(GearProperties.ATTACK_SPEED);
+            SilentGear.LOGGER.info("Melee {}: damage {}, speed {}", weapon.getItem(), damage, speed);
+            if (expectedDamage < 5 || Math.abs(damage - expectedDamage) > 0.01 || Math.abs(speed - expectedSpeed) > 0.01) {
+                throw helper.assertionException("%s should have %s attack damage and %s attack speed, but has %s and %s",
+                        weapon.getItem(), expectedDamage, expectedSpeed, damage, speed);
+            }
         }
         helper.succeed();
     }
