@@ -116,8 +116,8 @@ public final class GearHelper {
     public static boolean isAttackingItem(ItemInstance instance) {
         var type = getType(instance);
         return type.matches(GearTypes.MELEE_WEAPON.get(), false)
-                || type.matches(GearTypes.HARVEST_TOOL.get())
-                || type.matches(GearTypes.THROWING_WEAPON.get(), false);
+                || type.matches(GearTypes.HYBRID_WEAPON.get(), false)
+                || type.matches(GearTypes.HARVEST_TOOL.get());
     }
 
     /**

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result
 - Adding a misc upgrade in an anvil deleting any other misc upgrades on the gear
+- Tridents only doing 1 melee damage and ignoring their attack speed. Thrown damage was not affected
 
 ## [26.4-4.5.3] - 2026-12-27
 ### Changed
