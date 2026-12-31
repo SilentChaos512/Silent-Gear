@@ -240,6 +240,8 @@ public final class SgGameTests {
     private static final String THROWN_WEAPONS_DEAL_DAMAGE = "thrown_weapons_deal_damage";
     private static final String THROWN_WEAPONS_HIT_BLOCKS = "thrown_weapons_hit_blocks";
     private static final String REPAIRS_RESTORE_THROWS = "repairs_restore_throws";
+    private static final String HEADSHOTS_HIT_THE_FACE = "headshots_hit_the_face";
+    private static final String THROWS_DO_NOT_DESTROY_ITEMS = "throws_do_not_destroy_items";
 
     static {
         TEST_FUNCTIONS.register(ATTRIBUTE_MODIFIERS_STACK, () -> SgGameTests::attributeModifiersFromDifferentTraitsStack);
@@ -309,6 +311,8 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(THROWN_WEAPONS_DEAL_DAMAGE, () -> SgGameTests::thrownWeaponsDealDamage);
         TEST_FUNCTIONS.register(THROWN_WEAPONS_HIT_BLOCKS, () -> SgGameTests::thrownWeaponsHitBlocks);
         TEST_FUNCTIONS.register(REPAIRS_RESTORE_THROWS, () -> SgGameTests::repairsRestoreThrows);
+        TEST_FUNCTIONS.register(HEADSHOTS_HIT_THE_FACE, () -> SgGameTests::headshotsHitTheFace);
+        TEST_FUNCTIONS.register(THROWS_DO_NOT_DESTROY_ITEMS, () -> SgGameTests::throwsDoNotDestroyItems);
     }
 
     private SgGameTests() {}
@@ -392,6 +396,8 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, THROWN_WEAPONS_DEAL_DAMAGE);
         registerFunctionTest(event, environment, THROWN_WEAPONS_HIT_BLOCKS);
         registerFunctionTest(event, environment, REPAIRS_RESTORE_THROWS);
+        registerFunctionTest(event, environment, HEADSHOTS_HIT_THE_FACE);
+        registerFunctionTest(event, environment, THROWS_DO_NOT_DESTROY_ITEMS);
     }
 
     private static void registerFunctionTest(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment, String name) {
@@ -3430,6 +3436,93 @@ public final class SgGameTests {
         ItemStack quick = QuickRepairRecipe.INSTANCE.assemble(input);
         if (ThrowingHelper.getThrowsLeft(quick) != 2) failures.add("A quick repair with 2 iron gives " + ThrowingHelper.getThrowsLeft(quick) + " throws");
         if (ThrowingHelper.getThrowsLeft(tomahawk) != 0) failures.add("The repair changed the original item");
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Upright mobs can be hit in the head from any side. Wide mobs can only be hit in the face, not their back or rear.
+     */
+    private static void headshotsHitTheFace(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (var type : List.of(EntityTypes.ZOMBIE, EntityTypes.CREEPER, EntityTypes.SPIDER, EntityTypes.COW, EntityTypes.PIG, EntityTypes.SLIME, EntityTypes.MAGMA_CUBE)) {
+            boolean upright = type == EntityTypes.ZOMBIE || type == EntityTypes.CREEPER;
+            boolean hasHead = type != EntityTypes.SLIME && type != EntityTypes.MAGMA_CUBE;
+            var mob = helper.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
+            // Turned to the side, to check that the direction it faces matters
+            float yaw = 90f;
+            mob.setYRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.setYBodyRot(yaw);
+            Vec3 forward = Vec3.directionFromRotation(0f, yaw);
+            Vec3 side = Vec3.directionFromRotation(0f, yaw + 90f);
+            Vec3 down = new Vec3(0, -1, 0);
+            Vec3 eyes = mob.getEyePosition();
+            Vec3 face = upright ? eyes : eyes.add(forward.scale(mob.getBbWidth() / 2 - 0.1));
+            Vec3 feet = mob.position().add(0, 0.1, 0);
+
+            checkHeadshot(failures, mob, "face from the front", eyes, forward.scale(-1), hasHead);
+            checkHeadshot(failures, mob, "face from the side", face, side, hasHead);
+            checkHeadshot(failures, mob, "face from above", face, down, hasHead);
+            checkHeadshot(failures, mob, "feet from the front", feet, forward.scale(-1), false);
+            checkHeadshot(failures, mob, "center from behind", eyes, forward, upright);
+            checkHeadshot(failures, mob, "center from the side", eyes, side, upright);
+            checkHeadshot(failures, mob, "center from above", eyes, down, upright);
+            mob.discard();
+        }
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * @param aim       A point in the target that the path goes through
+     * @param direction The direction of the path
+     */
+    private static void checkHeadshot(List<String> failures, LivingEntity target, String name, Vec3 aim, Vec3 direction, boolean expected) {
+        // Same as in flight: the projectile is moved to where it hits, before checking
+        Vec3 start = aim.subtract(direction.scale(3));
+        Vec3 position = target.getBoundingBox().clip(start, aim.add(direction)).orElse(aim);
+        if (ThrowingHelper.isHeadshot(target, position, direction.scale(2)) != expected) {
+            failures.add(String.format("%s hit in the %s should %sbe a headshot", target.getType().getDescription().getString(), name, expected ? "" : "not "));
+        }
+    }
+
+    /**
+     * Items that aren't gear have no broken state, so they can't be thrown if that would destroy them.
+     */
+    private static void throwsDoNotDestroyItems(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        moveToShootingSpot(helper, player);
+        List<String> failures = new ArrayList<>();
+        int cost = ThrowableWeapon.DEFAULT.durabilityCost();
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        axe.set(SgDataComponents.THROWABLE.get(), ThrowableWeapon.DEFAULT);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+
+        axe.setDamageValue(axe.getMaxDamage() - cost);
+        if (throwHeldItem(helper, player, 100) != null) failures.add("An axe was thrown with " + cost + " durability left");
+        axe.setDamageValue(axe.getMaxDamage() - cost - 1);
+        if (throwHeldItem(helper, player, 100) == null) failures.add("An axe with enough durability was not thrown");
+        if (axe.isEmpty() || axe.getMaxDamage() - axe.getDamageValue() != 1) failures.add("The axe should have 1 durability left: " + axe);
+
+        // Gear breaks, but is not destroyed
+        ItemStack tomahawk = createGear(helper, GearItemSets.TOMAHAWK.gearItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, tomahawk);
+        tomahawk.setDamageValue(tomahawk.getMaxDamage() - 2);
+        var projectile = throwHeldItem(helper, player, 100);
+        if (projectile == null) failures.add("A tomahawk that is almost broken should be thrown");
+        if (tomahawk.isEmpty() || player.getMainHandItem() != tomahawk) failures.add("The tomahawk was destroyed");
+        if (projectile != null) {
+            projectile.setNoPhysics(true);
+            projectile.shakeTime = 0;
+            projectile.playerTouch(player);
+            if (ThrowingHelper.getThrowsLeft(tomahawk) != 4) failures.add("The broken tomahawk did not get its throw back");
+        }
 
         if (!failures.isEmpty()) {
             throw helper.assertionException(String.join("; ", failures));

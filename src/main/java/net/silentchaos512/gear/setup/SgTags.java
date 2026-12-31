@@ -80,6 +80,10 @@ public final class SgTags {
 
     public static final class EntityTypes {
         public static final TagKey<EntityType<?>> TRIDENTS = common("tridents");
+        /**
+         * Thrown weapons can't get headshots on these, because they have no clear head
+         */
+        public static final TagKey<EntityType<?>> NO_HEADSHOTS = TagKey.create(Registries.ENTITY_TYPE, SilentGear.getId("no_headshots"));
 
         private static TagKey<EntityType<?>> common(String path) {
             return TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("c", path));

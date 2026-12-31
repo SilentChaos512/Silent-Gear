@@ -6,14 +6,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.silentchaos512.gear.core.component.ThrowableWeapon;
 import net.silentchaos512.gear.entity.projectile.ThrownWeapon;
 import net.silentchaos512.gear.item.gear.GearTridentItem;
 import net.silentchaos512.gear.setup.SgDataComponents;
+import net.silentchaos512.gear.setup.SgTags;
 import net.silentchaos512.gear.setup.gear.GearProperties;
 
 import javax.annotation.Nullable;
@@ -40,6 +43,12 @@ public final class ThrowingHelper {
      * Clients lose track of projectiles that are faster than this.
      */
     private static final float MAX_SPEED = 4f;
+    /**
+     * Mobs that are wider than this, relative to their height, have their head in front of their body.
+     */
+    private static final float HEAD_IN_FRONT_RATIO = 0.6f;
+    private static final double MIN_HEAD_RADIUS = 0.3;
+    private static final double HEADSHOT_DEPTH = 0.5;
 
     private ThrowingHelper() {}
 
@@ -69,10 +78,47 @@ public final class ThrowingHelper {
     }
 
     public static boolean canThrow(ItemStack stack, Player player) {
-        if (!isThrowable(stack) || player.isSpectator() || player.getCooldowns().isOnCooldown(stack)) return false;
-        // Gear that is broken still exists. Other items are gone once they break.
+        ThrowableWeapon throwable = getThrowable(stack);
+        if (throwable == null || player.isSpectator() || player.getCooldowns().isOnCooldown(stack)) return false;
         if (GearHelper.isGear(stack) && GearHelper.isBroken(stack)) return false;
-        return player.hasInfiniteMaterials() || getThrowsLeft(stack) > 0;
+        return player.hasInfiniteMaterials() || (getThrowsLeft(stack) > 0 && !wouldBeDestroyed(stack, throwable));
+    }
+
+    /**
+     * Other items are gone once they break, which would leave the projectile with nothing to return to. This doesn't
+     * consider that Unbreaking or traits might save the item.
+     */
+    private static boolean wouldBeDestroyed(ItemStack stack, ThrowableWeapon throwable) {
+        if (!stack.isDamageableItem() || throwable.durabilityCost() <= 0) return false;
+        if (GearHelper.isGear(stack) && (!GearHelper.canBreakPermanently(stack) || GearHelper.isUnbreakable(stack))) return false;
+        return stack.getMaxDamage() - stack.getDamageValue() <= throwable.durabilityCost();
+    }
+
+    /**
+     * Checks for a hit near the target's face. The server doesn't know where the head of a mob's model is, so this
+     * estimates it. Eyes are at the right height, but always in the horizontal center of the mob. That works for upright
+     * mobs. Mobs that are wide for their height, like spiders and cows, have their head at the front of the body.
+     *
+     * @param position The projectile's position, on or just before the target
+     * @param motion   The projectile's motion
+     */
+    public static boolean isHeadshot(LivingEntity target, Vec3 position, Vec3 motion) {
+        if (target.is(SgTags.EntityTypes.NO_HEADSHOTS)) return false;
+
+        float width = target.getBbWidth();
+        float height = target.getBbHeight();
+        Vec3 head = target.getEyePosition();
+        if (width > height * HEAD_IN_FRONT_RATIO) {
+            head = head.add(Vec3.directionFromRotation(0f, target.yBodyRot).scale(width / 2.0));
+        }
+        // The upper limit is for tiny mobs, which would be all head
+        double radius = Math.min(Math.max(MIN_HEAD_RADIUS, height / 7.0), Math.max(width, height) / 3.0);
+
+        // Only follow the path a short way into the target, so that hits from behind don't reach the head through the body
+        Vec3 direction = motion.normalize();
+        Vec3 entry = target.getBoundingBox().clip(position.subtract(motion), position.add(motion)).orElse(position);
+        double depth = Math.clamp(head.subtract(entry).dot(direction), 0.0, HEADSHOT_DEPTH);
+        return entry.add(direction.scale(depth)).distanceToSqr(head) <= radius * radius;
     }
 
     /**
@@ -155,7 +201,6 @@ public final class ThrowingHelper {
 
         if (spendThrow) {
             stack.set(SgDataComponents.THROWS_USED.get(), getThrowsUsed(stack) + 1);
-            // Last, since this can break the item
             stack.hurtAndBreak(throwable.durabilityCost(), player, hand);
         }
         return projectile;

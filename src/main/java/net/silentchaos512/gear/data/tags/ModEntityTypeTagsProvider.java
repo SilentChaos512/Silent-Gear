@@ -24,6 +24,9 @@ public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         // Projectiles can only break blocks if they are in this tag
         tag(EntityTypeTags.IMPACT_PROJECTILES)
                 .add(SgEntities.THROWN_WEAPON.get().builtInRegistryHolder().key());
+        tag(SgTags.EntityTypes.NO_HEADSHOTS)
+                .add(EntityTypeIds.SLIME)
+                .add(EntityTypeIds.MAGMA_CUBE);
         tag(SgTags.EntityTypes.TRIDENTS)
                 .add(EntityTypeIds.TRIDENT)
                 .add(SgEntities.TRIDENT_PROJECTILE.get().builtInRegistryHolder().key());

@@ -329,7 +329,7 @@ public final class GearHelper {
         return damage;
     }
 
-    private static boolean canBreakPermanently(ItemInstance stack) {
+    public static boolean canBreakPermanently(ItemInstance stack) {
         return (Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get()) || TraitHelper.hasTrait(stack, Const.Traits.RED_CARD);
     }
 

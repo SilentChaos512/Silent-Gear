@@ -151,15 +151,9 @@ public class ThrownWeapon extends AbstractArrow {
     }
 
     private boolean isHeadshot(Entity target) {
-        if (!(target instanceof LivingEntity) || this.getThrowable().headshotMultiplier() == 1f) return false;
-
-        // Where the flight path enters the target
-        Vec3 motion = this.getDeltaMovement();
-        double hitY = target.getBoundingBox()
-                .clip(this.position().subtract(motion), this.position().add(motion))
-                .map(Vec3::y)
-                .orElse(this.getY());
-        return hitY > target.getEyeY() - target.getBbHeight() / 7.0;
+        return this.getThrowable().headshotMultiplier() != 1f
+                && target instanceof LivingEntity livingTarget
+                && ThrowingHelper.isHeadshot(livingTarget, this.position(), this.getDeltaMovement());
     }
 
     @Override
