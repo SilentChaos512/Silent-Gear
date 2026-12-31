@@ -39,6 +39,8 @@ Includes all gear types added by Silent Gear, all of which are under the `silent
                 - slingshot
             - hybrid_weapon
                 - trident
+                - throwing_weapon
+                    - tomahawk
         - shield
     - projectile
         - arrow

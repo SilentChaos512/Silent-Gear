@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "silentgear:blueprints/tomahawk",
+  "key": {
+    "#": "#silentgear:template_boards",
+    "/": "#c:rods/wooden"
+  },
+  "pattern": [
+    "###",
+    "#/ ",
+    " / "
+  ],
+  "result": {
+    "id": "silentgear:tomahawk_template"
+  }
+}

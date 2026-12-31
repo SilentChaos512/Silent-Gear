@@ -226,11 +226,13 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 GearItemSets.MACHETE.gearItem(),
                 GearItemSets.SPEAR.gearItem(),
                 GearItemSets.SWORD.gearItem(),
+                GearItemSets.TOMAHAWK.gearItem(),
                 GearItemSets.TRIDENT.gearItem());
         builder(Tags.Items.RANGED_WEAPON_TOOLS,
                 GearItemSets.BOW.gearItem(),
                 GearItemSets.CROSSBOW.gearItem(),
                 GearItemSets.SLINGSHOT.gearItem(),
+                GearItemSets.TOMAHAWK.gearItem(),
                 GearItemSets.TRIDENT.gearItem());
         builder(Tags.Items.MINING_TOOL_TOOLS,
                 GearItemSets.HAMMER.gearItem(),
@@ -255,7 +257,8 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.MACHETE.gearItem())
                 .add(GearItemSets.SPEAR.gearItem())
                 .add(GearItemSets.KNIFE.gearItem())
-                .add(GearItemSets.DAGGER.gearItem());
+                .add(GearItemSets.DAGGER.gearItem())
+                .add(GearItemSets.TOMAHAWK.gearItem());
         tag(ItemTags.SWEEPING_ENCHANTABLE)
                 .add(GearItemSets.SWORD.gearItem())
                 .add(GearItemSets.KATANA.gearItem())
@@ -308,6 +311,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.DAGGER.gearItem())
                 .add(GearItemSets.SPEAR.gearItem())
                 .add(GearItemSets.TRIDENT.gearItem())
+                .add(GearItemSets.TOMAHAWK.gearItem())
                 .add(GearItemSets.MACE.gearItem())
                 .add(GearItemSets.SHIELD.gearItem())
                 .add(GearItemSets.BOW.gearItem())

@@ -22,6 +22,7 @@ import net.silentchaos512.gear.entity.GearFishingHook;
 import net.silentchaos512.gear.entity.projectile.GearArrowEntity;
 import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
 import net.silentchaos512.gear.entity.projectile.SlingshotProjectile;
+import net.silentchaos512.gear.entity.projectile.ThrownWeapon;
 import net.silentchaos512.gear.item.gear.GearArmorItem;
 
 public final class SgEntities {
@@ -45,6 +46,12 @@ public final class SgEntities {
             () -> EntityType.Builder.<GearThrownTrident>of(GearThrownTrident::new, MobCategory.MISC)
                     .eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, SilentGear.getId("thrown_trident")))
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_WEAPON = ENTITIES.register(
+            "thrown_weapon",
+            () -> EntityType.Builder.<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, SilentGear.getId("thrown_weapon")))
     );
 
 

@@ -115,7 +115,9 @@ public final class GearHelper {
 
     public static boolean isAttackingItem(ItemInstance instance) {
         var type = getType(instance);
-        return type.matches(GearTypes.MELEE_WEAPON.get(), false) || type.matches(GearTypes.HARVEST_TOOL.get());
+        return type.matches(GearTypes.MELEE_WEAPON.get(), false)
+                || type.matches(GearTypes.HYBRID_WEAPON.get(), false)
+                || type.matches(GearTypes.HARVEST_TOOL.get());
     }
 
     /**
@@ -327,7 +329,7 @@ public final class GearHelper {
         return damage;
     }
 
-    private static boolean canBreakPermanently(ItemInstance stack) {
+    public static boolean canBreakPermanently(ItemInstance stack) {
         return (Config.Common.isLoaded() && Config.Common.gearBreaksPermanently.get()) || TraitHelper.hasTrait(stack, Const.Traits.RED_CARD);
     }
 

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "silentgear:item/tomahawk/rod_generic_lc",
+    "layer1": "silentgear:item/tomahawk/broken/main_generic_hc",
+    "layer2": "silentgear:item/tomahawk/broken/_highlight"
+  }
+}

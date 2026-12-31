@@ -77,6 +77,10 @@ public class GearTypes {
                     .build()
                                     
     );
+    public static final DeferredHolder<GearType, GearType> THROWING_WEAPON = REGISTRAR.register("throwing_weapon",
+            () -> GearType.Builder.of(HYBRID_WEAPON)
+                    .build()
+    );
     public static final DeferredHolder<GearType, GearType> CURIO = REGISTRAR.register("curio",
             () -> GearType.Builder.of(ALL)
                     .relevantPropertyGroups(
@@ -206,6 +210,19 @@ public class GearTypes {
     public static final DeferredHolder<GearType, GearType> TRIDENT = REGISTRAR.register("trident",
             () -> GearType.Builder.of(HYBRID_WEAPON)
                     .toolActions(ItemAbilities.DEFAULT_TRIDENT_ACTIONS)
+                    .build()
+    );
+
+    // Throwing weapons
+    public static final DeferredHolder<GearType, GearType> TOMAHAWK = REGISTRAR.register("tomahawk",
+            () -> GearType.Builder.of(THROWING_WEAPON)
+                    .relevantPropertyGroups(
+                            GearPropertyGroups.SPECIAL,
+                            GearPropertyGroups.GENERAL,
+                            GearPropertyGroups.HARVEST,
+                            GearPropertyGroups.ATTACK,
+                            GearPropertyGroups.PROJECTILE
+                    )
                     .build()
     );
 

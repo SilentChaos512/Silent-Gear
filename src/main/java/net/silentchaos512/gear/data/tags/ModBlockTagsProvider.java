@@ -153,6 +153,11 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(SgTags.Blocks.PROSPECTOR_HAMMER_TARGETS)
                 .add(Blocks.ANCIENT_DEBRIS)
                 .addTag(Tags.BlockItems.ORES.block());
+        tag(SgTags.Blocks.THROWN_WEAPONS_BREAK)
+                .addTag(Tags.BlockItems.GLASS_BLOCKS.block())
+                .addTag(Tags.BlockItems.GLASS_PANES.block());
+        tag(SgTags.Blocks.THROWN_WEAPONS_PASS_THROUGH)
+                .addTag(BlockTags.LEAVES);
 
         // NeoForge
         builder(SgTags.Blocks.ORES_BORT, SgBlocks.BORT_ORE, SgBlocks.DEEPSLATE_BORT_ORE);

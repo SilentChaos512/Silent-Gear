@@ -1,0 +1,39 @@
+{
+  "type": "silentgear:core",
+  "crafting": {
+    "can_salvage": true,
+    "gear_type_blacklist": [],
+    "ingredient": "silentgear:tomahawk_head"
+  },
+  "display": {
+    "name": {
+      "translate": "item.silentgear.tomahawk_head"
+    },
+    "name_prefix": ""
+  },
+  "gear_type": "silentgear:tomahawk",
+  "part_type": "silentgear:main",
+  "properties": {
+    "attack_damage": {
+      "operation": "ADD",
+      "value": 4.0
+    },
+    "attack_speed": {
+      "operation": "ADD",
+      "value": 1.1
+    },
+    "draw_speed": {
+      "operation": "ADD",
+      "value": 1.0
+    },
+    "harvest_speed": {
+      "operation": "MULTIPLY_BASE",
+      "value": -0.6
+    },
+    "ranged_damage": {
+      "operation": "ADD",
+      "value": 1.0
+    },
+    "repair_efficiency": 1.0
+  }
+}

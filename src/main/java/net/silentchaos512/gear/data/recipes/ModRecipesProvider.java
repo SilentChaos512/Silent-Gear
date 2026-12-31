@@ -155,6 +155,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         toolBlueprint("pickaxe", GearItemSets.PICKAXE, "###", " / ", " / ");
         toolBlueprint("shovel", GearItemSets.SHOVEL, "#", "/", "/");
         toolBlueprint("axe", GearItemSets.AXE, "##", "#/", " /");
+        toolBlueprint("tomahawk", GearItemSets.TOMAHAWK, "###", "#/ ", " / ");
         toolBlueprint("paxel", GearItemSets.PAXEL, "###", "#/#", " /#");
         toolBlueprint("hammer", GearItemSets.HAMMER, "###", "###", " / ");
         toolBlueprint("excavator", GearItemSets.EXCAVATOR, "# #", "###", " / ");
@@ -553,6 +554,7 @@ public class ModRecipesProvider extends LibRecipeProvider {
         toolRecipes(this.output, "machete", 3, GearItemSets.MACHETE);
         toolRecipes(this.output, "spear", 1, GearItemSets.SPEAR);
         toolRecipes(this.output, "trident", 3, GearItemSets.TRIDENT);
+        toolRecipes(this.output, "tomahawk", 4, GearItemSets.TOMAHAWK);
         maceRecipes();
         toolRecipes(this.output, "knife", 1, GearItemSets.KNIFE);
         toolRecipes(this.output, "dagger", 1, GearItemSets.DAGGER);
