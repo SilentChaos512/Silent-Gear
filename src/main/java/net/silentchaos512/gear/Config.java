@@ -31,6 +31,7 @@ public final class Config {
         public static final ModConfigSpec.BooleanValue sendGearBrokenMessage;
         public static final ModConfigSpec.EnumValue<IAoeTool.MatchMode> matchModeStandard;
         public static final ModConfigSpec.EnumValue<IAoeTool.MatchMode> matchModeOres;
+        public static final ModConfigSpec.IntValue dippingHits;
         public static final ModConfigSpec.IntValue damageFactorLevels;
         public static final ModConfigSpec.BooleanValue gearBreaksPermanently;
         public static final ModConfigSpec.EnumValue<MaterialGrade> graderMedianGrade;
@@ -163,6 +164,11 @@ public final class Config {
                         .comment("How frequently gear will recalculate properties as damaged",
                                 "Higher numbers will cause more recalculations, allowing traits to update property values more often")
                         .defineInRange("damage_factor_levels", 10, 1, Integer.MAX_VALUE);
+
+                dippingHits = builder
+                        .comment("How many hits a potion lasts for on tools and weapons that are dipped in it",
+                                "Arrows and darts always get one hit")
+                        .defineInRange("dipping_hits", 3, 1, 1000);
 
                 gearBreaksPermanently = builder
                         .comment("If true, gear breaks permanently, like vanilla tools and armor")

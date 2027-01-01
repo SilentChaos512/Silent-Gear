@@ -29,13 +29,21 @@ public class GearArrowEntity extends AbstractArrow {
     }
 
     public GearArrowEntity(Level level, double x, double y, double z, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
-        super(SgEntities.ARROW.get(), x, y, z, level, pickupItemStack, firedFromWeapon);
+        this(SgEntities.ARROW.get(), level, x, y, z, pickupItemStack, firedFromWeapon);
+    }
+
+    protected GearArrowEntity(EntityType<? extends GearArrowEntity> entityType, Level level, double x, double y, double z, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(entityType, x, y, z, level, pickupItemStack, firedFromWeapon);
         setArrowStack(pickupItemStack);
         setColors(pickupItemStack);
     }
 
     public GearArrowEntity(Level level, LivingEntity owner, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
-        super(SgEntities.ARROW.get(), owner, level, pickupItemStack, firedFromWeapon);
+        this(SgEntities.ARROW.get(), level, owner, pickupItemStack, firedFromWeapon);
+    }
+
+    protected GearArrowEntity(EntityType<? extends GearArrowEntity> entityType, Level level, LivingEntity owner, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(entityType, owner, level, pickupItemStack, firedFromWeapon);
         setArrowStack(pickupItemStack);
         setColors(pickupItemStack);
     }

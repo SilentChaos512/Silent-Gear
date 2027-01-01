@@ -1,0 +1,22 @@
+{
+  "type": "silentgear:core",
+  "crafting": {
+    "can_salvage": true,
+    "gear_type_blacklist": [],
+    "ingredient": "silentgear:dart_points"
+  },
+  "display": {
+    "name": {
+      "translate": "item.silentgear.dart_points"
+    },
+    "name_prefix": ""
+  },
+  "gear_type": "silentgear:dart",
+  "part_type": "silentgear:main",
+  "properties": {
+    "enchantment_value": {
+      "operation": "MULTIPLY_TOTAL",
+      "value": 0.0
+    }
+  }
+}

@@ -36,13 +36,39 @@ Ranged weapons require a **tool head** (bow limbs, etc.), a **tool rod**, and a 
 
 - **Bow** - Similar to vanilla bows. Since 4.4.2 (MC 26.3), the best bows and arrows do about twice the damage of vanilla ones; before that, up to four times.
 - **Crossbow** - Similar to vanilla crossbows.
-- **Slingshot** - Fast draw speed, low damage. Can only fire pebbles right now, but will support custom bullets soon.
+- **Slingshot** - Fast draw speed, low damage. After 4.5.3, doesn't do critical hits when fully drawn, unlike bows. After 4.5.3, can have bow enchantments except Infinity, but gets 30% less extra damage from them. Shoots pebbles and, after 4.5.3, bullets and nuggets of any metal that is a material. An item tagged `#c:nuggets/example` counts if an item tagged `#c:ingots/example` is a material, so nuggets from other mods and data packs work too. Nuggets do the same base damage as an arrow with a head of that material, but never less than a pebble. Bullets are used first, then pebbles, then nuggets, but ammo in the off hand comes before all others. Shot pebbles and nuggets can't be picked up again.
+- **Blowgun** - Added after 4.5.3 (MC 26.4). Shoots a dart as soon as it is used, then has a short cooldown, which is shorter with more draw speed. Weaker than a fully drawn bow. Can have bow enchantments except Infinity, but gets 40% less extra damage from them.
+  - Crafting requires only a **blowgun tube** (the main part). Grips, bindings, and other upgrades are optional.
 
 # Projectiles
 
 - **Arrow** - Works with bows and crossbows. ([Issue #270](https://github.com/SilentChaos512/Silent-Gear/issues/270), where vanilla crossbows destroyed Silent Gear arrows, is closed.)
   - Crafting requires an **arrow head** (the "main part" or "head" of the arrows), a **tool rod**, and a **fletching part**.
   - Upgrades added while crafting cover the whole batch. Upgrading finished arrows only affects one arrow at a time.
+- **Dart** - Added after 4.5.3 (MC 26.4). Only works with blowguns.
+  - Crafting requires the blueprint and one main material. Darts take no other parts.
+  - Darts can break when they hit something, less often if the material has more durability. The others can be picked up again, even after hitting a mob.
+- **Slingshot Bullet** - Added after 4.5.3 (MC 26.4). Only works with slingshots.
+  - Crafting requires the blueprint and one main material. Durable materials make more bullets, but always at least 4. Bullets take no other parts, and can't be dipped.
+  - Bullets do the same base damage as a nugget of the same material, but also have the material's traits, projectile speed, and projectile accuracy.
+  - Bullets bounce off blocks up to twice, losing 30% of their speed and damage each time. They don't hit the shooter, and can't be picked up again.
+
+# Dipping
+
+> Added after 4.5.3 (MC 26.4).
+
+Craft gear with a potion to dip it. The gear then applies the potion's effects to targets it hits, for 1/8 of the potion's duration, like tipped arrows. You get the empty bottle back. The tooltip shows the effects and the hits left.
+
+- **Tools and weapons** are dipped one at a time and get 3 hits. This can be changed with `dipping_hits` in `silentgear-common.toml`.
+- **Arrows and darts** get one hit each. One potion dips up to 8, one for each slot of the crafting grid. Those that miss are still dipped when you pick them up. Darts recovered from a mob are not.
+- **Bows, crossbows, slingshots, and blowguns** use a hit when their ammo hits a target. If the ammo is dipped (or is a vanilla tipped arrow), only the ammo's potion is used.
+- Armor, shields, curios, and slingshot bullets can't be dipped. A dipped slingshot applies its potion with bullets, like with any other ammo.
+
+Instant effects, like Harming, are added to the hit. Unlike with tipped arrows, Harming does its full damage no matter how much the hit did.
+
+Only hits that deal damage count. Each target hit uses one, so a sweep attack that hits three mobs uses three, and affects all of them. If there are more targets than hits left, the rest are not affected. Tools and weapons don't lose hits in creative mode. Dipping again replaces the old potion. Only regular potions work, not splash or lingering ones.
+
+Dipping is not related to the [coating](Parts) part. The potion is stored in the `silentgear:dip` data component, separate from the gear's parts: `{potion: "minecraft:poison", hits: 3}`.
 
 # Other Tools
 

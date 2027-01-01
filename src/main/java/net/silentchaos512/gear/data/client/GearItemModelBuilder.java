@@ -14,6 +14,7 @@ import net.silentchaos512.gear.client.renderer.item.GearBrokenProperty;
 import net.silentchaos512.gear.client.setup.SgItemTintSources;
 import net.silentchaos512.gear.item.GearItemSet;
 import net.silentchaos512.gear.setup.SgRegistries;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -53,7 +54,7 @@ public class GearItemModelBuilder {
     private final Function<Integer, ModelTemplate> modelTemplateGetter;
     private final List<ConditionalTextures> conditions = new ArrayList<>();
 
-    private record ConditionalTextures(ConditionalItemModelProperty condition, String modelSuffix, Map<PartType, Identifier> layers) {}
+    private record ConditionalTextures(ConditionalItemModelProperty condition, String modelSuffix, Map<PartType, Identifier> layers, @Nullable ModelTemplate template) {}
 
     public GearItemModelBuilder(GearItemSet<? extends GearItem> itemSet, Function<Integer, ModelTemplate> modelTemplateGetter) {
         this.itemSet = itemSet;
@@ -99,7 +100,16 @@ public class GearItemModelBuilder {
             }
             conditionLayers.put(partType.get(), texture(path));
         });
-        this.conditions.add(new ConditionalTextures(condition, modelSuffix, conditionLayers));
+        this.conditions.add(new ConditionalTextures(condition, modelSuffix, conditionLayers, null));
+        return this;
+    }
+
+    /**
+     * Adds another model with the same textures but a different template, such as one that is held differently. See
+     * {@link #withConditionalTextures}.
+     */
+    public GearItemModelBuilder withConditionalModel(ConditionalItemModelProperty condition, String modelSuffix, ModelTemplate template) {
+        this.conditions.add(new ConditionalTextures(condition, modelSuffix, Map.of(), template));
         return this;
     }
 
@@ -129,7 +139,8 @@ public class GearItemModelBuilder {
         ItemModel.Unbaked itemModel = ItemModelUtils.tintedModel(modelKey, tints);
 
         for (ConditionalTextures conditional : this.conditions) {
-            Identifier conditionModelKey = modelTemplate.create(ModelLocationUtils.getModelLocation(this.itemSet.gearItem(), conditional.modelSuffix()), textureMapping(conditional.layers()), modelOutput);
+            var conditionTemplate = conditional.template() != null ? conditional.template() : modelTemplate;
+            Identifier conditionModelKey = conditionTemplate.create(ModelLocationUtils.getModelLocation(this.itemSet.gearItem(), conditional.modelSuffix()), textureMapping(conditional.layers()), modelOutput);
             itemModel = ItemModelUtils.conditional(conditional.condition(), ItemModelUtils.tintedModel(conditionModelKey, tints), itemModel);
         }
         itemModelOutput.accept(this.itemSet.gearItem(), itemModel);

@@ -1,0 +1,7 @@
+{
+  "parent": "silentgear:item/blowgun_base",
+  "textures": {
+    "layer0": "silentgear:item/blowgun/main_generic_hc",
+    "layer1": "silentgear:item/blowgun/_highlight"
+  }
+}

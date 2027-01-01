@@ -1,0 +1,19 @@
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "silentgear:blueprint",
+      "gear_type": "silentgear:bullet",
+      "part_type": "silentgear:main"
+    },
+    {
+      "neoforge:ingredient_type": "silentgear:material",
+      "gear_type": "silentgear:bullet",
+      "part_type": "silentgear:main"
+    }
+  ],
+  "result": {
+    "id": "silentgear:bullet"
+  }
+}

@@ -231,6 +231,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 GearItemSets.BOW.gearItem(),
                 GearItemSets.CROSSBOW.gearItem(),
                 GearItemSets.SLINGSHOT.gearItem(),
+                GearItemSets.BLOWGUN.gearItem(),
                 GearItemSets.TRIDENT.gearItem());
         builder(Tags.Items.MINING_TOOL_TOOLS,
                 GearItemSets.HAMMER.gearItem(),
@@ -313,6 +314,7 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.BOW.gearItem())
                 .add(GearItemSets.CROSSBOW.gearItem())
                 .add(GearItemSets.SLINGSHOT.gearItem())
+                .add(GearItemSets.BLOWGUN.gearItem())
                 .add(GearItemSets.PICKAXE.gearItem())
                 .add(GearItemSets.SHOVEL.gearItem())
                 .add(GearItemSets.AXE.gearItem())
@@ -331,7 +333,11 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 .add(GearItemSets.LEGGINGS.gearItem())
                 .add(GearItemSets.BOOTS.gearItem())
                 .add(GearItemSets.ELYTRA.gearItem());
-        tag(ItemTags.BOW_ENCHANTABLE).add(GearItemSets.BOW.gearItem());
+        // Blowguns and slingshots don't accept Infinity, which only affects vanilla arrows
+        tag(ItemTags.BOW_ENCHANTABLE)
+                .add(GearItemSets.BOW.gearItem())
+                .add(GearItemSets.SLINGSHOT.gearItem())
+                .add(GearItemSets.BLOWGUN.gearItem());
         tag(ItemTags.EQUIPPABLE_ENCHANTABLE).add(GearItemSets.ELYTRA.gearItem());
         tag(ItemTags.CROSSBOW_ENCHANTABLE).add(GearItemSets.CROSSBOW.gearItem());
         tag(ItemTags.MACE_ENCHANTABLE).add(GearItemSets.MACE.gearItem());
