@@ -369,7 +369,8 @@ public class ModItemModelProvider extends ItemModelGenerators {
     }
 
     private void gearSingleMaterialAmmoItem(GearItemSet<? extends GearItem> itemSet) {
-        GearItemModelBuilder.handheldItem(itemSet)
+        // Held like a basic item, not like a tool
+        GearItemModelBuilder.unique(itemSet, layers -> ModelTemplates.TWO_LAYERED_ITEM)
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")
                 .generateModel(this.itemModelOutput, this.modelOutput);
