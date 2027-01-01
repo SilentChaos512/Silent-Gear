@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pebbles being invisible in flight, and leaving vanilla arrows sticking out of mobs they hit
 - Traits of the held weapon activating when a potion the player threw does damage
 - Outdated JEI descriptions of several tools and weapons, and the fishing rod's not being shown. Shields, elytra, and arrows now have one too
+- Sickles using up all of a crop's seeds when harvesting, such as with wheat, beetroot, and flax. Each crop now uses up one seed to replant it
+- Saws leaving a tree's leaves to decay. They now break them, without using durability. Leaves of other trees are not broken. The caps of huge mushrooms no longer use durability either
+- Paxels not making paths
+- Mattocks missing from the `minecraft:hoes` item tag, so they didn't work in recipes that need any hoe
 - Slingshots ignoring their ranged damage unless fully drawn. Damage now works the same as with bows
 - Dispensers dropping Silent Gear arrows instead of shooting them. They also shoot darts
 - Silent Gear arrows being held like tools. They are now held like vanilla arrows

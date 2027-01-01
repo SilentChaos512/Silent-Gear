@@ -192,7 +192,8 @@ public class ModItemTagsProvider extends LibItemTagsProvider {
                 GearItemSets.PROSPECTOR_HAMMER.gearItem(),
                 SgItems.CRUDE_HAMMER);
         builder(ItemTags.HOES,
-                GearItemSets.HOE.gearItem());
+                GearItemSets.HOE.gearItem(),
+                GearItemSets.MATTOCK.gearItem());
         builder(SgTags.Items.TOOLS_KNIFE,
                 GearItemSets.KNIFE.gearItem(),
                 GearItemSets.DAGGER.gearItem(),

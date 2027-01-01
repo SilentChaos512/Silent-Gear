@@ -9,13 +9,13 @@ In versions after 4.5.1 (MC 26.4) and 4.2.7 (MC 1.21.1), upgrade parts can be ad
 - **Axe** - Works just like vanilla axes. Can chop wood strip bark. Should be compatible with most other mods.
 - **Excavator** - A shovel which mines a 3x3 block area. Can make paths in a 3x3 with the Road Maker upgrade/trait.
 - **Hammer** - Mines most of what a pickaxe can in a 3x3 block area. Some blocks in the 3x3 area may be skipped depending on what block is targeted (center block) and the config settings. For example, ores may only be mined if an ore is targeted.
-- **Mattock** - A hoe which also works as a shovel and axe. Has extra durability, but reduced harvest speed.
-- **Paxel** - A tool which can mine anything a pickaxe, a shovel, or an axe can mine. Has extra durability, but reduced harvest speed.
+- **Mattock** - A hoe which can also mine anything a shovel or an axe can mine, but doesn't make paths or strip logs. Has extra durability, but reduced harvest speed. After 4.5.3, it is in the `#minecraft:hoes` item tag, so it works in recipes that need any hoe.
+- **Paxel** - A tool which can mine anything a pickaxe, a shovel, or an axe can mine. Can strip logs and, after 4.5.3, make paths. Has extra durability, but reduced harvest speed.
 - **Pickaxe** - Works mostly like a vanilla pickaxe, but is effective on some additional materials like glass. With the Spoon upgrade/trait, it can also mine anything a shovel can.
 - **Prospector Hammer** - It can mine stone and ores like a pickaxe and be used in any recipe that requires a hammer. Using (right-clicking) on a block will scan for blocks of interest (mostly ores, but also ancient debris) in that direction. This works in every direction, including up and down. Traits that place blocks, like Refractive, are used instead on the top and bottom of blocks. 16 blocks is the default range, so it scans a 3x3x16 block area. The blocks to search for are defined in the `silentgear:prospector_hammer_targets` block tag.
-- **Saw** - An axe which will try to cut down entire trees by breaking one block.
+- **Saw** - An axe which will try to cut down entire trees by breaking one block. After 4.5.3, it also breaks the leaves, without using durability. Before that, they were left to decay. Leaves placed by players are ignored.
 - **Shovel** - Works just like vanilla shovels. Can mine soil and make grass paths.
-- **Sickle** - Breaks plants in a small area by breaking one. Can harvest crops in a small area by right-clicking, automatically replanting them, but destroying the seeds in the process.
+- **Sickle** - Breaking a plant also breaks others in a 9x9 area, if they are the same kind and at the same growth stage. Right-clicking harvests fully grown crops and sweet berries in a 5x5 area. Crops are replanted with one of the seeds they drop. Up to 4.5.3, harvesting used up all of the seeds of crops like wheat and beetroot. Does not harvest nether wart.
 
 # Melee Weapons
 
@@ -24,7 +24,7 @@ Like harvest tools, these require a head (blade, etc.) and a rod to function. Up
 - **Dagger** - Low damage, very high attack speed. Reduces the invincibility time of the target. Since 4.4.3, gets 43% less extra damage from enchantments like Sharpness, so its fast attacks don't multiply the bonus.
 - **Katana** - Slightly slower but stronger than swords. Since 4.5.0, gets 15% more damage from its main material and 25% more from enchantments like Sharpness, so it out-damages swords at every tier. (In early versions, katanas were faster and weaker.)
 - **Knife** - Similar to daggers. Has higher durability, but less damage and speed. Since 4.4.3, gets 33% less extra damage from enchantments like Sharpness.
-- **Machete** - Slightly faster and weaker than swords. Since 4.5.0, gets 20% less damage from its main material and 25% less from enchantments like Sharpness. (In early versions, machetes were slower and stronger.) Can chop wood like an axe, but slower. Can clear small areas of plants, similar to sickles, but with a smaller area of effect.
+- **Machete** - Slightly faster and weaker than swords. Since 4.5.0, gets 20% less damage from its main material and 25% less from enchantments like Sharpness. (In early versions, machetes were slower and stronger.) Can chop wood like an axe, but slower. Can clear small areas of plants, similar to sickles, but with a smaller area of effect (5x5). Can't harvest crops by right-clicking.
 - **Mace** - Works like the vanilla mace, including the smash attack.
 - **Spear** - Works like vanilla spears since 4.1.0 (MC 1.21.11). On MC 1.21.1, spears are weaker than swords but have a longer attack reach. Spearheads were called spear tips before 4.1.0.
 - **Sword** - Just like vanilla swords, with similar damage and speed.

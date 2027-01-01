@@ -83,6 +83,9 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -208,6 +211,9 @@ public final class SgGameTests {
     private static final String GRADER_DOES_NOT_LOWER_PART_GRADES = "grader_does_not_lower_part_grades";
     private static final String UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED = "unsalvageable_materials_are_not_returned";
     private static final String SAW_CHOPS_DOWN_WHOLE_TREES = "saw_chops_down_whole_trees";
+    private static final String SAW_BREAKS_LEAVES_OF_ONE_TREE = "saw_breaks_leaves_of_one_tree";
+    private static final String SICKLE_HARVEST_USES_ONE_SEED = "sickle_harvest_uses_one_seed";
+    private static final String PAXEL_STRIPS_LOGS_AND_MAKES_PATHS = "paxel_strips_logs_and_makes_paths";
     private static final String HAMMER_BREAKS_AROUND_THE_MINED_BLOCK = "hammer_breaks_around_the_mined_block";
     private static final String TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL = "trait_enchantments_keep_the_highest_level";
     private static final String SILKY_TOOLS_HAVE_SILK_TOUCH = "silky_tools_have_silk_touch";
@@ -288,6 +294,9 @@ public final class SgGameTests {
         TEST_FUNCTIONS.register(GRADER_DOES_NOT_LOWER_PART_GRADES, () -> SgGameTests::graderDoesNotLowerPartGrades);
         TEST_FUNCTIONS.register(UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED, () -> SgGameTests::unsalvageableMaterialsAreNotReturned);
         TEST_FUNCTIONS.register(SAW_CHOPS_DOWN_WHOLE_TREES, () -> SgGameTests::sawChopsDownWholeTrees);
+        TEST_FUNCTIONS.register(SAW_BREAKS_LEAVES_OF_ONE_TREE, () -> SgGameTests::sawBreaksLeavesOfOneTree);
+        TEST_FUNCTIONS.register(SICKLE_HARVEST_USES_ONE_SEED, () -> SgGameTests::sickleHarvestUsesOneSeed);
+        TEST_FUNCTIONS.register(PAXEL_STRIPS_LOGS_AND_MAKES_PATHS, () -> SgGameTests::paxelStripsLogsAndMakesPaths);
         TEST_FUNCTIONS.register(HAMMER_BREAKS_AROUND_THE_MINED_BLOCK, () -> SgGameTests::hammerBreaksAroundTheMinedBlock);
         TEST_FUNCTIONS.register(TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL, () -> SgGameTests::traitEnchantmentsKeepTheHighestLevel);
         TEST_FUNCTIONS.register(SILKY_TOOLS_HAVE_SILK_TOUCH, () -> SgGameTests::silkyToolsHaveSilkTouch);
@@ -382,6 +391,9 @@ public final class SgGameTests {
         registerFunctionTest(event, environment, GRADER_DOES_NOT_LOWER_PART_GRADES);
         registerFunctionTest(event, environment, UNSALVAGEABLE_MATERIALS_ARE_NOT_RETURNED);
         registerFunctionTest(event, environment, SAW_CHOPS_DOWN_WHOLE_TREES);
+        registerFunctionTest(event, environment, SAW_BREAKS_LEAVES_OF_ONE_TREE);
+        registerFunctionTest(event, environment, SICKLE_HARVEST_USES_ONE_SEED);
+        registerFunctionTest(event, environment, PAXEL_STRIPS_LOGS_AND_MAKES_PATHS);
         registerFunctionTest(event, environment, HAMMER_BREAKS_AROUND_THE_MINED_BLOCK);
         registerFunctionTest(event, environment, TRAIT_ENCHANTMENTS_KEEP_HIGHEST_LEVEL);
         registerFunctionTest(event, environment, SILKY_TOOLS_HAVE_SILK_TOUCH);
@@ -3015,6 +3027,167 @@ public final class SgGameTests {
         }
         if (stone != expectedStone) {
             failures.add(what + ": " + stone + " stone left, expected " + expectedStone);
+        }
+    }
+
+    /**
+     * Harvesting a crop with a sickle uses up one seed to replant it. It used to use up all of them, because loot
+     * tables put the seeds in a single stack.
+     */
+    private static void sickleHarvestUsesOneSeed(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
+        player.setGameMode(GameType.SURVIVAL);
+        // High above the test area, so other tests don't drop items here
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1)).above(100);
+        Map<CropBlock, Item> crops = Map.of(
+                (CropBlock) Blocks.WHEAT, Items.WHEAT_SEEDS,
+                (CropBlock) Blocks.BEETROOTS, Items.BEETROOT_SEEDS,
+                SgBlocks.FLAX_PLANT.get(), SgItems.FLAX_SEEDS.get()
+        );
+
+        List<String> failures = new ArrayList<>();
+        try {
+            level.setBlock(pos.below(), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            crops.forEach((crop, seed) -> {
+                // One at a time. Crops next to each other check the light level, which may not be up to date yet.
+                int seeds = 0;
+                for (int i = 0; i < 25; ++i) {
+                    level.setBlock(pos, crop.getStateForAge(crop.getMaxAge()), Block.UPDATE_CLIENTS);
+                    useOnTop(player, createGear(helper, GearItemSets.SICKLE.gearItem()), pos);
+                    if (!level.getBlockState(pos).equals(crop.defaultBlockState())) {
+                        failures.add(crop + " was not replanted, found " + level.getBlockState(pos));
+                        break;
+                    }
+                }
+                for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4))) {
+                    if (drop.getItem().is(seed)) seeds += drop.getItem().getCount();
+                    drop.discard();
+                }
+                // Each crop drops 1 to 4 seeds, 2.7 on average, before one is used up
+                if (seeds < 10 || seeds > 75) {
+                    failures.add(seeds + " of " + seed + " dropped, expected about 43");
+                }
+            });
+        } finally {
+            clearBlocks(level, pos.below(), pos);
+            level.getServer().getPlayerList().remove(player);
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Paxels strip logs like an axe and make paths like a shovel
+     */
+    private static void paxelStripsLogsAndMakesPaths(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        List<String> failures = new ArrayList<>();
+        try {
+            Map.of(Blocks.OAK_LOG, Blocks.STRIPPED_OAK_LOG, Blocks.GRASS_BLOCK, Blocks.DIRT_PATH).forEach((before, after) -> {
+                level.setBlock(pos, before.defaultBlockState(), Block.UPDATE_CLIENTS);
+                useOnTop(player, createGear(helper, GearItemSets.PAXEL.gearItem()), pos);
+                if (!level.getBlockState(pos).is(after)) {
+                    failures.add("Using a paxel on " + before + " made " + level.getBlockState(pos).getBlock());
+                }
+            });
+        } finally {
+            clearBlocks(level, pos, pos);
+            level.getServer().getPlayerList().remove(player);
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A saw breaks the leaves of the tree without using durability, but leaves a tree next to it alone, even if their
+     * leaves touch.
+     */
+    private static void sawBreaksLeavesOfOneTree(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = makePlayerInLevel(helper);
+        player.setGameMode(GameType.SURVIVAL);
+        var oak = level.registryAccess().lookupOrThrow(Registries.FEATURE)
+                .getOrThrow(ResourceKey.create(Registries.FEATURE, Identifier.withDefaultNamespace("oak"))).value();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1)).above(140);
+        BlockPos otherOrigin = origin.east(4);
+        BlockPos min = origin.offset(-8, -1, -8);
+        BlockPos max = origin.offset(12, 12, 8);
+
+        List<String> failures = new ArrayList<>();
+        try {
+            clearBlocks(level, min, max);
+            for (BlockPos pos : BlockPos.betweenClosed(min, new BlockPos(max.getX(), min.getY(), max.getZ()))) {
+                level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            if (!oak.place(level, generator, net.minecraft.util.RandomSource.create(1), origin)
+                    || !oak.place(level, generator, net.minecraft.util.RandomSource.create(2), otherOrigin)) {
+                throw helper.assertionException("The trees did not grow");
+            }
+            int logs = countColumn(level, origin);
+            int otherLogs = countColumn(level, otherOrigin);
+
+            ItemStack saw = createGear(helper, GearItemSets.SAW.gearItem());
+            player.setItemInHand(InteractionHand.MAIN_HAND, saw);
+            player.gameMode.destroyBlock(origin);
+
+            if (countColumn(level, origin) != 0) failures.add("The tree still has logs");
+            if (countColumn(level, otherOrigin) != otherLogs) failures.add("The other tree lost logs");
+            // The log the player breaks counts twice, as part of the tree and as the block being mined. Traits can
+            // randomly cancel durability use.
+            if (saw.getDamageValue() > logs + 1) {
+                failures.add("Chopping down " + logs + " logs did " + saw.getDamageValue() + " damage to the saw");
+            }
+            int leaves = 0;
+            int otherLeaves = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+                if (!level.getBlockState(pos).is(BlockTags.LEAVES)) continue;
+                // The trees are 4 blocks apart, so leaves on the far sides can only belong to one of them
+                if (pos.getX() <= origin.getX()) ++leaves;
+                if (pos.getX() >= otherOrigin.getX()) ++otherLeaves;
+            }
+            if (leaves != 0) failures.add(leaves + " leaves of the tree are left");
+            if (otherLeaves < 20) failures.add("The other tree only has " + otherLeaves + " leaves left on its far side");
+        } finally {
+            clearBlocks(level, min, max);
+            for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(16))) {
+                drop.discard();
+            }
+            level.getServer().getPlayerList().remove(player);
+        }
+
+        if (!failures.isEmpty()) {
+            throw helper.assertionException(String.join("; ", failures));
+        }
+        helper.succeed();
+    }
+
+    private static int countColumn(ServerLevel level, BlockPos bottom) {
+        int count = 0;
+        for (int y = 0; y < 12; ++y) {
+            if (level.getBlockState(bottom.above(y)).is(BlockTags.LOGS)) ++count;
+        }
+        return count;
+    }
+
+    private static void useOnTop(ServerPlayer player, ItemStack tool, BlockPos pos) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        tool.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+    }
+
+    private static void clearBlocks(ServerLevel level, BlockPos from, BlockPos to) {
+        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

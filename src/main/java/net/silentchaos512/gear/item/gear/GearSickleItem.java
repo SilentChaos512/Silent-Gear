@@ -88,15 +88,15 @@ public class GearSickleItem extends BasicGearItem implements GearDiggerTool, Bre
         NonNullList<ItemStack> drops = NonNullList.create();
         drops.addAll(Block.getDrops(state, world, pos, null, player, sickle));
 
-        // Spawn drops in world, remove first seed
+        // Spawn drops in world, minus the one seed used to replant. Seeds of the same kind can be in a single stack.
         boolean foundSeed = false;
         for (ItemStack drop : drops) {
             Item item = drop.getItem();
             if (!foundSeed && item instanceof BlockItem && ((BlockItem) item).getBlock() == block) {
                 foundSeed = true;
-            } else {
-                Block.popResource(world, pos, drop);
+                drop.shrink(1);
             }
+            Block.popResource(world, pos, drop);
         }
     }
 
