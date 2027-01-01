@@ -731,7 +731,7 @@
   "jei.silentgear.shears.desc": "Works mostly like vanilla shears.",
   "jei.silentgear.shovel.desc": "A standard shovel",
   "jei.silentgear.sickle.desc": "Breaks plants in a small area by breaking one. Can harvest crops in a small area by right-clicking, automatically replanting them, but destroying the seeds in the process.",
-  "jei.silentgear.slingshot.desc": "Fast draw speed, low damage. Shoots bullets, pebbles, and nuggets of any metal that is a material. Better materials do more damage. Bullets are used first and nuggets last, except for ammo in the off hand.",
+  "jei.silentgear.slingshot.desc": "Fast draw speed, low damage, and no critical hits. Shoots bullets, pebbles, and nuggets of any metal that is a material. Better materials do more damage. Bullets are used first and nuggets last, except for ammo in the off hand.",
   "jei.silentgear.spear.desc": "Has a longer attack reach than swords, but can't hit targets that are very close. Weaker than swords when jabbing. Hold right-click to charge, which does more damage the faster you move.",
   "jei.silentgear.spoon_upgrade.desc": "Lets your pickaxe mine dirt and such. Because reasons.",
   "jei.silentgear.sword.desc": "A classic sword with balanced damage and speed.",

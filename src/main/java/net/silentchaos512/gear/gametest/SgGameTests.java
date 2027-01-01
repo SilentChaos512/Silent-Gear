@@ -2292,6 +2292,20 @@ public final class SgGameTests {
             }
         }
 
+        // The weapon's traits only activate for the hit, not again for Harming. Adamant adds damage against golems.
+        ItemStack adamant = createGear(helper, GearItemSets.SWORD.gearItem(), MaterialInstance.of(DataResource.material("barrier")));
+        float[] traitDamage = new float[2];
+        for (int i = 0; i < 2; ++i) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, i == 0 ? adamant.copy() : dip(adamant, Potions.HARMING));
+            golem.setHealth(golem.getMaxHealth());
+            golem.damageCooldownTime = 0;
+            golem.hurtServer(level, level.damageSources().playerAttack(player), 1);
+            traitDamage[i] = golem.getMaxHealth() - golem.getHealth();
+        }
+        if (traitDamage[0] <= 1 || Math.abs(traitDamage[1] - traitDamage[0] - 6) > 0.01f) {
+            throw helper.assertionException("Harming should add 6 to a hit with a damage trait, but it did " + traitDamage[1] + " instead of " + traitDamage[0]);
+        }
+
         // Kills belong to the attacker
         player.setItemInHand(InteractionHand.MAIN_HAND, dip(sword, Potions.HARMING));
         golem.setHealth(3);
@@ -3222,6 +3236,9 @@ public final class SgGameTests {
             for (int charge : new int[]{fullCharge * 3 / 4, fullCharge}) {
                 var pebble = Objects.requireNonNull(shoot(helper, player, slingshot.copy(), new ItemStack(SgItems.PEBBLE.get()), charge));
                 double actual = getBaseDamage(helper, pebble);
+                if (pebble.isCritArrow()) {
+                    failures.add("Slingshots should not do critical hits, but did when drawn for " + charge + " of " + fullCharge + " ticks");
+                }
                 pebble.discard();
                 String result = String.format("%s slingshot drawn for %d of %d ticks has %.2f base damage, expected %.2f",
                         material.getId().getPath(), charge, fullCharge, actual, baseDamage);
@@ -3289,6 +3306,16 @@ public final class SgGameTests {
         if (!player.getProjectile(slingshot).is(Items.GOLD_NUGGET)) {
             failures.add("Nuggets in the off hand should be used first, but got " + player.getProjectile(slingshot));
         }
+
+        // Creative players without ammo shoot pebbles, not vanilla arrows
+        var creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
+        moveToShootingSpot(helper, creative);
+        var creativeShot = shoot(helper, creative, slingshot.copy(), ItemStack.EMPTY, 100);
+        if (!(creativeShot instanceof SlingshotProjectile shot) || !shot.getItem().is(SgItems.PEBBLE.get())) {
+            failures.add("Creative players without ammo should shoot a pebble, but shot " + creativeShot);
+        }
+        if (creativeShot != null) creativeShot.discard();
 
         // Diamond shards are tagged as nuggets, but there are no diamond ingots
         for (ItemLike item : List.of(CraftingItems.DIAMOND_SHARD, Items.IRON_INGOT, Items.ARROW)) {

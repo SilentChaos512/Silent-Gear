@@ -27,7 +27,8 @@ import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
- * Applies the potions that gear is dipped in to the targets it hits.
+ * Applies the potions that gear is dipped in to the targets it hits. Every target hit uses up one of the dip's hits, so
+ * a sweep attack that hits several mobs affects all of them (while the dip lasts) and uses a hit for each.
  */
 @EventBusSubscriber
 public final class DippingEvents {
