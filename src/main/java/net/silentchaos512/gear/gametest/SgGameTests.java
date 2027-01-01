@@ -2236,6 +2236,28 @@ public final class SgGameTests {
         if (dipHits(dart) != 1 || cow.hasEffect(MobEffects.SLOWNESS)) {
             throw helper.assertionException("Punching with a dart should not use its dip");
         }
+
+        // Creative mode
+        var creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
+        moveToShootingSpot(helper, creative);
+        dipped = dip(sword, Potions.SLOWNESS);
+        creative.setItemInHand(InteractionHand.MAIN_HAND, dipped);
+        hitCow(level, creative, cow);
+        if (dipHits(dipped) != max || !cow.hasEffect(MobEffects.SLOWNESS)) {
+            throw helper.assertionException("In creative mode, a dipped sword should slow the target and keep all " + max + " hits, but has " + dipHits(dipped));
+        }
+        ItemStack blowgun = dip(createGear(helper, GearItemSets.BLOWGUN.gearItem()), Potions.SLOWNESS);
+        var shot = shootBlowgun(helper, creative, blowgun, createGear(helper, GearItemSets.DART.gearItem()).copyWithCount(1));
+        hitWithArrow(helper, shot, golem -> {
+            if (!golem.hasEffect(MobEffects.SLOWNESS)) {
+                throw helper.assertionException("In creative mode, a dipped blowgun should slow the target");
+            }
+        });
+        shot.discard();
+        if (dipHits(blowgun) != max) {
+            throw helper.assertionException("In creative mode, a dipped blowgun should keep all " + max + " hits, but has " + dipHits(blowgun));
+        }
         cow.discard();
         helper.succeed();
     }

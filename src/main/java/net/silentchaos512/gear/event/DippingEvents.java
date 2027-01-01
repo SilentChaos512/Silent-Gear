@@ -44,8 +44,12 @@ public final class DippingEvents {
         GearDip dip = GearDip.get(stack);
         if (dip == null) return;
 
-        GearDip.useHit(stack);
         DamageSource source = event.getSource();
+        // Weapons keep their dip in creative mode. Ammo doesn't, or piercing arrows would affect every target.
+        boolean keepDip = source.getEntity() instanceof LivingEntity attacker && attacker.hasInfiniteMaterials() && !GearDip.isProjectile(stack);
+        if (!keepDip) {
+            GearDip.useHit(stack);
+        }
         Entity effectSource = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         dip.potion().forEachEffect(effect -> {
             // Instant damage from an earlier effect may have killed the target
