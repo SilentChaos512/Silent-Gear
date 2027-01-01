@@ -377,7 +377,8 @@ public class ModItemModelProvider extends ItemModelGenerators {
     }
 
     private void gearArrowItem(GearItemSet<? extends GearItem> itemSet) {
-        GearItemModelBuilder.handheldItem(itemSet)
+        // Held like a basic item, same as vanilla arrows
+        GearItemModelBuilder.unique(itemSet, layers -> ExtraModelTemplates.FOUR_LAYERED_ITEM)
                 .tintedLayer(PartTypes.ROD, "rod_generic_lc")
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")

@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Outdated JEI descriptions of several tools and weapons, and the fishing rod's not being shown. Shields, elytra, and arrows now have one too
 - Slingshots ignoring their ranged damage unless fully drawn. Damage now works the same as with bows
 - Dispensers dropping Silent Gear arrows instead of shooting them. They also shoot darts
+- Silent Gear arrows being held like tools. They are now held like vanilla arrows
 - Arrows in flight not showing their materials' colors, and missing their fletching
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result
