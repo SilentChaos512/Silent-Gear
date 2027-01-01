@@ -1430,6 +1430,8 @@ public class ModRecipesProvider extends LibRecipeProvider {
         vanillaSalvage(Items.STONE_HOE, Items.COBBLESTONE, 2, 2);
 
         vanillaSalvage(Items.BOW, Items.STRING, 3, 3);
+        vanillaSalvage(Items.FISHING_ROD, Items.STRING, 2, 3);
+        vanillaSalvage(Items.MINECART, Items.IRON_INGOT, 5, 0);
 
         SalvagingRecipeBuilder.builder(Items.DIAMOND_HORSE_ARMOR)
                 .addResult(Items.DIAMOND, 6)
@@ -1462,6 +1464,16 @@ public class ModRecipesProvider extends LibRecipeProvider {
                 .addResult(Items.IRON_INGOT, 4)
                 .addResult(Items.REDSTONE)
                 .save(this.output, modId("salvaging/compass"));
+
+        SalvagingRecipeBuilder.builder(Items.SADDLE)
+                .addResult(Items.LEATHER, 3)
+                .addResult(Items.IRON_INGOT)
+                .save(this.output, modId("salvaging/saddle"));
+
+        SalvagingRecipeBuilder.builder(Items.CHEST_MINECART)
+                .addResult(Items.IRON_INGOT, 5)
+                .addResult(Items.CHEST)
+                .save(this.output, modId("salvaging/chest_minecart"));
     }
 
     private ExtendedShapelessRecipeBuilder<ShapelessRecipe> shapelessExt(RecipeCategory recipeCategory, ItemLike item) {

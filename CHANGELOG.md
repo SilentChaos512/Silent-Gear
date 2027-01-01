@@ -4,6 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Saddles, vanilla fishing rods, minecarts, and minecarts with chests can now be salvaged [#861]
+
 ### Fixed
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result
