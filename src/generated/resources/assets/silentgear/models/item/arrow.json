@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "silentgear:item/arrow/rod_generic_lc",
     "layer1": "silentgear:item/arrow/main_generic_hc",

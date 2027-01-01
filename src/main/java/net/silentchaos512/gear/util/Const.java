@@ -42,6 +42,7 @@ public final class Const {
     public static final Identifier MOD_KIT_REMOVE_PAINT = modId("mod_kit_remove_paint");
     public static final Identifier PRESSING = modId("pressing");
     public static final Identifier PRESSING_MATERIAL = modId("pressing/material");
+    public static final Identifier DIPPING = modId("dipping");
     public static final Identifier QUICK_PAINT = modId("quick_paint");
     public static final Identifier QUICK_REPAIR = modId("quick_repair");
     public static final Identifier SALVAGING = modId("salvaging");

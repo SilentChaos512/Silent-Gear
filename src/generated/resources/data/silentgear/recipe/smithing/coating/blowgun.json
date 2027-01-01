@@ -1,0 +1,10 @@
+{
+  "type": "silentgear:smithing/coating",
+  "addition": {
+    "neoforge:ingredient_type": "silentgear:material",
+    "gear_type": "silentgear:tool",
+    "part_type": "silentgear:coating"
+  },
+  "gear": "silentgear:blowgun",
+  "template": "silentgear:coating_smithing_template"
+}

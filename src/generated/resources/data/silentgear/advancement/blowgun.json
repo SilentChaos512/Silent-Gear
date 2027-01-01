@@ -1,0 +1,32 @@
+{
+  "parent": "silentgear:bow",
+  "criteria": {
+    "get_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "silentgear:blowgun"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.silentgear.blowgun.description"
+    },
+    "icon": {
+      "id": "silentgear:blowgun"
+    },
+    "title": {
+      "translate": "advancements.silentgear.blowgun.title"
+    }
+  },
+  "requirements": [
+    [
+      "get_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

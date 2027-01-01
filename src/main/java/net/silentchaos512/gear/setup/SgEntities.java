@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.setup;
 
+import net.silentchaos512.gear.entity.projectile.GearBulletEntity;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -16,10 +17,12 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.silentchaos512.gear.SilentGear;
+import net.silentchaos512.gear.client.renderer.BlowgunClientExtensions;
 import net.silentchaos512.gear.client.renderer.GearShieldClientExtensions;
 import net.silentchaos512.gear.client.renderer.SgClientItemExtensions;
 import net.silentchaos512.gear.entity.GearFishingHook;
 import net.silentchaos512.gear.entity.projectile.GearArrowEntity;
+import net.silentchaos512.gear.entity.projectile.GearDartEntity;
 import net.silentchaos512.gear.entity.projectile.GearThrownTrident;
 import net.silentchaos512.gear.entity.projectile.SlingshotProjectile;
 import net.silentchaos512.gear.item.gear.GearArmorItem;
@@ -29,6 +32,14 @@ public final class SgEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<GearArrowEntity>> ARROW = register("arrow",
             GearArrowEntity::new,
+            MobCategory.MISC
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<GearBulletEntity>> BULLET = register("bullet",
+            GearBulletEntity::new,
+            MobCategory.MISC
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<GearDartEntity>> DART = register("dart",
+            GearDartEntity::new,
             MobCategory.MISC
     );
     public static final DeferredHolder<EntityType<?>, EntityType<GearFishingHook>> FISHING_HOOK = register("fishing_hook",
@@ -70,6 +81,11 @@ public final class SgEntities {
             event.registerItem(
                     new GearShieldClientExtensions(),
                     GearItemSets.SHIELD.gearItem()
+            );
+            // Raise the blowgun to the mouth when shooting
+            event.registerItem(
+                    new BlowgunClientExtensions(),
+                    GearItemSets.BLOWGUN.gearItem()
             );
             // Equipped armor colors
             event.registerItem(

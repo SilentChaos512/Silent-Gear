@@ -1,5 +1,17 @@
 package net.silentchaos512.gear.util;
 
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.LivingEntity;
+import net.silentchaos512.gear.item.gear.GearBulletItem;
+import net.silentchaos512.gear.item.gear.GearSlingshotItem;
+import net.silentchaos512.gear.api.item.ISlingshotAmmo;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
+import net.silentchaos512.gear.api.material.Material;
+import net.silentchaos512.gear.api.util.PropertyKey;
+import net.silentchaos512.gear.gear.material.MaterialInstance;
+import net.silentchaos512.gear.setup.gear.GearTypes;
+import net.silentchaos512.gear.setup.gear.PartTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -35,6 +47,10 @@ public final class ProjectileHelper {
      * How much each point of a bow's or crossbow's ranged damage above 1 adds to the base damage of arrows it fires.
      */
     public static final float WEAPON_DAMAGE_WEIGHT = 0.4f;
+    /**
+     * Base damage of darts, relative to arrows with the same stats. Blowguns shoot without being drawn first.
+     */
+    public static final float DART_DAMAGE_MULTIPLIER = 0.6f;
 
     private ProjectileHelper() {}
 
@@ -43,8 +59,29 @@ public final class ProjectileHelper {
      * @return The base damage of the arrow, before the weapon it is fired from is considered
      */
     public static double getArrowBaseDamage(ItemStack arrow) {
-        float rangedDamage = GearData.getProperties(arrow).getNumber(GearProperties.RANGED_DAMAGE);
+        return getArrowBaseDamage(GearData.getProperties(arrow).getNumber(GearProperties.RANGED_DAMAGE));
+    }
+
+    /**
+     * @param bullet A Silent Gear slingshot bullet item
+     * @return The base damage of the bullet, before the slingshot is considered. The same as a nugget's
+     */
+    public static double getBulletBaseDamage(ItemStack bullet) {
+        return Math.max(VANILLA_ARROW_DAMAGE, getArrowBaseDamage(bullet));
+    }
+
+    private static double getArrowBaseDamage(float rangedDamage) {
         return Math.max(0.5, VANILLA_ARROW_DAMAGE + ARROW_DAMAGE_WEIGHT * (rangedDamage - 1));
+    }
+
+    /**
+     * @param material The material of a nugget shot from a slingshot
+     * @return The base damage of the nugget, before the slingshot is considered. Never less than a pebble's, which is
+     * the same as a vanilla arrow's
+     */
+    public static double getNuggetBaseDamage(Material material) {
+        float rangedDamage = MaterialInstance.of(material).getProperty(PartTypes.MAIN, PropertyKey.of(GearProperties.RANGED_DAMAGE, GearTypes.PROJECTILE));
+        return Math.max(VANILLA_ARROW_DAMAGE, getArrowBaseDamage(rangedDamage));
     }
 
     /**
@@ -54,6 +91,15 @@ public final class ProjectileHelper {
     public static double getWeaponDamageBonus(ItemStack weapon) {
         float rangedDamage = GearData.getProperties(weapon).getNumber(GearProperties.RANGED_DAMAGE);
         return WEAPON_DAMAGE_WEIGHT * (rangedDamage - 1);
+    }
+
+    /**
+     * @param dart A Silent Gear dart item
+     * @return The chance, from 0 to 1, that the dart breaks when it hits something. Lower for durable materials
+     */
+    public static float getDartBreakChance(ItemStack dart) {
+        float durability = GearData.getProperties(dart).getNumber(GearProperties.DURABILITY);
+        return 100f / (100f + Math.max(0f, durability));
     }
 
     /**
@@ -94,6 +140,47 @@ public final class ProjectileHelper {
     public static float getSpeedMultiplierOf(Entity projectile) {
         float value = projectile.getPersistentData().getFloatOr(SPEED_MULTIPLIER_KEY, 1f);
         return value > 0 ? value : 1f;
+    }
+
+    /**
+     * Arrows that hit a mob add to the vanilla arrows drawn sticking out of it. Call this from {@code
+     * doPostHurtEffects} for projectiles that don't look like arrows, to undo that.
+     */
+    public static void removeStuckArrow(AbstractArrow projectile, LivingEntity target) {
+        if (!projectile.level().isClientSide() && projectile.getPierceLevel() <= 0 && target.getArrowCount() > 0) {
+            target.setArrowCount(target.getArrowCount() - 1);
+        }
+    }
+
+    /**
+     * Slingshots use up bullets first, then pebbles, then nuggets, so that players don't shoot valuable nuggets they
+     * are only carrying. Ammo in either hand still comes before all others.
+     */
+    @SubscribeEvent
+    public static void onGetProjectile(LivingGetProjectileEvent event) {
+        ItemStack ammo = event.getProjectileItemStack();
+        if (!(event.getProjectileWeaponItemStack().getItem() instanceof GearSlingshotItem)
+                || !(event.getEntity() instanceof Player player)
+                || ammo.isEmpty()
+                || ammo == player.getOffhandItem()
+                || ammo == player.getMainHandItem()) {
+            return;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); ++i) {
+            ItemStack stack = inventory.getItem(i);
+            if (getSlingshotAmmoPriority(stack) > getSlingshotAmmoPriority(ammo)) {
+                ammo = stack;
+            }
+        }
+        event.setProjectileItemStack(ammo);
+    }
+
+    private static int getSlingshotAmmoPriority(ItemStack stack) {
+        if (stack.getItem() instanceof GearBulletItem) return 2;
+        if (stack.getItem() instanceof ISlingshotAmmo) return 1;
+        // Nuggets, or not ammo at all
+        return 0;
     }
 
     /**

@@ -14,6 +14,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.silentchaos512.gear.SilentGear;
 import net.silentchaos512.gear.api.item.GearItem;
 import net.silentchaos512.gear.api.item.GearType;
+import net.silentchaos512.gear.client.renderer.item.BlowgunShootingProperty;
 import net.silentchaos512.gear.client.setup.SgItemTintSources;
 import net.silentchaos512.gear.item.CompoundPartItem;
 import net.silentchaos512.gear.item.CraftingItems;
@@ -128,7 +129,10 @@ public class ModItemModelProvider extends ItemModelGenerators {
         tempGearStandardTool(GearItemSets.SHEARS);
         gearFishingRodItem(GearItemSets.FISHING_ROD);
         // Bow, crossbow, and slingshot are manually created right now
+        gearBlowgunItem(GearItemSets.BLOWGUN);
         gearArrowItem(GearItemSets.ARROW);
+        gearSingleMaterialAmmoItem(GearItemSets.DART);
+        gearSingleMaterialAmmoItem(GearItemSets.BULLET);
         gearArmorItem(GearItemSets.HELMET);
         gearArmorItem(GearItemSets.CHESTPLATE);
         gearArmorItem(GearItemSets.LEGGINGS);
@@ -162,6 +166,7 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.BOW);
         mainPartItem(GearItemSets.CROSSBOW);
         mainPartItem(GearItemSets.SLINGSHOT);
+        mainPartItem(GearItemSets.BLOWGUN);
         mainPartItem(GearItemSets.SHIELD);
         mainPartItem(GearItemSets.HELMET);
         mainPartItem(GearItemSets.CHESTPLATE);
@@ -169,6 +174,8 @@ public class ModItemModelProvider extends ItemModelGenerators {
         mainPartItem(GearItemSets.BOOTS);
         mainPartItem(GearItemSets.ELYTRA);
         mainPartItem(GearItemSets.ARROW);
+        mainPartItem(GearItemSets.DART);
+        mainPartItem(GearItemSets.BULLET);
         mainPartItem(GearItemSets.RING);
         mainPartItem(GearItemSets.BRACELET);
         mainPartItem(GearItemSets.NECKLACE);
@@ -350,8 +357,28 @@ public class ModItemModelProvider extends ItemModelGenerators {
                 .generateModel(this.itemModelOutput, this.modelOutput);
     }
 
+    private void gearBlowgunItem(GearItemSet<? extends GearItem> itemSet) {
+        GearItemModelBuilder.unique(itemSet, layers -> ExtraModelTemplates.BLOWGUN)
+                .tintedLayer(PartTypes.MAIN, "main_generic_hc")
+                .simpleLayer(PartTypes.NONE, "_highlight")
+                .withConditionalModel(BlowgunShootingProperty.INSTANCE, "_shooting", ExtraModelTemplates.BLOWGUN_SHOOTING)
+                .withBrokenTextures(Map.of(
+                        PartTypes.MAIN, "broken/main_generic_hc",
+                        PartTypes.NONE, "broken/_highlight"))
+                .generateModel(this.itemModelOutput, this.modelOutput);
+    }
+
+    private void gearSingleMaterialAmmoItem(GearItemSet<? extends GearItem> itemSet) {
+        // Held like a basic item, not like a tool
+        GearItemModelBuilder.unique(itemSet, layers -> ModelTemplates.TWO_LAYERED_ITEM)
+                .tintedLayer(PartTypes.MAIN, "main_generic_hc")
+                .simpleLayer(PartTypes.NONE, "_highlight")
+                .generateModel(this.itemModelOutput, this.modelOutput);
+    }
+
     private void gearArrowItem(GearItemSet<? extends GearItem> itemSet) {
-        GearItemModelBuilder.handheldItem(itemSet)
+        // Held like a basic item, same as vanilla arrows
+        GearItemModelBuilder.unique(itemSet, layers -> ExtraModelTemplates.FOUR_LAYERED_ITEM)
                 .tintedLayer(PartTypes.ROD, "rod_generic_lc")
                 .tintedLayer(PartTypes.MAIN, "main_generic_hc")
                 .simpleLayer(PartTypes.NONE, "_highlight")
@@ -429,6 +456,8 @@ public class ModItemModelProvider extends ItemModelGenerators {
         static final ModelTemplate FIVE_LAYERED_HANDHELD_ROD_ITEM = ModelTemplates.createItem("handheld_rod", TextureSlot.LAYER0, TextureSlot.LAYER1, TextureSlot.LAYER2, ExtraSlots.LAYER3, ExtraSlots.LAYER4);
         static final ModelTemplate SIX_LAYERED_HANDHELD_ROD_ITEM = ModelTemplates.createItem("handheld_rod", TextureSlot.LAYER0, TextureSlot.LAYER1, TextureSlot.LAYER2, ExtraSlots.LAYER3, ExtraSlots.LAYER4, ExtraSlots.LAYER5);
 
+        static final ModelTemplate BLOWGUN = ModelTemplates.createItem("silentgear:blowgun_base", TextureSlot.LAYER0, TextureSlot.LAYER1);
+        static final ModelTemplate BLOWGUN_SHOOTING = ModelTemplates.createItem("silentgear:blowgun_shooting_base", TextureSlot.LAYER0, TextureSlot.LAYER1);
         static final ModelTemplate THREE_LAYER_SAW_BASE = ModelTemplates.createItem("silentgear:saw_base", TextureSlot.LAYER0, TextureSlot.LAYER1, TextureSlot.LAYER2);
     }
 }

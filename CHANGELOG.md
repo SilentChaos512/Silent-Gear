@@ -4,7 +4,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Blowguns, a ranged weapon that shoots darts as soon as it is used, with a short cooldown. The blueprint and two main materials make a blowgun tube, which makes a blowgun on its own. Grips, bindings, and other upgrades are optional. The tube's draw speed sets the cooldown
+- Darts, ammo for blowguns, made from the blueprint and one main material. Darts may break when they hit something, but durable materials break less often. The others can be picked up again, even after hitting a mob
+- Dipping gear in potions. Craft a tool or weapon with a potion, and its next 3 hits that deal damage apply the effects for 1/8 of the potion's duration, like tipped arrows. Every mob hit by a sweep attack uses one of the hits. Hits are not used up in creative mode. Instant effects like Harming always add their full damage to the hit. The number of hits can be changed in the config (`dipping_hits`). One potion also dips up to 8 arrows or darts, which get one hit each. Bows and other ranged weapons use their own dip for ammo that isn't dipped. Armor, shields, and curios can't be dipped
+- Power, Punch, and Flame can now be put on slingshots, and on blowguns too. They get less from Power and Flame than bows do: 40% less for blowguns and 30% less for slingshots
+- Advancements for crafting a blowgun and a slingshot
+- Slingshots can shoot nuggets of any metal that is a material, including those from other mods. Nuggets of better materials do more damage. Pebbles are used first, unless the nuggets are in the off hand
+- Slingshot bullets, made from the blueprint and one main material. Durable materials make more, but always at least 4. They do the same damage as nuggets, but have their material's traits, projectile speed, and accuracy. They bounce off blocks up to twice, losing 30% of their speed and damage each time. Slingshots use them before other ammo. They can't be dipped or picked up again
+
+### Changed
+- Slingshots now keep 50% of their main material's ranged damage instead of 25%, so better materials make more of a difference
+- Fully drawn slingshots no longer do critical hits. They draw faster than bows, so they would do more damage over time with the new ammo
+
 ### Fixed
+- Pebbles being invisible in flight, and leaving vanilla arrows sticking out of mobs they hit
+- Traits of the held weapon activating when a potion the player threw does damage
+- Outdated JEI descriptions of several tools and weapons, and the fishing rod's not being shown. Shields, elytra, and arrows now have one too
+- Slingshots ignoring their ranged damage unless fully drawn. Damage now works the same as with bows
+- Dispensers dropping Silent Gear arrows instead of shooting them. They also shoot darts
+- Silent Gear arrows being held like tools. They are now held like vanilla arrows
+- Arrows in flight not showing their materials' colors, and missing their fletching
 - Elytra being invisible in the Curios back slot, and not letting the player glide. They are not drawn if the slot is hidden [#859]
 - The smithing table and anvil using up a misc upgrade that the gear can't use or already has. They now give no result
 - Adding a misc upgrade in an anvil deleting any other misc upgrades on the gear

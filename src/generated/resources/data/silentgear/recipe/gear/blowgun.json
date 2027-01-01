@@ -1,0 +1,10 @@
+{
+  "type": "silentgear:gear_crafting",
+  "category": "equipment",
+  "ingredients": [
+    "silentgear:blowgun_tube"
+  ],
+  "result": {
+    "id": "silentgear:blowgun"
+  }
+}

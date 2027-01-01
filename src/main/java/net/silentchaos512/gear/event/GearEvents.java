@@ -108,7 +108,10 @@ public final class GearEvents {
         DamageSource source = event.getSource();
         @Nullable Entity attacker = source.getEntity();
 
-        ItemStack weapon = attacker instanceof Player attackingPlayer
+        // Potions the attacker threw or dipped gear in are not hits with the weapon. The hit that applied a dip has
+        // already activated the weapon's traits.
+        boolean isPotionDamage = source.is(DamageTypes.INDIRECT_MAGIC);
+        ItemStack weapon = attacker instanceof Player attackingPlayer && !isPotionDamage
                 ? getAttackingGear(attackingPlayer, source)
                 : ItemStack.EMPTY;
 

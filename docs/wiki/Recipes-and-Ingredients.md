@@ -167,6 +167,7 @@ These have no options; each exists once so the feature works in a crafting grid.
 
 | Type | Feature |
 | --- | --- |
+| `silentgear:dipping` | Dipping gear in potions ([Gear Classes](Gear-Classes#dipping)). Added after 4.5.3 (MC 26.4) |
 | `silentgear:quick_repair` | Repairing gear with a repair kit ([Repairing Gear](Repairing-Gear)) |
 | `silentgear:fill_repair_kit` | Filling a repair kit |
 | `silentgear:quick_paint` | Painting with paint or dyes ([Paint Mixer and Paint](Paint-Mixer-and-Paint)) |

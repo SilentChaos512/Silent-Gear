@@ -201,6 +201,10 @@ public class GearTypes {
                     .animationFrames(4)
                     .build()
     );
+    public static final DeferredHolder<GearType, GearType> BLOWGUN = REGISTRAR.register("blowgun",
+            () -> GearType.Builder.of(RANGED_WEAPON)
+                    .build()
+    );
     
     //Hybrid weapons
     public static final DeferredHolder<GearType, GearType> TRIDENT = REGISTRAR.register("trident",
@@ -264,6 +268,14 @@ public class GearTypes {
 
     // Projectiles
     public static final DeferredHolder<GearType, GearType> ARROW = REGISTRAR.register("arrow",
+            () -> GearType.Builder.of(PROJECTILE)
+                    .build()
+    );
+    public static final DeferredHolder<GearType, GearType> BULLET = REGISTRAR.register("bullet",
+            () -> GearType.Builder.of(PROJECTILE)
+                    .build()
+    );
+    public static final DeferredHolder<GearType, GearType> DART = REGISTRAR.register("dart",
             () -> GearType.Builder.of(PROJECTILE)
                     .build()
     );

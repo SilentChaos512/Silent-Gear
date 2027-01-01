@@ -1,0 +1,32 @@
+{
+  "parent": "silentgear:bow",
+  "criteria": {
+    "get_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "silentgear:slingshot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.silentgear.slingshot.description"
+    },
+    "icon": {
+      "id": "silentgear:slingshot"
+    },
+    "title": {
+      "translate": "advancements.silentgear.slingshot.title"
+    }
+  },
+  "requirements": [
+    [
+      "get_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
