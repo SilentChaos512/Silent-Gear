@@ -12,7 +12,7 @@ What it can salvage:
 
 - **Silent Gear gear** gives back its parts. Parts can then be salvaged again into their materials.
 - **Silent Gear parts** give back the materials used to craft them. Rods can't be salvaged into materials.
-- **Vanilla tools, armor and some other items** (bows, crossbows, shears, compasses, clocks, horse armor) give back some of their crafting materials. JEI lists every salvaging recipe.
+- **Vanilla tools, armor and some other items** (bows, crossbows, shears, fishing rods, compasses, clocks, horse armor, saddles, minecarts and minecarts with chests) give back some of their crafting materials. JEI lists every salvaging recipe.
 
 Materials with `can_salvage` set to `false` in their material file are never returned. For example, a [Red Card](Parts#misc-upgrades) is used up instead of coming back.
 

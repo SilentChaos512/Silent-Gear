@@ -1,0 +1,13 @@
+{
+  "type": "silentgear:salvaging",
+  "ingredient": "minecraft:saddle",
+  "results": [
+    {
+      "count": 3,
+      "id": "minecraft:leather"
+    },
+    {
+      "id": "minecraft:iron_ingot"
+    }
+  ]
+}

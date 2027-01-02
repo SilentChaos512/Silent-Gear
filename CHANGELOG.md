@@ -5,6 +5,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Saddles, vanilla fishing rods, minecarts, and minecarts with chests can now be salvaged [#861]
+
+### Fixed
 - Blowguns, a ranged weapon that shoots darts as soon as it is used, with a short cooldown. The blueprint and two main materials make a blowgun tube, which makes a blowgun on its own. Grips, bindings, and other upgrades are optional. The tube's draw speed sets the cooldown
 - Darts, ammo for blowguns, made from the blueprint and one main material. Darts may break when they hit something, but durable materials break less often. The others can be picked up again, even after hitting a mob
 - Dipping gear in potions. Craft a tool or weapon with a potion, and its next 3 hits that deal damage apply the effects for 1/8 of the potion's duration, like tipped arrows. Every mob hit by a sweep attack uses one of the hits. Hits are not used up in creative mode. Instant effects like Harming always add their full damage to the hit. The number of hits can be changed in the config (`dipping_hits`). One potion also dips up to 8 arrows or darts, which get one hit each. Bows and other ranged weapons use their own dip for ammo that isn't dipped. Armor, shields, and curios can't be dipped
