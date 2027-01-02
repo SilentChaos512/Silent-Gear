@@ -42,7 +42,11 @@ public class GearPaxelItem extends GearPickaxeItem {
         InteractionResult result = GearHelper.useOn(context);
         // Other vanilla actions (strip, scrape, wax off)
         if (result == InteractionResult.PASS) {
-            return GearHelper.useAndCheckBroken(context, ctx -> GearHelper.transformBlock(ctx, BlockTransformers.AXE));
+            result = GearHelper.useAndCheckBroken(context, ctx -> GearHelper.transformBlock(ctx, BlockTransformers.AXE));
+        }
+        // Make paths
+        if (result == InteractionResult.PASS) {
+            return GearHelper.useAndCheckBroken(context, ctx -> GearHelper.transformBlock(ctx, BlockTransformers.SHOVEL));
         }
         return result;
     }

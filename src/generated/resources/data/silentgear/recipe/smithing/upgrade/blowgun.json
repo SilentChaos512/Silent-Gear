@@ -1,0 +1,8 @@
+{
+  "type": "silentgear:smithing/upgrade",
+  "addition": {
+    "neoforge:ingredient_type": "silentgear:part_type",
+    "part_type": "silentgear:misc_upgrade"
+  },
+  "gear": "silentgear:blowgun"
+}

@@ -47,6 +47,7 @@ import net.silentchaos512.gear.api.part.PartType;
 import net.silentchaos512.gear.api.property.NumberProperty;
 import net.silentchaos512.gear.api.traits.TraitActionContext;
 import net.silentchaos512.gear.core.component.GearConstructionData;
+import net.silentchaos512.gear.core.component.GearDip;
 import net.silentchaos512.gear.core.component.GearPropertiesData;
 import net.silentchaos512.gear.crafting.ingredient.IGearIngredient;
 import net.silentchaos512.gear.gear.material.MaterialInstance;
@@ -119,7 +120,7 @@ public final class GearHelper {
     }
 
     /**
-     * Scales the part of an attack's damage that comes from enchantments, using the weapon's
+     * Scales the part of a melee or projectile attack's damage that comes from enchantments, using the weapon's
      * {@link GearProperties#ENCHANTMENT_DAMAGE} property.
      *
      * @param weapon          The attacking item
@@ -571,6 +572,11 @@ public final class GearHelper {
             if (t.getContents() != PlainTextContents.EMPTY) {
                 result = t.copy().append(TextUtil.misc("space")).append(result);
             }
+        }
+
+        GearDip dip = GearDip.get(gear);
+        if (dip != null) {
+            result = dip.getNamePrefix().copy().append(TextUtil.misc("space")).append(result);
         }
 
         return result;

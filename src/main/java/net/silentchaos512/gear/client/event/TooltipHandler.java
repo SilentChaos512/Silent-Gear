@@ -66,6 +66,10 @@ public final class TooltipHandler {
             onStarlightChargerCatalystTooltip(event);
         }
 
+        if (SgRegistries.MATERIAL.fromNugget(stack) != null) {
+            event.getToolTip().add(TextUtil.translate("item", "slingshot_ammo.desc").withStyle(ChatFormatting.ITALIC));
+        }
+
         MaterialInstance material = MaterialInstance.from(stack);
         if (material != null) {
             onMaterialTooltip(event, stack, material);

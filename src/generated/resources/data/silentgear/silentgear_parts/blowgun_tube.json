@@ -1,0 +1,35 @@
+{
+  "type": "silentgear:core",
+  "crafting": {
+    "can_salvage": true,
+    "gear_type_blacklist": [],
+    "ingredient": "silentgear:blowgun_tube"
+  },
+  "display": {
+    "name": {
+      "translate": "item.silentgear.blowgun_tube"
+    },
+    "name_prefix": ""
+  },
+  "gear_type": "silentgear:blowgun",
+  "part_type": "silentgear:main",
+  "properties": {
+    "draw_speed": {
+      "operation": "ADD",
+      "value": 1.0
+    },
+    "enchantment_damage": {
+      "operation": "ADD",
+      "value": -0.4
+    },
+    "enchantment_value": {
+      "operation": "MULTIPLY_BASE",
+      "value": -0.45
+    },
+    "ranged_damage": {
+      "operation": "ADD",
+      "value": 1.0
+    },
+    "repair_efficiency": 1.0
+  }
+}

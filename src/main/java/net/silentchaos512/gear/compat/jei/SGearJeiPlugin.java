@@ -1,5 +1,6 @@
 package net.silentchaos512.gear.compat.jei;
 
+import net.silentchaos512.gear.setup.GearItemSets;
 import com.google.common.collect.ImmutableList;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -87,6 +88,11 @@ public class SGearJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration reg) {
+        reg.getCraftingCategory().addExtension(DippingExampleRecipe.class, new DippingExampleRecipe.Extension());
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration reg) {
         // Repair kit hints. The ID must not match the kit's own crafting recipe, or viewers that deduplicate
         // recipes by ID (EMI with JEI installed) hide the real recipe (#714).
@@ -107,6 +113,8 @@ public class SGearJeiPlugin implements IModPlugin {
                     )
             )));
         }
+
+        reg.addRecipes(RecipeTypes.CRAFTING, DippingExampleRecipe.createAll());
 
         reg.addRecipes(GEAR_CRAFTING_TYPE, getRecipes(RecipeType.CRAFTING, CraftingRecipeExtension.class));
 
@@ -144,6 +152,10 @@ public class SGearJeiPlugin implements IModPlugin {
         addInfoPage(reg, CraftingItems.SPOON_UPGRADE);
         for (Item item : SgItems.getItems(item -> item instanceof GearTool)) {
             addInfoPage(reg, item);
+        }
+        // Gear that is not a tool, but has a description. Armor and curios don't
+        for (var itemSet : List.of(GearItemSets.FISHING_ROD, GearItemSets.SHIELD, GearItemSets.ELYTRA, GearItemSets.ARROW, GearItemSets.DART, GearItemSets.BULLET)) {
+            addInfoPage(reg, itemSet.gearItem());
         }
     }
 

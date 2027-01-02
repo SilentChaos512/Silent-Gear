@@ -24,8 +24,12 @@ import net.silentchaos512.gear.util.GearHelper;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -116,10 +120,6 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
     }
 
     private static boolean isFoliage(BlockState state) {
-        return isFoliage(state, null);
-    }
-
-    private static boolean isFoliage(BlockState state, @Nullable TreeBreakResult result) {
         // TODO: Add a tag to allow more things to be recognized as foliage?
         if (state.getBlock() == Blocks.SHROOMLIGHT) {
             return true;
@@ -130,16 +130,13 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
             return false;
         }
 
-        if (result != null && result.firstFoliage != null) {
-            return state.getBlock() == result.firstFoliage;
-        }
         return state.is(BlockTags.LEAVES) || state.is(BlockTags.WART_BLOCKS)
                 || state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
     }
 
     /**
-     * Breaks the logs and foliage connected to the starting block. Works through the tree one layer at a time instead
-     * of recursively, so large trees can't overflow the stack.
+     * Breaks the logs connected to the starting block, then the tree's foliage. Works through the tree one layer at a
+     * time instead of recursively, so large trees can't overflow the stack.
      */
     private void breakTree(TreeBreakResult result, Level world, BlockPos startPos) {
         int maxDepth = Config.Common.sawRecursionDepth.get();
@@ -161,18 +158,13 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
                     BlockState localState = world.getBlockState(localPos);
                     Block localBlock = localState.getBlock();
 
-                    boolean isLog = isLog(localState, result);
-                    boolean isFoliage = !isLog && isFoliage(localState, result);
-                    if (!isLog && !isFoliage) {
+                    if (!isLog(localState, result)) {
                         continue;
                     }
 
-                    // Remember what logs/leaves this tree has, so we don't chop down multiple trees
-                    if (isLog && result.firstLog == null) {
+                    // Remember what logs this tree has, so we don't chop down multiple trees
+                    if (result.firstLog == null) {
                         result.firstLog = localBlock;
-                    }
-                    if (isFoliage && result.firstFoliage == null) {
-                        result.firstFoliage = localBlock;
                     }
 
                     float localHardness = localState.getDestroySpeed(world, localPos);
@@ -196,6 +188,53 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
 
             current = next;
         }
+
+        breakFoliage(result, world, startPos, visited);
+    }
+
+    /**
+     * Breaks the foliage around the broken logs, without using durability. Leaves know how far they are from the
+     * nearest log, so following them away from the logs stops where the leaves of another tree begin.
+     */
+    private static void breakFoliage(TreeBreakResult result, Level world, BlockPos startPos, Set<BlockPos> logs) {
+        // The saw may have broken before it got through all the logs
+        if (result.tool.isEmpty() || GearHelper.isBroken(result.tool)) {
+            return;
+        }
+
+        // Find all of it first, since breaking leaves changes the distance of others
+        Set<BlockPos> foliage = new LinkedHashSet<>();
+        Collection<BlockPos> current = logs;
+        for (int distance = 1; distance <= LeavesBlock.DECAY_DISTANCE && !current.isEmpty(); ++distance) {
+            List<BlockPos> next = new ArrayList<>();
+            for (BlockPos pos : current) {
+                for (BlockPos neighbor : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+                    BlockState state = world.getBlockState(neighbor);
+                    if (!isFoliage(state) || !isWithinTreeRange(startPos, neighbor)) {
+                        continue;
+                    }
+                    // Other foliage, like wart blocks and mushroom caps, has no distance
+                    if (state.hasProperty(LeavesBlock.DISTANCE)
+                            && (state.getValue(LeavesBlock.DISTANCE) != distance || pos.distManhattan(neighbor) != 1)) {
+                        continue;
+                    }
+                    BlockPos immutable = neighbor.immutable();
+                    if (foliage.add(immutable)) {
+                        next.add(immutable);
+                    }
+                }
+            }
+            current = next;
+        }
+
+        for (BlockPos pos : foliage) {
+            BlockState state = world.getBlockState(pos);
+            if (world instanceof ServerLevel serverLevel && result.player instanceof ServerPlayer serverPlayer) {
+                state.getBlock().playerDestroy(serverLevel, serverPlayer, pos, state, null, result.tool);
+            }
+            world.removeBlock(pos, false);
+            ++result.blocksBroken;
+        }
     }
 
     private static final class TreeBreakResult {
@@ -205,7 +244,6 @@ public class GearSawItem extends GearAxeItem implements BreakEventHandler {
         int blocksBroken;
         int maxDepth;
         @Nullable Block firstLog;
-        @Nullable Block firstFoliage;
 
         private TreeBreakResult(ItemStack tool, Player player) {
             this.tool = tool;

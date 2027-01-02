@@ -70,6 +70,9 @@ public final class SgRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ConversionRecipe>> CONVERSION = register(Const.CONVERSION,
             () -> ConversionRecipe.SERIALIZER
     );
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DippingRecipe>> DIPPING = register(Const.DIPPING,
+            () -> emptyCustomRecipe(DippingRecipe.INSTANCE)
+    );
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FillRepairKitRecipe>> FILL_REPAIR_KIT = register(Const.FILL_REPAIR_KIT,
             () -> emptyCustomRecipe(FillRepairKitRecipe.INSTANCE)
     );

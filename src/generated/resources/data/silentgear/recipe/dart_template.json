@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "silentgear:blueprints/dart",
+  "key": {
+    "#": "#silentgear:template_boards",
+    "/": "#c:rods/wooden",
+    "@": "#c:feathers"
+  },
+  "pattern": [
+    "#@",
+    "/ "
+  ],
+  "result": {
+    "id": "silentgear:dart_template"
+  }
+}
