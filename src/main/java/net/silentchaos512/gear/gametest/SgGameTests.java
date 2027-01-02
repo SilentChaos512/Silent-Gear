@@ -3382,7 +3382,7 @@ public final class SgGameTests {
     }
 
     private static void dispensersShootBullets(GameTestHelper helper) {
-        var target = shootCowWithDispenser(helper, createGear(helper, GearItemSets.BULLET.gearItem()), 0);
+        var target = shootCowWithDispenser(helper, createGear(helper, GearItemSets.BULLET.gearItem()), -3);
         helper.succeedWhen(() -> {
             if (target.getHealth() >= target.getMaxHealth()) {
                 throw helper.assertionException("The dispenser did not hit the cow with its bullet");
@@ -3391,19 +3391,22 @@ public final class SgGameTests {
     }
 
     /**
-     * Places a dispenser with one of the item, powers it, and spawns a cow in front of it.
+     * Places a dispenser with one of the item, powers it, and spawns a cow in front of it. This is in the middle of the
+     * test's own chunk, since projectiles and cows in the next chunk may not tick. It is above the spot other tests use.
+     *
+     * @param z Offset from the middle of the chunk. Tests can share a chunk, so each dispenser needs a different one
      */
     private static LivingEntity shootCowWithDispenser(GameTestHelper helper, ItemStack ammo, int z) {
+        BlockPos base = middleOfOwnChunk(helper).subtract(helper.absolutePos(BlockPos.ZERO)).offset(-1, 16, z);
         for (int x = 0; x < 3; ++x) {
-            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
-            // Tests are enclosed by barriers, which would stop the projectiles
-            helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
-            helper.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
+            helper.setBlock(base.offset(x, 0, 0), Blocks.STONE);
+            helper.setBlock(base.offset(x, 1, 0), Blocks.AIR);
+            helper.setBlock(base.offset(x, 2, 0), Blocks.AIR);
         }
-        BlockPos dispenserPos = new BlockPos(0, 1, z);
+        BlockPos dispenserPos = base.above();
         helper.setBlock(dispenserPos, Blocks.DISPENSER, helper.getTestRotation().rotate(Direction.EAST));
         helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class).setItem(0, ammo.copyWithCount(1));
-        var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, z));
+        var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, base.offset(2, 1, 0));
         helper.setBlock(dispenserPos.above(), Blocks.REDSTONE_BLOCK);
         return cow;
     }
