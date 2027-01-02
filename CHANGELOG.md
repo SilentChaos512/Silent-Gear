@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [26.4-4.5.4] - 2027-01-02
 ### Added
 - Blowguns, a ranged weapon that shoots darts as soon as it is used, with a short cooldown. The blueprint and two main materials make a blowgun tube, which makes a blowgun on its own. Grips, bindings, and other upgrades are optional. The tube's draw speed sets the cooldown. Credit to Henka for the texture.
 - Darts, ammo for blowguns, made from the blueprint and one main material. Darts may break when they hit something, but durable materials break less often. The others can be picked up again, even after hitting a mob
